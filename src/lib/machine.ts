@@ -268,16 +268,23 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   // A soft lamp that lights the part under the pointer and flashes when it is pressed.
   const lamp = new T.PointLight("#c4d3ff", 0, 3.2, 1.6), hint = Object.assign(document.createElement("p"), { className: "hint" });
   hint.setAttribute("aria-hidden", "true"); document.body.append(hint); scene.add(lamp);
-  // Each memory stick carries the name of what it holds.
+  // Each memory stick carries the name of what it holds, printed into its own front face.
   const sticks = [0, 1, 2].map((n) => {
-    const o = glows.find((g) => g.name === `glow_ram${n}`), at = inTower(0.08, -0.1, 3.6);
-    if (!o) return at;
-    const mesh = gltf.scene.getObjectByName(o.name)!, b = new T.Box3().setFromObject(mesh), size = b.getSize(new T.Vector3()); b.getCenter(at);
-    const c = document.createElement("canvas"); c.width = 1024; c.height = 96; const g = c.getContext("2d")!, map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
-    document.fonts.load(font(78, 750)).then(() => { g.fillStyle = "#17246b"; g.font = font(78, 750); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(work[n].title, 512, 50); map.needsUpdate = true; wake(); });
-    const label = new T.Mesh(new T.PlaneGeometry(size.y, size.y * 96 / 1024), new T.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
-    const out = inTower(0, -1, 0).sub(inTower(0, 0, 0)), up = new T.Vector3(0, 1, 0);
-    label.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(up, out.clone().cross(up), out)); label.position.copy(at).addScaledVector(out, 0.055); scene.add(label);
+    const glow = glows.find((g) => g.name === `glow_ram${n}`), at = inTower(0.08, -0.1, 3.6);
+    gltf.scene.getObjectByName(`glow_ram${n}`)?.traverse((o) => {
+      if (!glow || !(o instanceof T.Mesh)) return;
+      new T.Box3().setFromObject(o).getCenter(at);
+      const g = (o.geometry as T.BufferGeometry).clone(), from = g.attributes.position, uv = new Float32Array(from.count * 2), v = new T.Vector3(), across = inTower(1, 0, 0).sub(inTower(0, 0, 0));
+      const spots = Array.from({ length: from.count }, (_, i) => { v.fromBufferAttribute(from, i).applyMatrix4(o.matrixWorld); return [v.dot(across), v.y]; });
+      const [xs, zs] = [0, 1].map((k) => spots.map((q) => q[k])), left = Math.min(...xs), low = Math.min(...zs), wide = Math.max(...xs) - left, high = Math.max(...zs) - low;
+      spots.forEach(([x, z], i) => uv.set([(x - left) / wide, (z - low) / high], i * 2));
+      g.setAttribute("uv", new T.BufferAttribute(uv, 2)); o.geometry = g;
+      const c = document.createElement("canvas"); c.width = 128; c.height = Math.min(2048, Math.round(128 * high / wide)); const d = c.getContext("2d")!, map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
+      const print = () => { d.resetTransform(); d.fillStyle = "#fff"; d.fillRect(0, 0, c.width, c.height); d.translate(64, c.height / 2); d.rotate(-Math.PI / 2); d.fillStyle = "#17246b"; d.font = font(122, 750); d.textAlign = "center"; d.textBaseline = "middle"; d.fillText(work[n].title, 0, 6); map.needsUpdate = true; };
+      print(); document.fonts.load(font(122, 750)).then(() => { print(); wake(); });
+      glow.m.map = map; glow.m.needsUpdate = true;
+    });
+    at.y -= 0.42; // the wire is plugged in below the name
     return at;
   });
   // A live wire from the part to its words on the page.
