@@ -3,10 +3,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState } from "react";
 import Machine from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
+import Desktop from "./components/Desktop";
 import Officers from "./components/Officers";
 import { useSky } from "./lib/sky";
 import { navigate } from "./lib/navigate";
-import { about, contactLinks, loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
+import { contactLinks, loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,6 +23,13 @@ export default function App() {
   const [here, setHere] = useState("top");
   const [menuOpen, setMenuOpen] = useState(false);
   const place = useRef<((spots: Spots) => void) | null>(null);
+  // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
+  const shutDown = useRef<((done: () => void) => boolean) | null>(null);
+  const turnOff = () => {
+    setMenuOpen(false);
+    const start = () => document.querySelector<HTMLElement>(".mark")!.click();
+    if (!shutDown.current?.(start)) start();
+  };
   useEffect(() => { document.documentElement.dataset.here = here; }, [here]);
   const [step, setStep] = useState(0);
   useEffect(() => {
@@ -51,11 +59,11 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#announcements">Skip to announcements</a>
-      <Machine facts={{ officers: officers.length }} sky={sky} overview={menuOpen} place={place} />
+      <Machine facts={{ officers: officers.length }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
-        <button type="button" className="open" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
-        <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} />
+        <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
+        <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} turnOff={turnOff} />
       </header>
 
       <main>
@@ -67,7 +75,7 @@ export default function App() {
         </section>
 
         <section id="about" data-part="about" className="about">
-          <div className="hold"><h2>{about}</h2></div>
+          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /></div>
         </section>
 
         <div data-part="inside" className="inside" />

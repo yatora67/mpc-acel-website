@@ -46,6 +46,39 @@ export function finder(camera: T.PerspectiveCamera) {
   };
 }
 
+/** The light that travels through the computer: scrolling carries it from the monitor to every part in turn. */
+export function traveller(scene: T.Scene) {
+  const P = (x: number, z: number) => inTower(x, -0.1, z), M = (x: number, y: number, z: number) => new T.Vector3(x, z, -y);
+  const legs = [
+    [M(-3.75, -0.1, 1.05), M(-3.75, -0.1, 0.14), M(-0.35, -0.6, 0.14), inTower(-2.2, -1.12, 0.3), inTower(-2.2, -1.12, 3.6), P(-0.88, 3.6)],
+    [P(-0.88, 3.6), P(0.08, 3.6)],
+    [P(0.08, 3.6), P(0.08, 3.05), P(-0.7, 3.05), P(-0.7, 2.92), P(-1.36, 2.92)],
+    [P(-1.36, 2.92), P(-1.75, 2.92), P(-1.75, 1.78), P(-1.26, 1.78)],
+    [P(-1.26, 1.78), P(0.75, 1.78), P(0.75, 4.95), P(1.98, 4.95), P(1.98, 5.2)],
+  ].map((r) => { const c = new T.CurvePath<T.Vector3>(); for (let i = 1; i < r.length; i++) c.add(new T.LineCurve3(r[i - 1], r[i])); return c; }), long = legs.map((l) => l.getLength());
+  const n = 60, at = new Float32Array(n * 3), shade = new Float32Array(n * 3), geometry = new T.BufferGeometry(), p = new T.Vector3();
+  for (let i = 0; i < n; i++) shade.fill((1 - i / n) ** 2, i * 3, i * 3 + 3);
+  geometry.setAttribute("position", new T.BufferAttribute(at, 3)); geometry.setAttribute("color", new T.BufferAttribute(shade, 3));
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d")!, f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, "#fff"); f.addColorStop(0.25, "rgba(201,211,251,.9)"); f.addColorStop(1, "rgba(60,100,255,0)"); g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  const map = new T.CanvasTexture(c), material = new T.PointsMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending });
+  const points = new T.Points(geometry, material); points.frustumCulled = false; scene.add(points);
+  return {
+    /** `where` counts parts: 0 monitor, 1 processor, 2 memory, 3 network card, 4 drive, 5 port. */
+    update(where: number, strength: number, distance: number) {
+      points.visible = strength > 0.02; material.opacity = strength; material.size = distance * 0.04;
+      if (!points.visible) return;
+      const step = 0.016 / long[Math.min(4, Math.max(0, Math.ceil(where) - 1))];
+      for (let i = 0; i < n; i++) {
+        const w = T.MathUtils.clamp(where - i * step, 0, 4.9999), leg = Math.floor(w);
+        legs[leg].getPointAt(w - leg, p); at.set([p.x, p.y, p.z], i * 3);
+      }
+      geometry.attributes.position.needsUpdate = true;
+    },
+    dispose() { map.dispose(); },
+  };
+}
+
 /** Small lights running along the board between processor, memory, network card and storage. */
 export function dataFlow(scene: T.Scene, small: boolean) {
   const roads = ([

@@ -37,7 +37,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
       const reel = el.querySelector<HTMLElement>(".reel");
       if (reel) reel.scrollTop = (reel.scrollHeight - reel.clientHeight) * gsap.utils.clamp(0, 1, (scrollY - r[0]) / (r[1] - r[0]) * 1.2 - 0.1);
     }
-    const work = sections.find((s) => s.dataset.part === "work")!, w = place(work);
+    const w = place(sections.find((s) => s.dataset.part === "work")!);
     onMove(here.dataset.part!, gsap.utils.clamp(0, 2, Math.floor(((scrollY - w[0]) / (w[1] - w[0])) * 3)));
   }
 
@@ -57,7 +57,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (!next || !last) return;
     const gone = (scrollY - last[1]) / (next[0] - last[1]);
     const y = (way > 0 ? gone > 0.12 : gone > 0.88) ? next[0] : last[1];
-    go(y, gsap.utils.clamp(0.5, 1.3, Math.abs(y - scrollY) / innerHeight * 1.3));
+    go(y, gsap.utils.clamp(0.6, 2.2, Math.abs(y - scrollY) / innerHeight * 2.1));
   }
   const later = () => { clearTimeout(idle); idle = window.setTimeout(settle, 170); };
 

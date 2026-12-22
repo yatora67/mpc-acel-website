@@ -6,7 +6,7 @@ import type { Facts, mountMachine } from "../lib/machine";
 type Mounted = Awaited<ReturnType<typeof mountMachine>>;
 
 /** The computer behind the page. If 3D is unavailable the sections stay on a plain background. */
-export default function Machine({ facts, sky, overview, place }: { facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
+export default function Machine({ facts, sky, overview, place, shutDown }: { shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
   const host = useRef<HTMLDivElement>(null);
   const machine = useRef<Mounted>(null);
   const [state, setState] = useState<"loading" | "ready" | "off">("loading");
@@ -24,10 +24,10 @@ export default function Machine({ facts, sky, overview, place }: { facts: Facts;
       .then((m) => {
         if (!m) return;
         if (gone) return m.dispose();
-        machine.current = m; m.setFacts(latest.current); void m.setSky(weather.current).catch(console.error); setState("ready");
+        machine.current = m; shutDown.current = m.shutDown; m.setFacts(latest.current); void m.setSky(weather.current).catch(console.error); setState("ready");
       })
       .catch((e) => { console.error(e); fail(); });
-    return () => { gone = true; machine.current?.dispose(); machine.current = null; };
+    return () => { gone = true; machine.current?.dispose(); machine.current = null; shutDown.current = null; };
   }, []);
   useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers]);
   useEffect(() => { void machine.current?.setSky(sky).catch(console.error); }, [sky]);

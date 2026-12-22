@@ -8,6 +8,7 @@ export type Sky = {
   night: number; // 0 is full day, 1 is full night
   minute: number; rise: number; set: number; // minutes after midnight in Marikina
   cloud: number; rain: number; storm: boolean;
+  known: boolean; // false while there is no weather report
 };
 type Weather = { code: number; cloud: number; rise: number; set: number };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -30,7 +31,7 @@ function now(w?: Weather): Sky {
   const night = 1 - clamp((t - rise + 40) / 45) * clamp((set + 42 - t) / 45);
   const code = Number(preview.get("weather") ?? w?.code ?? 0), rain = rainfall(code);
   const cloud = rain ? Math.max(0.8, w?.cloud ?? 0) : code === 3 || code === 45 || code === 48 ? 1 : w?.cloud ?? 0;
-  return { night, minute: t, rise, set, cloud, rain, storm: code >= 95 };
+  return { night, minute: t, rise, set, cloud, rain, storm: code >= 95, known: !!w || preview.has("weather") };
 }
 
 async function load(): Promise<Weather | undefined> {

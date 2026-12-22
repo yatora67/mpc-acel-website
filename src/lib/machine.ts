@@ -2,11 +2,12 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
-import { dataFlow, finder } from "./parts";
+import { dataFlow, traveller, finder } from "./parts";
+import { work } from "./content";
 import type { Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
-import { inTower, shots, stops, type Shot } from "./journey";
+import { inTower, shots, stops, type Shot, spot } from "./journey";
 
 export type Facts = { officers: number };
 const FOV = 30, V = Math.tan(T.MathUtils.degToRad(FOV / 2));
@@ -179,33 +180,43 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const font = (px: number, weight = 650) => `${weight} ${px}px "Sofia Sans Semi Condensed Variable", sans-serif`;
   let facts: Facts = { officers: 17 }, drawn = "", dialState = "";
   // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
-  const BOOT = 5, HANDOVER = 4.6, logo = new Image();
+  const BOOT = 5, CLOSE = 2.8, HANDOVER = 4.6, logo = new Image();
   logo.src = "/logo.webp";
-  let boot = 0, painted = 0;
+  let boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
+  function ring(since: number, y: number) { // the dots chase each other: quick over the top, slow at the bottom
+    const { c } = big; c.fillStyle = "#eff3ff";
+    for (let i = 0; i < 6; i++) {
+      const t = since - i * 0.11, turn = (t / 1.9) % 1, angle = (turn * 2 - Math.sin(turn * 4 * Math.PI) / (4 * Math.PI) * 1.6) * 2 * Math.PI + Math.PI / 2;
+      if (t > 0) { c.beginPath(); c.arc(960 + Math.cos(angle) * 48, y + Math.sin(angle) * 48, 7.5, 0, 7); c.fill(); }
+    }
+  }
   function paintScreens() {
-    const state = boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", key = `${state}${facts.officers}`;
-    if (state === "boot" ? clock - painted < 1 / 30 : key === drawn) return;
+    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", key = `${state}${facts.officers}`;
+    if (state === "boot" || state === "closing" ? clock - painted < 1 / 30 : key === drawn) return;
     painted = clock; drawn = key;
     const { c } = big, W = c.canvas.width, u = W / 1920;
     c.setTransform(u, 0, 0, u, 0, 0); c.globalAlpha = 1;
     c.fillStyle = "#04060f"; c.fillRect(0, 0, 1920, 1080);
-    const desktop = state === "on" ? 1 : clamp((boot - 4.4) / 0.6, 0, 1), shown = clamp((boot - 0.5) / 0.6, 0, 1) * clamp((4.4 - boot) / 0.35, 0, 1);
+    const desktop = state === "closing" ? 0 : state === "on" ? 1 : clamp((boot - 4.4) / 0.6, 0, 1), shown = clamp((boot - 0.5) / 0.6, 0, 1) * clamp((4.4 - boot) / 0.35, 0, 1);
     if (desktop) {
       c.globalAlpha = desktop;
       const g = c.createRadialGradient(700, 300, 0, 700, 300, 1700); g.addColorStop(0, "#2340a4"); g.addColorStop(1, "#111b52");
       c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+      for (let i = 0; i < 9; i++) { // folded ribbons of light, the wallpaper
+        const x = 900 + i * 105, b = c.createLinearGradient(x - 300, 0, x + 420, 900);
+        b.addColorStop(0, "rgba(201,211,251,0.16)"); b.addColorStop(0.55, "rgba(70,104,220,0.14)"); b.addColorStop(1, "rgba(13,22,64,0.25)");
+        c.fillStyle = b; c.beginPath(); c.moveTo(x - 420, 1080); c.bezierCurveTo(x - 330, 640 - i * 26, x + 60 - i * 14, 420, x + 250, -20); c.lineTo(x + 420, -20); c.bezierCurveTo(x + 260, 480, x - 40, 760 - i * 22, x - 60, 1080); c.fill();
+      }
     }
     // The logo stays until the page's own logo takes over and flies to the corner.
     if (state === "boot" && boot < HANDOVER && logo.complete && logo.naturalWidth) { c.globalAlpha = clamp((boot - 0.5) / 0.6, 0, 1); c.drawImage(logo, 720, 200, 480, 480); }
     if (state === "boot" && shown) {
       c.globalAlpha = shown;
-      c.fillStyle = "#eff3ff";
-      for (let i = 0; i < 6; i++) { // the dots chase each other: quick over the top, slow at the bottom
-        const t = boot - 1 - i * 0.11, turn = (t / 1.9) % 1;
-        if (t < 0) continue;
-        const angle = (turn * 2 - Math.sin(turn * 4 * Math.PI) / (4 * Math.PI) * 1.6) * 2 * Math.PI + Math.PI / 2;
-        c.beginPath(); c.arc(960 + Math.cos(angle) * 48, 840 + Math.sin(angle) * 48, 7.5, 0, 7); c.fill();
-      }
+      ring(boot - 1, 840);
+    }
+    if (state === "closing") {
+      const t = CLOSE - closing; c.globalAlpha = clamp(t / 0.3, 0, 1) * clamp((closing - 0.35) / 0.3, 0, 1);
+      ring(t + 1, 470); c.font = font(64); c.textAlign = "center"; c.fillText("Shutting down", 960, 640); c.textAlign = "left"; c.globalAlpha = 1;
     }
     big.map.needsUpdate = true;
     if (dialState === key) return;
@@ -225,7 +236,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     return [...s.at.toArray(), ...s.from.clone().multiplyScalar(d).toArray(), x + w / 2 - 0.5, y + h / 2 - 0.5, s.dim, s.light];
   };
   let poses: number[][] = [], slopes: number[][] = [];
-  let menu = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
+  let deskWidth = 1000, menu = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
   function measure() {
     marks = {};
     for (const el of document.querySelectorAll<HTMLElement>("[data-part]")) {
@@ -234,8 +245,10 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       marks[el.dataset.part!] = [top, Math.max(top + 1, top + box.height - innerHeight)];
     }
     end = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    keys = stops.map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest }; });
+    keys = stops.map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at + (s.onward ? innerHeight * 0.5 : 0)), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest }; });
     for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1);
+    const [, , rw, rh] = tall ? shots.monitor.tall : shots.monitor.wide;
+    deskWidth = Math.round(Math.min(W * rw, H * rh * 1.775)); document.documentElement.style.setProperty("--dw", `${deskWidth}px`);
     poses = keys.map((k) => pose(k.shot)); whole = pose(shots.overview);
     slopes = poses.map((p, i) => p.map((_, j) => keys[i].rest || !poses[i - 1] || !poses[i + 1] ? 0 : (poses[i + 1][j] - poses[i - 1][j]) / (keys[i + 1].y - keys[i - 1].y)));
   }
@@ -251,13 +264,56 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
 
   let at = scrollY, frame = 0, last = 0, clock = 0, dead = false, ratio = Math.min(devicePixelRatio, small ? 1.75 : 2), slow = 0, seen = 0;
   const look = new T.Vector3(), rest = drive?.position.clone(), way = new T.Vector3(0, 1, 0);
-  const find = finder(camera), flow = dataFlow(scene, small);
+  const find = finder(camera), flow = dataFlow(scene, small), thought = traveller(scene);
   // A soft lamp that lights the part under the pointer and flashes when it is pressed.
   const lamp = new T.PointLight("#c4d3ff", 0, 3.2, 1.6), hint = Object.assign(document.createElement("p"), { className: "hint" });
   hint.setAttribute("aria-hidden", "true"); document.body.append(hint); scene.add(lamp);
+  // Each memory stick carries the name of what it holds.
+  const sticks = [0, 1, 2].map((n) => {
+    const o = glows.find((g) => g.name === `glow_ram${n}`), at = inTower(0.08, -0.1, 3.6);
+    if (!o) return at;
+    const mesh = gltf.scene.getObjectByName(o.name)!, b = new T.Box3().setFromObject(mesh), size = b.getSize(new T.Vector3()); b.getCenter(at);
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 96; const g = c.getContext("2d")!, map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
+    document.fonts.load(font(78, 750)).then(() => { g.fillStyle = "#17246b"; g.font = font(78, 750); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(work[n].title, 512, 50); map.needsUpdate = true; wake(); });
+    const label = new T.Mesh(new T.PlaneGeometry(size.y, size.y * 96 / 1024), new T.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+    const out = inTower(0, -1, 0).sub(inTower(0, 0, 0)), up = new T.Vector3(0, 1, 0);
+    label.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(up, out.clone().cross(up), out)); label.position.copy(at).addScaledVector(out, 0.055); scene.add(label);
+    return at;
+  });
+  // A live wire from the part to its words on the page.
+  const line = document.createElement("div"); line.className = "wire"; line.setAttribute("aria-hidden", "true"); line.innerHTML = '<svg><path pathLength="1" /><path pathLength="1" /><circle r="5" /></svg>'; document.body.append(line);
+  const wires = line.querySelectorAll("path"), dot = line.querySelector("circle")!, order = ["about", "officers", "work", "announcements", "files", "join"], range = document.createRange();
+  const stick = drive && new T.Box3().setFromObject(drive).getCenter(new T.Vector3()); // the USB stick, before it is plugged in
+  let idx = 0, wired = "";
+  function point(y: number, dt: number) {
+    let target = 0, strength = 0, on = -1;
+    order.forEach((id, i) => {
+      const [a, b] = marks[id] ?? [0, 1];
+      if (y < a - 2) return;
+      target = i; on = y <= b + 2 ? i : -1;
+      if (on < 0 && i < 5) { const f = clamp((y - b) / (marks[order[i + 1]][0] - b), 0, 1); target = i + ease(clamp(f * 1.2, 0, 1)); strength = Math.min(1, Math.sin(f * Math.PI) * 2); }
+    });
+    idx = still.matches || !strength ? target : idx + (target - idx) * (1 - Math.exp(-dt * 14));
+    thought.update(idx, still.matches || hop || far ? 0 : strength, camera.position.distanceTo(look));
+    const step = clamp(Math.floor(through("work", y) * 3), 0, 2), show = on > 1 && !hop && !far && !still.matches, id = show ? `${on}${on === 2 ? step : ""}` : "";
+    if (id !== wired) { wired = id; line.classList.toggle("show", show); line.classList.toggle("in", on === 5); for (const w of wires) { w.style.animation = "none"; void w.getBoundingClientRect(); w.style.animation = ""; } }
+    if (!show) return;
+    const from = on === 2 ? sticks[step] : spot[order[on]];
+    if (!held) lamp.position.copy(from).addScaledVector(front, 0.9);
+    corner.copy(from); if (on === 5 && stick && drive && rest) corner.copy(stick).add(drive.position).sub(rest);
+    camera.updateMatrixWorld(); corner.project(camera);
+    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, words = document.getElementById(order[on])?.querySelectorAll(on === 2 ? "h3" : "h2")[on === 2 ? step : 0];
+    if (!words) return;
+    range.selectNodeContents(words); const r = range.getBoundingClientRect(), ly = r.top + r.height * 0.55, side = r.left > px ? r.left - 16 : r.right + 16, way = Math.sign(side - px), dx = Math.abs(side - px), dy = Math.abs(ly - py), k = Math.min(dy, Math.max(0, dx - 24));
+    // Straight, then a 45 degree bend like a track on a board, then straight into the words.
+    const d = tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
+    for (const w of wires) w.setAttribute("d", d);
+    dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1));
+  }
   let mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 };
+  const desktop = document.querySelector<HTMLElement>(".desktop");
   const root = document.documentElement.style, corner = new T.Vector3();
   function draw(dt: number) {
     let y = at;
@@ -279,6 +335,13 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     // It starts with the power button, waits for the camera to face the screen, and is done once you have moved past it.
     const arrived = through("about", y);
     boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !on ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, arrived > -0.04 && !hop ? BOOT : 0.5);
+    if (closing) {
+      const there = Math.abs(arrived - 0.5) < 0.8;
+      if (there && !hop && !far) closing = Math.max(0, closing - dt);
+      else if (closing < CLOSE) { closing = 0; closed = undefined; } // moved away: keep it running
+      if (!closing && closed) { boot = 0; closed(); closed = undefined; }
+    }
+    document.documentElement.classList.toggle("closing", closing > 0);
     document.documentElement.classList.toggle("booting", boot > 0 && boot < HANDOVER && !still.matches);
     const near = (v: number, to: number, speed: number) => (still.matches ? to : v + clamp(to - v, -dt * speed, dt * speed));
     night.value = near(night.value, aim.night, 0.6);
@@ -302,7 +365,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);
     if (away && spots) {
       camera.updateMatrixWorld();
-      spots(Object.fromEntries(Object.entries({ about: shots.monitor.at, join: shots.port.at, work: shots.memory.at, officers: shots.cpu.at, announcements: shots.network.at, files: shots.storage.at }).map(([k, v]) => { corner.copy(v).project(camera); return [k, [(corner.x + 1) / 2 * W, (1 - corner.y) / 2 * H]]; })));
+      spots(Object.fromEntries(Object.entries(spot).map(([k, v]) => { corner.copy(v).project(camera); return [k, [(corner.x + 1) / 2 * W, (1 - corner.y) / 2 * H]]; })));
     }
     root.setProperty("--dim", now[8].toFixed(3));
 
@@ -311,6 +374,9 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     for (const g of glows) {
       const n = +g.name.slice(-1);
       let k = on;
+      // A part wakes when the light has reached it.
+      const turn = g.name.startsWith("glow_ram") ? 2 : g.name.startsWith("glow_net") ? 3 : g.name === "glow_ssd" ? 4 : 0;
+      if (turn && !still.matches) k *= Math.max(far, clamp((idx - turn) * 12 + 1, 0.2, 1));
       if (g.name.startsWith("glow_ram")) k *= step === 9 || n === step || (step === 2 && n === 3) ? 1 : 0.4;
       if (!still.matches && g.name.startsWith("glow_net")) k *= Math.sin(clock * (n ? 13 : 7) + n) > -0.2 ? 1 : 0.1;
       if (!still.matches && g.name === "glow_ssd") k *= Math.sin(clock * 17) * Math.sin(clock * 5) > 0 ? 1 : 0.15;
@@ -319,13 +385,14 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
     rush = Math.max(0, rush - dt * 0.35); beat = Math.max(0, beat - dt * 1.6);
-    lamp.intensity += ((held ? 2.5 : 0) + beat * 18 - lamp.intensity) * Math.min(1, dt * 9);
+    lamp.intensity += ((held ? 2.5 : wired ? 1.2 + 3 * night.value : 0) + beat * 18 - lamp.intensity) * Math.min(1, dt * 9);
     flow.update(clock, still.matches ? 0 : on);
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
     held = mouse && !menu && !hop ? find(...mouse) : undefined;
-    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.label; lamp.position.copy(held.at); } }
+    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; lamp.position.copy(held.at); } }
     if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - 230)}px ${mouse[1] + 20}px`;
+    point(y, dt);
     paintScreens();
     if (drive && rest) {
       const plug = still.matches ? 1 : ease(clamp((through("join", y) + 0.15) / 0.75, 0, 1));
@@ -342,6 +409,12 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       const q = shots.monitor.at; corner.set(q.x - 2.92, q.y + 1.6425, q.z).project(camera);
       const l = (corner.x + 1) / 2, tp = (1 - corner.y) / 2; corner.set(q.x + 2.92, q.y - 1.6425, q.z).project(camera);
       for (const [k, v] of [["--sx", l * W], ["--sy", tp * H], ["--sw", ((corner.x + 1) / 2 - l) * W], ["--sh", ((1 - corner.y) / 2 - tp) * H]] as const) root.setProperty(k, `${v.toFixed(1)}px`);
+      // The desktop is a flat page element, so it is tilted to match the screen's four corners.
+      const [p0, p1, p2, p3] = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, z]) => { corner.set(q.x + 2.92 * x, q.y + 1.6425 * z, q.z).project(camera); return [(corner.x + 1) / 2 * W, (1 - corner.y) / 2 * H]; });
+      const ax = p1[0] - p2[0], ay = p1[1] - p2[1], bx = p3[0] - p2[0], by = p3[1] - p2[1], cx = p0[0] - p1[0] + p2[0] - p3[0], cy = p0[1] - p1[1] + p2[1] - p3[1], den = ax * by - bx * ay;
+      const g = (cx * by - bx * cy) / den, h = (ax * cy - cx * ay) / den, dw = deskWidth, dh = dw * 0.5625;
+      desktop?.style.setProperty("--tilt", `matrix3d(${[(p1[0] - p0[0] + g * p1[0]) / dw, (p1[1] - p0[1] + g * p1[1]) / dw, 0, g / dw, (p3[0] - p0[0] + h * p3[0]) / dh, (p3[1] - p0[1] + h * p3[1]) / dh, 0, h / dh, 0, 0, 1, 0, p0[0], p0[1], 0, 1].map((v) => +v.toFixed(7)).join()})`);
+      corner.set(q.x + 2.92, q.y - 1.6425, q.z).project(camera);
       root.setProperty("--logo", (((corner.x + 1) / 2 - l) * W * 0.25 / 68).toFixed(3));
     }
     air.update(still.matches ? 20 : clock, H * ratio);
@@ -371,7 +444,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
-  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer");
+  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer, .desktop");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   const press = (e: MouseEvent) => {
     if (idle(e) || getSelection()?.toString()) return;
@@ -380,6 +453,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     lamp.position.copy(part.at); beat = 1; wake();
     if (!part.go) { rush = 1; return; }
     mouse = undefined;
+    if (part.id === "power" && boot) { document.querySelector<HTMLElement>("[data-off]")?.click(); return; }
     document.querySelector<HTMLAnchorElement>(part.go === "power" ? ".on-button" : `[data-part-link="${part.go}"]`)?.click();
   };
   addEventListener("pointermove", over, { passive: true }); addEventListener("click", press);
@@ -393,6 +467,13 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   renderer.compile(scene, camera);
 
   return {
+    /** Shows the goodbye on the monitor, then calls back. Returns false when there is nothing to show. */
+    shutDown(done: () => void) {
+      if (still.matches || dead || closing) return !!closing;
+      closing = CLOSE; closed = done;
+      if (Math.abs(through("about", scrollY) - 0.5) > 0.6) document.querySelector<HTMLAnchorElement>('[data-part-link="about"]')?.click();
+      wake(); return true;
+    },
     setFacts(f: Facts) { facts = f; wake(); },
     /** Pulls back to the whole computer and reports where each part is on screen. */
     setOverview(show: boolean, report: typeof spots) { menu = show; spots = report; wake(); },
@@ -410,7 +491,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     },
     dispose() {
       dead = true; cancelAnimationFrame(frame); ro.disconnect();
-      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); document.documentElement.classList.remove("on-part", "booting");
+      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing");
       removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize);
       scene.traverse((o) => { if (o instanceof T.Mesh || o instanceof T.Points) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
       [...air.textures, art, ...maps, big.map, dial.map, blank, ...Object.values(hours).flatMap((h) => [h.reflections, ...h.maps])].forEach((t) => t.dispose());
