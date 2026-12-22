@@ -1,0 +1,154 @@
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useRef, useState } from "react";
+import type { Officer } from "../lib/content";
+import OfficerCard from "./OfficerCard";
+import Trace from "./Trace";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+/**
+ * Desktop: the section holds still while scrolling moves the row sideways, and
+ * the signal powers each officer as it arrives.
+ * Phones: a row you swipe. Reduced motion: a plain grid.
+ */
+export default function Officers({ officers }: { officers: Officer[] }) {
+  const root = useRef<HTMLElement>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
+
+  useGSAP(() => {
+    const section = root.current!;
+    const track = section.querySelector<HTMLElement>(".track")!;
+    const svg = section.querySelector<SVGSVGElement>(".track-trace")!;
+    const [base, live] = Array.from(svg.querySelectorAll("path"));
+    const cards = Array.from(section.querySelectorAll<HTMLElement>(".officer"));
+    const mm = gsap.matchMedia();
+
+    mm.add("(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)", () => {
+      section.classList.add("sideways");
+      let lead = 0, drop = 0, total = 0, travel = 0;
+      let stops: number[] = [];
+
+      const measure = () => {
+        const W = track.scrollWidth, H = track.clientHeight, V = innerWidth;
+        travel = W - V;
+        const start = V * 0.05, end = W - V * 0.05, c = 28;
+        const mids = cards.map((card) => {
+          const p = card.querySelector<HTMLElement>(".package")!;
+          return { left: card.offsetLeft + p.offsetLeft, right: card.offsetLeft + p.offsetLeft + p.offsetWidth, y: card.offsetTop + p.offsetTop + p.offsetHeight / 2 };
+        });
+        let y = mids[0].y;
+        let d = `M${start} 0V${y - c}L${start + c} ${y}`;
+        const leadPath = d;
+        mids.forEach((mid, i) => {
+          d += `H${mid.right}`;
+          const next = mids[i + 1];
+          if (next && next.y !== y) {
+            const dy = next.y - y, from = (mid.right + next.left - Math.abs(dy)) / 2;
+            d += `H${from}L${from + Math.abs(dy)} ${next.y}`;
+            y = next.y;
+          }
+        });
+        d += `H${end - c}L${end} ${y + c}`;
+        live.setAttribute("d", leadPath);
+        lead = live.getTotalLength();
+        base.setAttribute("d", `${d}V${H}`);
+        live.setAttribute("d", `${d}V${H}`);
+        total = live.getTotalLength();
+        drop = H - y - c;
+        live.style.strokeDasharray = `${total}`;
+
+        // How far along the trace each officer sits, found by bisection.
+        stops = mids.map(({ left }) => {
+          let lo = lead, hi = total - drop;
+          for (let k = 0; k < 24; k++) {
+            const half = (lo + hi) / 2;
+            if (live.getPointAtLength(half).x < left) lo = half; else hi = half;
+          }
+          return lo;
+        });
+      };
+
+      const show = (length: number) => {
+        live.style.strokeDashoffset = `${total - length}`;
+        cards.forEach((card, i) => card.classList.toggle("on", length >= stops[i]));
+      };
+
+      measure();
+      const HOLD = 0.95; // the last 5% lets the signal turn back down
+      const approach = ScrollTrigger.create({
+        trigger: section, start: "top 65%", end: "top top",
+        onUpdate: (s) => show(s.progress * lead),
+      });
+      const pin = ScrollTrigger.create({
+        trigger: section, start: "top top", end: () => `+=${travel * 1.05}`,
+        pin: true, anticipatePin: 1, invalidateOnRefresh: true,
+        onRefresh: (s) => { measure(); update(s); },
+        onUpdate: (s) => update(s),
+      });
+      function update(s: ScrollTrigger) {
+        const run = Math.min(1, s.progress / HOLD);
+        const fall = Math.max(0, (s.progress - HOLD) / (1 - HOLD));
+        gsap.set(track, { x: -travel * run });
+        if (s.progress > 0) show(lead + (total - drop - lead) * run + drop * fall);
+        else show(approach.progress * lead);
+      }
+
+      // Tabbing to an officer who is off screen scrolls the page until they are centered.
+      const follow = (e: FocusEvent) => {
+        const el = e.target as HTMLElement;
+        const card = el.closest<HTMLElement>(".officer");
+        if (!card || !el.matches(":focus-visible")) return;
+        const x = card.offsetLeft + card.offsetWidth / 2 - innerWidth / 2;
+        const run = gsap.utils.clamp(0, 1, x / travel);
+        scrollTo({ top: pin.start + run * HOLD * (pin.end - pin.start), behavior: "instant" });
+      };
+      section.addEventListener("focusin", follow);
+
+      return () => {
+        section.removeEventListener("focusin", follow);
+        approach.kill();
+        pin.kill();
+        section.classList.remove("sideways");
+        gsap.set(track, { clearProps: "transform" });
+        cards.forEach((card) => card.classList.remove("on"));
+      };
+    });
+
+    mm.add("(max-width: 899.98px), (max-height: 559.98px), (prefers-reduced-motion: reduce)", () => {
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("on"); }),
+        { threshold: 0.6 },
+      );
+      cards.forEach((card) => io.observe(card));
+      return () => io.disconnect();
+    });
+  }, { scope: root });
+
+  // Names and photos arrive after the first paint and can change the height.
+  useEffect(() => { ScrollTrigger.refresh(); }, [officers]);
+
+  return (
+    <section id="officers" ref={root} className="officers">
+      <Trace from={0.05} to={0.95} at={-48} />
+      <div className="track">
+        <svg className="track-trace" aria-hidden="true">
+          <path className="trace-base" />
+          <path className="trace-live" />
+        </svg>
+        <h2>Meet the officers</h2>
+        <ol>
+          {officers.map((o) => (
+            <OfficerCard
+              key={o.id}
+              officer={o}
+              open={openId === o.id}
+              onToggle={(open) => setOpenId(open ? o.id : null)}
+            />
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
