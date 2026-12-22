@@ -73,7 +73,7 @@ h2 { font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -0.045em; line-height
 .track { position: relative; }
 .officers h2 { padding-inline: var(--edge) 6vw; margin-bottom: 3rem; }
 .track > ol { display: flex; gap: 2.5rem; padding-inline: var(--edge); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); scrollbar-width: none; }
-.officer { flex: 0 0 min(68vw, 19rem); scroll-snap-align: start; }
+.officer { min-width: 0; overflow-wrap: anywhere; flex: 0 0 min(72vw, 19rem); scroll-snap-align: start; }
 .package { position: relative; padding-inline: 14px; }
 .package::before, .package::after { content: ""; position: absolute; inset-block: 9%; width: 14px; background: repeating-linear-gradient(var(--copper) 0 10px, transparent 10px 24px); transition: background 0.35s; }
 .package::before { left: 0; }
@@ -94,6 +94,7 @@ h2 { font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -0.045em; line-height
 .officer.on .face .hint { color: var(--ink); }
 .officer.on .face:hover .hint { color: #fff; }
 .back { transform: rotateY(180deg); padding: 0.9rem 1rem; overflow-y: auto; background: #fff; color: var(--ink); font-size: clamp(1rem, 5.6cqw, 1.4rem); line-height: 1.3; }
+.back > :nth-child(2) { padding-right: 1.8rem; }
 .back h4 { font-size: 1.4em; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
 .back ul + h4 { margin-top: 0.6em; padding-top: 0.5em; border-top: 2px solid; }
 .track .back ul { display: flex; flex-wrap: wrap; gap: 0 1rem; padding: 0; overflow: visible; }
@@ -128,7 +129,7 @@ h2 { font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -0.045em; line-height
 .news { display: grid; grid-template-columns: calc(var(--col) * 6) 1fr; padding-block: 11rem 17rem; }
 .news h2 { font-size: clamp(2.5rem, 5.8vw, 6rem); }
 .news .empty { font-size: clamp(1.25rem, 1.9vw, 1.85rem); font-weight: 500; line-height: 1.2; max-width: 20ch; }
-.news ul { display: grid; gap: 2.5rem; }
+.news ul { overflow-wrap: anywhere; display: grid; gap: 2.5rem; }
 .news h3 { font-size: 1.75rem; margin-block: 0.3rem 0.5rem; }
 .join { background: var(--gold); color: var(--ink); padding: 8rem var(--margin) 2rem; }
 .join h2 { font-size: min(17.5vw, 27vh); font-weight: 700; line-height: 0.8; letter-spacing: -0.06em; margin-left: -0.04em; }
@@ -137,17 +138,38 @@ h2 { font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -0.045em; line-height
 .join footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 3.5rem; padding-top: 1rem; border-top: 2px solid; font-weight: 600; }
 .join :focus-visible { outline-color: var(--ink); }
 
-@media (max-width: 700px) {
-  :root { --edge: 14vw; }
+@media (max-width: 899.98px) {
   .bar { justify-content: space-between; }
   .bar .mark { width: auto; }
-  .bar nav { gap: 1rem; }
-  .hero .big { font-size: 35vw; }
-  .about { padding-block: 13rem 6rem; }
+  .bar nav { gap: clamp(0.75rem, 4vw, 2rem); }
+  .officers { padding-block: 5rem 6rem; }
+  .officers h2 { margin-bottom: 2rem; }
+  .track > ol { gap: 2rem 4vw; }
+  .officer h3 { font-size: clamp(1.5rem, 7vw, 1.9rem); }
+  .back a, .join a { display: inline-flex; align-items: center; min-height: 44px; }
+  .news { grid-template-columns: 1fr; gap: 1.5rem; padding-block: 6rem 9rem; }
+  .news h2 { font-size: min(10vw, 4rem); }
+  .join { padding-top: 5rem; }
+}
+
+@media (max-width: 700px) {
+  :root { --edge: 14vw; }
+  .bar { font-size: clamp(0.9375rem, 4.5vw, 1.125rem); }
+  .bar a { display: flex; align-items: center; min-height: 44px; }
+  .hero .big { font-size: min(35vw, 60svh); }
+  .about { padding-block: 10rem 4rem; }
+  .about h2, .officers h2 { font-size: clamp(2rem, 10vw, 3.5rem); }
+  .work { padding-bottom: 3rem; }
   .work li { grid-template-columns: 1fr; gap: 1.25rem; padding-bottom: 3rem; }
-  .work h3 { font-size: 22vw; }
-  .news { grid-template-columns: 1fr; gap: 1.5rem; }
-  .news h2 { font-size: 10vw; }
+  .work h3 { font-size: min(22vw, 6rem); }
   .join h2 { font-size: 24vw; }
   .join p, .join ul { margin-left: 0; }
+}
+
+@media (max-height: 559.98px) and (orientation: landscape) {
+  :root { --bar: 3rem; }
+  .hero h1 { top: calc(var(--bar) + 1rem); }
+  .hero .full { font-size: clamp(1.125rem, 5svh, 1.5rem); }
+  .hero .big { font-size: min(31vw, 46svh); }
+  .officer { flex-basis: clamp(14rem, 62svh, 19rem); }
 }
