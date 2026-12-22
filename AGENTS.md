@@ -13,7 +13,7 @@ The site has not launched yet, so both of you push straight to `main` to see cha
 5. Commit, run `git pull --rebase`, build again if that brought in new work, then push. Never force-push. If there is a conflict you are unsure about, stop and ask.
 6. Open the live site and check it. If it broke, use `git revert` on the commit and push that.
 
-Use a branch and a pull request for anything large or risky: a redesign, new packages, sign in, or the database.
+Both people, and their AI tools, may push, pull and merge without asking the other first. For anything large or risky (a redesign, new packages, sign in), use a branch and a pull request so the Vercel preview can be checked. Merge it yourself once the build passes and the preview works; no approval is needed.
 
 ## The database is live
 
