@@ -21,7 +21,7 @@ const FINISH: Record<string, [T.ColorRepresentation, number, number]> = {
   chalk: ["#eff3ff", 0, 0.9], cork: ["#aebce2", 0, 0.95], paper: ["#e6ecfc", 0, 0.8], navy: ["#17246b", 0, 0.6], red: ["#2746b8", 0, 0.6],
   clay: ["#8e9be0", 0, 0.65], mustard: ["#d3dcf5", 0, 0.6], sky: ["#bcd2f7", 0, 1],
 };
-const GLOW: Record<string, [string, number]> = { glow_gold: ["#dfe7ff", 1.6], glow_blue: ["#b4ccff", 1.7], glow_white: ["#dfe7ff", 1.5] };
+const GLOW: Record<string, [string, number]> = { glow_gold: ["#dfe7ff", 1.6], glow_blue: ["#b4ccff", 1.7], glow_white: ["#dfe7ff", 1.5], glow_lamp: ["#ffb566", 1.7] };
 
 /** The rendered classroom seen from the computer, so metal and glass reflect the real room. */
 function studio(renderer: T.WebGLRenderer, view: T.Texture, range: number) {
@@ -150,7 +150,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     if (group === "set") o.layers.set(1);
     const g = o.geometry as T.BufferGeometry;
     if (finish.startsWith("glow")) {
-      const m = new T.MeshBasicMaterial(); glows.push({ name: group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
+      const m = new T.MeshBasicMaterial(); glows.push({ name: finish === "glow_lamp" ? "lamp" : group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
     } else if (finish === "sky") {
       o.material = outdoors.pane;
     } else if (finish === "screen") {
@@ -296,7 +296,8 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     camera.position.set(now[3], now[4], now[5]);
     const d = camera.position.length();
     const drift = still.matches ? 0 : d * 0.006; // the camera is never quite still
-    camera.position.x += nudge.x * d + Math.sin(clock * 0.45) * drift; camera.position.y += nudge.y * d + Math.sin(clock * 0.6 + 1) * drift; camera.position.setLength(d).add(look);
+    const reach = T.MathUtils.lerp(0.4, 1, T.MathUtils.smoothstep(d, 5, 16)); // wide views swing around the desk, close ones only lean
+    camera.position.x += nudge.x * d * reach + Math.sin(clock * 0.45) * drift; camera.position.y += nudge.y * d * reach + Math.sin(clock * 0.6 + 1) * drift; camera.position.setLength(d).add(look);
     camera.lookAt(look);
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);
     if (away && spots) {
@@ -313,11 +314,12 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       if (g.name.startsWith("glow_ram")) k *= step === 9 || n === step || (step === 2 && n === 3) ? 1 : 0.4;
       if (!still.matches && g.name.startsWith("glow_net")) k *= Math.sin(clock * (n ? 13 : 7) + n) > -0.2 ? 1 : 0.1;
       if (!still.matches && g.name === "glow_ssd") k *= Math.sin(clock * 17) * Math.sin(clock * 5) > 0 ? 1 : 0.15;
-      g.m.color.copy(g.color).multiplyScalar(k).addScalar(0.02);
+      if (g.name === "lamp") k = night.value; // the desk lamp comes on by itself at night
+      g.m.color.copy(g.color).multiplyScalar(k).addScalar(g.name === "lamp" ? 0.35 * (1 - k) : 0.02);
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
     rush = Math.max(0, rush - dt * 0.35); beat = Math.max(0, beat - dt * 1.6);
-    lamp.intensity += ((held ? 5 : 0) + beat * 26 - lamp.intensity) * Math.min(1, dt * 9);
+    lamp.intensity += ((held ? 2.5 : 0) + beat * 18 - lamp.intensity) * Math.min(1, dt * 9);
     flow.update(clock, still.matches ? 0 : on);
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
@@ -355,7 +357,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     if (!still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
     at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
-    const k = 1 - Math.exp(-dt * 5); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
+    const k = 1 - Math.exp(-dt * 3.2); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
     draw(dt);
     // Slow device: lower the resolution step by step until it keeps up.
     if (dt < 0.1 && !document.hidden) { seen++; slow += dt; if (seen === 40) { if (slow / 40 > 0.026 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); resize(); } seen = slow = 0; } }
@@ -368,7 +370,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); behind.size(Math.round(W * ratio / 2), Math.round(H * ratio / 2)); camera.aspect = W / H; camera.updateProjectionMatrix();
     measure(); wake();
   }
-  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * -0.05; nudge.ty = (e.clientY / innerHeight - 0.5) * 0.035; wake(); };
+  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
   const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   const press = (e: MouseEvent) => {
