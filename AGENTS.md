@@ -2,17 +2,18 @@
 
 Two people build this site, each with their own AI tool. These rules keep the work from colliding.
 
-## Before you change anything
+## Making a change
 
-- Never push to `main`. Every push to it goes live at https://mpc-acel-website.vercel.app.
-- Start from the latest `main`, on a new branch named after the task, such as `change-hero-text`.
-- Do one task per branch. Do not reformat, rename or refactor code the task does not need.
+The site has not launched yet, so both of you push straight to `main` to see changes live quickly. Every push goes live at https://mpc-acel-website.vercel.app in about a minute.
 
-## Before you open a pull request
+1. Pull the latest `main` before you start.
+2. Do one task at a time. Do not reformat, rename or refactor code the task does not need.
+3. Run `npm run build`. It checks types and builds the site. If it fails, do not push.
+4. Look at the change in a browser, about 1440px wide and 390px wide. If you could not, say so.
+5. Commit, run `git pull --rebase`, build again if that brought in new work, then push. Never force-push. If there is a conflict you are unsure about, stop and ask.
+6. Open the live site and check it. If it broke, use `git revert` on the commit and push that.
 
-- Run `npm run build`. It checks types and builds the site, and it must pass.
-- Look at the change in a browser, about 1440px wide and 390px wide. If you could not, say so in the pull request.
-- Say in plain words what changed and how to check it. The other person reviews before merging.
+Use a branch and a pull request for anything large or risky: a redesign, new packages, sign in, or the database.
 
 ## The database is live
 
