@@ -87,20 +87,22 @@ export function dataFlow(scene: T.Scene, small: boolean) {
     [[-1.5, 2.6], [-1.72, 2.4], [-1.72, 1.9], [-1.6, 1.78]],
   ] as [number, number][][]).map((r) => { const c = new T.CurvePath<T.Vector3>(); for (let i = 1; i < r.length; i++) c.add(new T.LineCurve3(inTower(r[i - 1][0], 0.62, r[i - 1][1]), inTower(r[i][0], 0.62, r[i][1]))); return c; });
   const n = small ? 30 : 60, at = new Float32Array(n * 3), geometry = new T.BufferGeometry(), p = new T.Vector3();
-  geometry.setAttribute("position", new T.BufferAttribute(at, 3));
+  geometry.setAttribute("position", new T.BufferAttribute(at, 3)); const shade = new Float32Array(n * 3).fill(1); geometry.setAttribute("color", new T.BufferAttribute(shade, 3));
+  const needs = [2, 2, 3, 4, 4]; // the part each road leads to
   const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d")!, f = g.createRadialGradient(16, 16, 0, 16, 16, 16);
   f.addColorStop(0, "#fff"); f.addColorStop(0.35, "rgba(190,208,255,.8)"); f.addColorStop(1, "rgba(120,150,255,0)"); g.fillStyle = f; g.fillRect(0, 0, 32, 32);
-  const map = new T.CanvasTexture(c), material = new T.PointsMaterial({ size: 0.055, map, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  const map = new T.CanvasTexture(c), material = new T.PointsMaterial({ size: 0.055, map, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   const points = new T.Points(geometry, material); points.frustumCulled = false; scene.add(points);
   return {
-    update(seconds: number, on: number) {
+    /** Light only runs towards parts that are already working. */
+    update(seconds: number, on: number, awake: Set<number>) {
       points.visible = on > 0.02; material.opacity = on;
       if (!points.visible) return;
       for (let i = 0; i < n; i++) {
         const road = roads[i % roads.length], group = Math.floor(i / roads.length / 3) * 0.47, tail = Math.floor(i / roads.length) % 3 * 0.035;
-        road.getPointAt((seconds * 0.32 + group + (i % roads.length) * 0.21 + 1 - tail) % 1, p); at.set([p.x, p.y, p.z], i * 3);
+        road.getPointAt((seconds * 0.32 + group + (i % roads.length) * 0.21 + 1 - tail) % 1, p); at.set([p.x, p.y, p.z], i * 3); shade.fill(awake.has(needs[i % roads.length]) ? 1 : 0, i * 3, i * 3 + 3);
       }
-      geometry.attributes.position.needsUpdate = true;
+      geometry.attributes.color.needsUpdate = true; geometry.attributes.position.needsUpdate = true;
     },
     dispose() { map.dispose(); },
   };

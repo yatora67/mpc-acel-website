@@ -27,12 +27,12 @@ export default function Officers({ officers }: { officers: Officer[] }) {
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       section.classList.add("sideways");
-      let lead = 0, drop = 0, total = 0, travel = 0;
+      let pace = 1, lead = 0, drop = 0, total = 0, travel = 0;
       let stops: number[] = [];
 
       const measure = () => {
         const W = track.scrollWidth, H = track.clientHeight, V = innerWidth;
-        travel = W - V;
+        travel = W - V; pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
         const start = V * 0.05, end = W - V * 0.05, c = 28;
         const mids = cards.map((card) => {
           const p = card.querySelector<HTMLElement>(".package")!;
@@ -72,10 +72,11 @@ export default function Officers({ officers }: { officers: Officer[] }) {
 
       const show = (length: number) => {
         live.style.strokeDashoffset = `${total - length}`;
-        cards.forEach((card, i) => card.classList.toggle("on", length >= stops[i]));
+        const now = stops.filter((s) => length >= s).length - 1; // one at a time, in order, like the queue of a processor
+        cards.forEach((card, i) => { card.classList.toggle("on", i <= now); card.classList.toggle("now", i === now); });
       };
 
-      const size = () => { measure(); section.style.height = `${travel * 1.05 + innerHeight}px`; };
+      const size = () => { measure(); section.style.height = `${travel * pace + innerHeight}px`; };
       size();
       ScrollTrigger.addEventListener("refreshInit", size);
       const HOLD = 0.95; // the last 5% lets the signal turn back down
@@ -84,7 +85,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
         onUpdate: (s) => show(s.progress * lead),
       });
       const pin = ScrollTrigger.create({
-        trigger: section, start: "top top", end: () => `+=${travel * 1.05}`,
+        trigger: section, start: "top top", end: () => `+=${travel * pace}`,
         invalidateOnRefresh: true, onRefresh: (s) => update(s),
         onUpdate: (s) => update(s),
       });
@@ -114,7 +115,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
         ScrollTrigger.removeEventListener("refreshInit", size);
         section.classList.remove("sideways"); section.style.height = "";
         gsap.set(track, { clearProps: "transform" });
-        cards.forEach((card) => card.classList.remove("on"));
+        cards.forEach((card) => card.classList.remove("on", "now"));
       };
     });
 

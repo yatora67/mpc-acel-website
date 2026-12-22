@@ -34,6 +34,9 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
   if (o.email) contact.push({ label: o.email, href: `mailto:${o.email}` });
   if (o.phone) contact.push({ label: o.phone, href: `tel:${o.phone.replace(/[^+\d]/g, "")}` });
 
+  // A card only turns when there is something on its back.
+  const more = contact.length + o.socials.length + o.folders.length > 0;
+
   // Keep keyboard focus on the side that is showing.
   useEffect(() => {
     if (open) close.current?.focus({ preventScroll: true });
@@ -47,19 +50,19 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
       <div className="package">
         <div className={open ? "flip open" : "flip"}>
           <div className="front" inert={open}>
-            <div className="display">
-              <p className="position">{o.position}</p>
+            <div className={o.name ? "display" : "display vacant"}>
+              {o.name ? <><p className="position">{o.position}</p>
               <div className="portrait">
-                {o.photo ? <img src={o.photo} alt="" loading="lazy" /> : o.name && <span aria-hidden="true">{initials(o.name)}</span>}
-              </div>
-              <h3>{o.name ?? "To be announced"}</h3>
+                {o.photo ? <img src={o.photo} alt="" loading="lazy" /> : <span aria-hidden="true">{initials(o.name)}</span>}
+              </div></> : <p className="line">To be announced</p>}
+              <h3>{who}</h3>
               {o.line && <p className="line">{o.line}</p>}
             </div>
-            <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
+            {more && <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
               <span aria-hidden="true">Details</span>
-            </button>
+            </button>}
           </div>
-          <div
+          {more && <div
             className="back"
             inert={!open}
             role="group"
@@ -72,13 +75,12 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
                 <Links title="Contact" links={contact} />
                 <Links title="Socials" links={o.socials} />
                 <Links title="Folders" links={o.folders} />
-                {!contact.length && !o.socials.length && !o.folders.length && <p>No details added yet.</p>}
               </div>
             </div>
             <button ref={close} type="button" className="press" aria-label={`Close details for ${who}`} onClick={() => onToggle(false)}>
               <span aria-hidden="true">Close</span>
             </button>
-          </div>
+          </div>}
         </div>
       </div>
     </li>

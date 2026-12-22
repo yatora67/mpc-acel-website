@@ -24,7 +24,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 
 ## Design
 
-- The site is one computer. Each section belongs to a real part: monitor (About), processor (officers), memory (what we do), network card (announcements), storage drive (files), USB port (joining). Scrolling does not move the page: it moves the camera from part to part, and each part's content appears in place (`src/lib/navigate.ts`). One light carries the visitor from the monitor to every part in turn; a part wakes when the light arrives, and a live wire joins it to its words (`traveller` in `src/lib/parts.ts`, `point` in `src/lib/machine.ts`). Show the connection this way; do not add sentences that explain it.
+- The site is one computer. Each section belongs to a real part: monitor (About), processor (officers), memory (what we do), network card (News), storage drive (files), USB port (joining). Scrolling does not move the page: it moves the camera from part to part, and each part's content appears in place (`src/lib/navigate.ts`). The programs on the monitor open the part that runs them. Each part idles until the visitor reaches it, does its real job, then keeps running (`awake` in `src/lib/machine.ts`): the processor takes officers one at a time, memory fills stick by stick and holds, the network card's lights show the real request for news, the drive lights when a file is pointed at, and plugging in the USB stick wakes the whole computer. One light and a live wire join each part to its words (`traveller` in `src/lib/parts.ts`, `point` in `src/lib/machine.ts`). Show the connection this way; do not add sentences that explain it.
 - Neo-Swiss page elements: 12-column grid, left aligned, Sofia Sans for text and Sofia Sans Semi Condensed for headings, flat blocks, no rounded corners, shadows or gradients. Realistic materials belong only to the 3D computer, its classroom and the officer modules rendered from it.
 - Colors: the blues of the logo and a blue-tinted white. No pure white, green or gold.
 - The computer stands in a classroom in Marikina and shows the real time and weather there (`src/lib/sky.ts`). Preview any moment with `?time=17:45&weather=61`.
@@ -34,6 +34,6 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
-- Keep keyboard use working: Tab reaches each card, Enter flips it, Escape flips it back.
+- Keep keyboard use working: Tab reaches each card that has details, Enter flips it, Escape flips it back. Cards without details do not turn.
 
 `README.md` explains how to run the project, where files are and how to give someone access.

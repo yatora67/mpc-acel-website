@@ -126,6 +126,10 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .desktop :focus-visible { outline-width: 2px; outline-offset: 1px; }
 .window { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.8cqw; background: var(--white); color: var(--navy); box-shadow: 0 1.2cqw 3cqw rgb(4 8 30 / 0.45); }
 .window > header { display: flex; align-items: center; gap: 0.6em; height: 3.3cqw; padding-left: 1.1cqw; background: var(--pale); font-weight: 600; touch-action: none; }
+.apps { left: 5cqw; top: 31.5cqw; z-index: 0; display: grid; grid-template-columns: repeat(2, 9.6cqw); gap: 0.6cqw; }
+.apps a { display: grid; justify-items: center; gap: 0.5cqw; padding: 0.8cqw 0.2cqw 0.7cqw; border-radius: 0.6cqw; font-size: 1.3cqw; font-weight: 550; text-decoration: none; }
+.apps a:hover { background: rgb(239 243 255 / 0.18); }
+.desktop .apps svg { width: 4.4cqw; height: 4.4cqw; padding: 0.9cqw; border-radius: 1cqw; background: var(--white); color: var(--royal); }
 .window { cursor: grab; }
 .window:active { cursor: grabbing; }
 .window > header button { display: grid; place-items: center; width: 4cqw; height: 100%; margin-left: auto; }
@@ -190,6 +194,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .work .hold { display: grid; align-items: center; }
 .work ul { width: calc(var(--col) * 6); display: grid; gap: clamp(0.75rem, 2.6svh, 2.25rem); }
 .work li { opacity: 0.55; transition: opacity 0.4s; }
+.work li.done { opacity: 0.8; }
 .work li.lit { opacity: 1; }
 .work h3 { font-size: clamp(2rem, min(5.4vw, 9svh), 6rem); letter-spacing: -0.02em; line-height: 0.9; }
 .work p { margin-top: 0.7rem; max-width: 34ch; font-size: clamp(1.0625rem, 1.5vw, 1.45rem); font-weight: 500; line-height: 1.25; }
@@ -203,13 +208,15 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .sheet.right .panel { margin-left: auto; }
 .sheet h2 { flex: none; font-size: clamp(2.25rem, 4.6vw, 4.75rem); margin-bottom: 1.5rem; }
 .reel > p { font-size: clamp(1.1rem, 1.5vw, 1.45rem); font-weight: 500; line-height: 1.3; max-width: 26ch; }
+.reel button { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .sheet li { padding-block: 1rem 1.25rem; border-top: 1px solid var(--soft); }
 .sheet li h3 { margin-block: 0.25rem 0.35rem; font-size: 1.6rem; letter-spacing: -0.02em; }
 .sheet li :is(time, span) { font-weight: 600; color: var(--sky); }
 .sheet li p { white-space: pre-line; }
 
 /* USB port */
-.join { height: 180vh; height: 180svh; }
+.join { height: 280vh; height: 280svh; }
+.finale .machine::before { background: linear-gradient(0deg, rgb(13 22 64 / 0.95) 26%, rgb(13 22 64 / 0.72) 42%, rgb(13 22 64 / 0) 62%); }
 .invite { position: absolute; left: var(--margin); bottom: 9svh; width: calc(var(--col) * 5.6); }
 .join h2 { font-size: clamp(2.5rem, 7.4vw, 8rem); font-weight: 700; line-height: 0.88; letter-spacing: -0.02em; }
 .join p { margin-top: 1.5rem; max-width: 26ch; font-size: clamp(1.15rem, 1.7vw, 1.6rem); font-weight: 600; line-height: 1.2; }
@@ -243,6 +250,14 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .front .display > *, .front .display::after { opacity: 0.35; transition: opacity 0.4s; }
 .officer.on .front .display > *, .officer.on .front .display::after { opacity: 1; }
 .officer.on .front .display { background: var(--navy); }
+.sideways .officer.on:not(.now) :is(.front::before, .front .display > *) { opacity: 0.72; }
+.vacant { justify-content: flex-end; }
+/* Nothing on the back, so the module has no key */
+.front:has(.vacant)::after { content: ""; position: absolute; left: 53.5%; top: 80%; width: 29%; height: 9.6%; background: #8f9db6; transition: background 0.4s; }
+.officer.on .front::after { background: #a3b0c5; }
+.officer.now .front::after { background: #abb8cb; }
+.officer .vacant h3 { padding-top: 0; font-size: 8.7cqw; }
+.vacant .line { margin: 0; padding: 0 3cqw 1.6cqw; color: var(--sky); font-weight: 600; }
 .position { flex: none; padding: 2.2cqw 3cqw; background: var(--white); color: var(--ink); font-size: max(0.875rem, 4cqw); font-weight: 650; line-height: 1.15; }
 .portrait { flex: 1; min-height: 0; display: grid; place-items: center; }
 .portrait img { width: 100%; height: 100%; object-fit: cover; }
@@ -272,12 +287,12 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .sideways .track-trace { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .sideways h2 { position: relative; width: 4.6em; padding: 0 2rem 0 0; margin: 0 5vw 0 0; font-size: clamp(3rem, 7vw, 7rem); align-self: flex-end; padding-bottom: 6vh; }
 .sideways .track > ol { display: flex; gap: 2vw; padding: 0; overflow: visible; }
-.sideways .officer { flex: none; width: 65vh; transform: translateY(0); }
+.sideways .officer { flex: none; width: 46vh; transform: translateY(0); }
 .sideways .officer:nth-child(even) { margin-top: 9vh; margin-bottom: -3vh; }
 .sideways .officer:nth-child(odd) { margin-top: 1vh; }
 
 @media (max-width: 899.98px), (orientation: portrait) {
-  .back a, .join a { display: inline-flex; align-items: center; min-height: 44px; }
+  .back a, .join li a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 @media (orientation: portrait) {
@@ -288,7 +303,10 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .window.info > header { height: 6.6cqw; padding-left: 3cqw; cursor: default; }
   .window.info > header button { display: none; }
   .window.info > div { padding: 3.4cqw 4cqw 4cqw; }
-  .window h2 { font-size: 6.6cqw; }
+  .window h2 { font-size: 5.2cqw; }
+  .apps { left: 4cqw; right: 4cqw; top: 35.5cqw; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .apps a { padding: 0; gap: 0; font-size: 3.4cqw; min-height: 11.8cqw; align-content: center; }
+  .desktop .apps svg { width: 6.8cqw; height: 6.8cqw; padding: 1.2cqw; border-radius: 1.6cqw; }
   .taskbar { height: 7.6cqw; }
   .desktop .taskbar .start-key { width: 7.6cqw; height: 7.6cqw; }
   .taskbar img { width: 6cqw; height: 6cqw; }
@@ -317,7 +335,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem var(--margin) 2.5rem; }
   .join h2 { font-size: min(18vw, 11svh); }
   .join p { margin-top: 1rem; max-width: none; }
-  .sideways .officer { width: min(58vh, 92vw); }
+  .sideways .officer { width: min(40vh, 68vw); }
   .officers:not(.sideways) .track > ol { justify-content: center; padding-inline: var(--margin); }
   .sideways .track > ol { gap: 1vw; }
   .sideways h2 { width: 3.6em; font-size: 17vw; padding-bottom: 6svh; }
@@ -333,7 +351,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .invite { top: calc(var(--bar) + 4svh); }
   .join h2 { font-size: 16svh; }
   .join p { margin-top: 0.7rem; font-size: 1.05rem; }
-  .sideways .officer { width: 72vh; }
+  .sideways .officer { width: 60vh; }
   .sideways .officer:nth-child(n) { margin-block: 2.5rem 0; }
   .work p { margin-top: 0.2rem; font-size: 1rem; }
   .work ul { gap: 0.4rem; }
@@ -348,7 +366,9 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .sheet { padding-block: 4rem; }
   .work li:nth-child(n) { opacity: 1; }
   .on-button { display: none; }
-  [data-here="about"] .machine::before { opacity: 1; background: rgb(13 22 64 / 0.9); }
+  [data-here="about"] .machine::before { opacity: 1; background: var(--ink); }
+  .track > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 2rem; padding-inline: var(--margin); }
+  .officers h2 { padding-inline: var(--margin); }
   .officers::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.8; }
 }
 

@@ -29,7 +29,7 @@ export default function Machine({ facts, sky, overview, place, shutDown }: { shu
       .catch((e) => { console.error(e); fail(); });
     return () => { gone = true; machine.current?.dispose(); machine.current = null; shutDown.current = null; };
   }, []);
-  useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers]);
+  useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers, facts.net]);
   useEffect(() => { void machine.current?.setSky(sky).catch(console.error); }, [sky]);
   useEffect(() => { machine.current?.setOverview(overview, (spots) => place.current?.(spots)); }, [overview, place]);
   useEffect(() => { document.documentElement.dataset.machine = state; }, [state]);

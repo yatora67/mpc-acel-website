@@ -2,7 +2,7 @@ import gsap from "gsap";
 
 type Range = [from: number, to: number];
 /** Where the camera may rest inside a section (0 to 1), and where its content shows. Everything else is one full rest. */
-const RESTS: Record<string, Range[]> = { top: [[0, 0], [0.55, 0.72]], inside: [[1, 1]] };
+const RESTS: Record<string, Range[]> = { top: [[0, 0], [0.55, 0.72]], inside: [[1, 1]], join: [[0, 0.5], [1, 1]] };
 const SHOWS: Record<string, Range> = { top: [0, 0.16], inside: [2, 2] };
 
 /**

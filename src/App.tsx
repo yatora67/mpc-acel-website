@@ -18,7 +18,13 @@ export default function App() {
   const [officers, setOfficers] = useState(seats);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
   const [files, setFiles] = useState<SharedFile[] | null>(null);
-  const [newsFailed, setNewsFailed] = useState(false);
+  // What the network card's lights show: asking the database, answered, or no connection.
+  const [net, setNet] = useState<"ask" | "ok" | "fail">("ask");
+  const asked = useRef(0);
+  const askNews = () => {
+    asked.current = Date.now(); setNet("ask");
+    loadAnnouncements().then((list) => { setAnnouncements((old) => (JSON.stringify(old) === JSON.stringify(list) ? old : list)); setNet("ok"); }).catch(() => setNet("fail"));
+  };
   const [filesFailed, setFilesFailed] = useState(false);
   const [here, setHere] = useState("top");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,11 +37,13 @@ export default function App() {
     if (!shutDown.current?.(start)) start();
   };
   useEffect(() => { document.documentElement.dataset.here = here; }, [here]);
+  // Arriving at the network card asks again.
+  useEffect(() => { if (here === "announcements" && Date.now() - asked.current > 20000) askNews(); }, [here]);
   const [step, setStep] = useState(0);
   useEffect(() => {
     // If this fails the page keeps showing the seats without names.
     loadOfficers().then((list) => { if (list.length) setOfficers(list); }).catch(console.error);
-    loadAnnouncements().then(setAnnouncements).catch(() => setNewsFailed(true));
+    askNews();
     loadFiles().then(setFiles).catch(() => setFilesFailed(true));
   }, []);
 
@@ -60,7 +68,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} />
+      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -90,7 +98,7 @@ export default function App() {
           <div className="hold">
             <ul>
               {work.map((w, i) => (
-                <li key={w.title} className={i === step ? "lit" : undefined}>
+                <li key={w.title} className={i === step ? "lit" : i < step ? "done" : undefined}>
                   <h3>{w.title}</h3>
                   <p>{w.body}</p>
                 </li>
@@ -116,9 +124,8 @@ export default function App() {
                   </ul>
                 ) : (
                   <p>
-                    {newsFailed
-                      ? "News could not load. Refresh the page to try again."
-                      : announcements && "Nothing posted yet. Updates and event dates will appear here."}
+                    {announcements ? "Nothing posted yet. Updates and event dates will appear here."
+                      : net === "fail" && <>News could not load. <button type="button" onClick={askNews}>Try again</button></>}
                   </p>
                 )}
               </div>
@@ -157,7 +164,7 @@ export default function App() {
           <div className="hold">
             <div className="invite">
               <h2>Join the alliance</h2>
-              <p>Studying computer engineering at Marikina Polytechnic College? Talk to any officer to get started.</p>
+              <p>Studying computer engineering at Marikina Polytechnic College? Talk to <a href="#officers">any officer</a> to get started.</p>
               {contactLinks.length > 0 && (
                 <ul>
                   {contactLinks.map((l) => (

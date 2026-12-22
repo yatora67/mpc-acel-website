@@ -13,7 +13,7 @@ const c = Math.cos(TURN), s = Math.sin(TURN);
 export const inTower = (x: number, y: number, z: number) => swap(BASE[0] + x * c - y * s, BASE[1] + x * s + y * c, z);
 const towerWay = (x: number, y: number, z: number) => swap(x * c - y * s, x * s + y * c, z).normalize();
 
-const FULL: Region = [0, 0, 1, 1], LEFT: Region = [0.03, 0.12, 0.44, 0.78], RIGHT: Region = [0.53, 0.12, 0.44, 0.78], TOP: Region = [0.04, 0.09, 0.92, 0.42];
+const FULL: Region = [0, 0, 1, 1], UPPER: Region = [0, 0, 1, 0.6], LEFT: Region = [0.03, 0.12, 0.44, 0.78], RIGHT: Region = [0.53, 0.12, 0.44, 0.78], TOP: Region = [0.04, 0.09, 0.92, 0.42];
 const shot = (at: Vector3, from: Vector3, size: [number, number], wide = FULL, tall = TOP, dim = 0, light = 1): Shot => ({ at, from: from.normalize(), size, wide, tall, dim, light });
 
 export const shots = {
@@ -28,19 +28,22 @@ export const shots = {
   toNetwork: shot(inTower(-0.6, 0.2, 3.2), towerWay(0.12, -1, 0.1), [2.6, 2.2]),
   toStorage: shot(inTower(-1.1, 0.2, 2.4), towerWay(0.1, -1, 0.08), [2.2, 2.2]),
   toPort: shot(inTower(0.5, 0, 3.6), towerWay(-0.25, -1, 0.22), [4.4, 4.6]),
-  cpu: shot(inTower(-0.75, 0.3, 3.5), towerWay(-0.12, -1, 0.06), [2.2, 1.7], FULL, FULL, 0.3),
-  board: shot(inTower(-0.5, 0.4, 3.4), towerWay(0.05, -1, 0.1), [2.4, 1.9], FULL, FULL, 0.5),
+  cpu: shot(inTower(-0.75, 0.3, 3.5), towerWay(-0.12, -1, 0.06), [2.2, 1.7], UPPER, UPPER, 0.3),
+  board: shot(inTower(-0.5, 0.4, 3.4), towerWay(0.05, -1, 0.1), [2.4, 1.9], UPPER, UPPER, 0.5),
   fans: shot(inTower(1.05, 0.4, 3.1), towerWay(0.12, -1, 0.05), [2.4, 1.9], FULL, FULL, 0.5),
-  memory: shot(inTower(0.1, 0.32, 3.6), towerWay(0.8, -1, 0.12), [1.25, 1.55], RIGHT, [0.04, 0.09, 0.92, 0.36]),
+  memory: shot(inTower(0.1, 0.32, 3.6), towerWay(0.6, -1, 0.14), [1.25, 1.55], RIGHT, [0.04, 0.09, 0.92, 0.36]),
   memoryEnd: shot(inTower(0.14, 0.3, 3.55), towerWay(0.5, -1, 0.2), [1.2, 1.5], RIGHT, [0.04, 0.09, 0.92, 0.36]),
-  network: shot(inTower(-1.36, 0.1, 2.9), towerWay(0.3, -1, 0.4), [1.2, 0.8], LEFT, [0.03, 0.12, 0.94, 0.42], 0, 1.35),
+  network: shot(inTower(-1.3, 0.15, 2.78), towerWay(0.3, -1, 0.6), [0.85, 0.55], [0.03, 0.02, 0.44, 0.66], [0.03, 0.1, 0.94, 0.36], 0, 1.35),
   storage: shot(inTower(-1.26, 0.58, 1.78), towerWay(0.12, -1, 0.02), [1.02, 0.4], [0.4, 0.05, 0.58, 0.4], [0.03, 0.12, 0.94, 0.42], 0, 2),
   port: shot(inTower(1.98, -0.25, 5.75), towerWay(-0.85, -0.85, 0.5), [1.7, 1.9], RIGHT, [0.05, 0.1, 0.9, 0.42]),
+  // The ending: the whole computer, running
+  running: shot(swap(-0.75, -0.6, 2.35), swap(-0.1, -1, 0.045), [12.4, 5.6], [0.28, 0.09, 0.68, 0.5]),
+  runningTall: shot(inTower(0, 0, 2.6), swap(-0.06, -1, 0.045), [5.6, 5.8], FULL, [0.04, 0.1, 0.92, 0.42]),
 } satisfies Record<string, Shot>;
 
 /** The exact point on each part that labels are wired to. */
 export const spot: Record<string, Vector3> = {
-  about: shots.monitor.at, officers: inTower(-0.88, -0.27, 3.62), work: inTower(0.1, -0.05, 3.6), announcements: inTower(-1.36, -0.1, 2.92),
+  about: shots.monitor.at, officers: inTower(-0.88, -0.27, 3.62), work: inTower(0.1, -0.05, 4.15), announcements: inTower(-1.05, 0.22, 2.93),
   files: inTower(-1.26, 0.25, 1.75), join: inTower(1.98, 0.05, 5.16),
 };
 
@@ -68,5 +71,6 @@ export const stops: Stop[] = [
   { part: "files", at: 1, shot: "storage", rest: true },
   { part: "files", at: 1, shot: "toPort", onward: true },
   { part: "join", at: 0, shot: "port", rest: true },
-  { part: "join", at: 1, shot: "port", rest: true },
+  { part: "join", at: 0.5, shot: "port", rest: true },
+  { part: "join", at: 1, shot: "running", tall: "runningTall", rest: true },
 ];
