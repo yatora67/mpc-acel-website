@@ -256,8 +256,8 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .vacant { justify-content: flex-end; }
 /* Nothing on the back, so the module has no key */
 .front:has(.vacant)::after { content: ""; position: absolute; left: 53.5%; top: 80%; width: 29%; height: 9.6%; background: #8f9db6; transition: background 0.4s; }
-.officer.on .front::after { background: #a3b0c5; }
-.officer.now .front::after { background: #abb8cb; }
+.officer.on .front::after { background: #abb8cb; }
+.sideways .officer.on:not(.now) .front::after { background: #a3b0c5; }
 .officer .vacant h3 { padding-top: 0; font-size: 8.7cqw; }
 .vacant .line { margin: 0; padding: 0 3cqw 1.6cqw; color: var(--sky); font-weight: 600; }
 .position { flex: none; padding: 2.2cqw 3cqw; background: var(--white); color: var(--ink); font-size: max(0.875rem, 4cqw); font-weight: 650; line-height: 1.15; }
