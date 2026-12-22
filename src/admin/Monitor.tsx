@@ -25,18 +25,6 @@ export default function Monitor({ finish }: { finish: () => void }) {
   return (
     <div className="runway">
       <div ref={station} className="station">
-        <svg className="bus" aria-hidden="true" viewBox="0 0 1200 800" preserveAspectRatio="none">
-          {[0, 1].map(side => (
-            <g key={side} transform={side ? "translate(1200 800) rotate(180)" : undefined}>
-              {[0, 1, 2, 3].map(i => (
-                <g key={i} transform={`translate(0 ${i*22})`}>
-                  <path d="M0 290H130L225 385H600" />
-                  <path d="M0 290H130L225 385H600" pathLength="1" className="pulse" />
-                </g>
-              ))}
-            </g>
-          ))}
-        </svg>
         <button type="button" className="launch" onClick={() => {
           if (!scene.current) return finish();
           scene.current.enter();
