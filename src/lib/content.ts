@@ -18,9 +18,11 @@ export type Officer = {
 
 export type Announcement = { id: number; title: string; body: string; date: string };
 
-// Officers and announcements are edited at /admin. The wording below lives here.
+export type SharedFile = { id: number; title: string; note: string; kind: string; href: string };
+
+// Officers, announcements and files are edited at /admin. The wording below lives here.
 // Draft wording: please check it with the organization before publishing.
-export const about = "ACEL brings together the students who lead computer engineering at MPC.";
+export const about = "ACEL brings together the students who lead computer engineering at Marikina Polytechnic College.";
 
 export const work = [
   { title: "Learn", body: "Study sessions and workshops, run by students for students." },
@@ -52,3 +54,4 @@ async function read<T>(query: string): Promise<T[]> {
 
 export const loadOfficers = () => read<Officer>("officers?select=*&order=sort,id");
 export const loadAnnouncements = () => read<Announcement>("announcements?select=*&order=date.desc,id.desc&limit=12");
+export const loadFiles = () => read<SharedFile>("files?select=*&order=added.desc,id.desc&limit=60");

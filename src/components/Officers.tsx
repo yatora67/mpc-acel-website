@@ -4,14 +4,14 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState } from "react";
 import type { Officer } from "../lib/content";
 import OfficerCard from "./OfficerCard";
-import Trace from "./Trace";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
+// Phone address bars resize the window while scrolling; that should not restart the section.
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 /**
- * Desktop: the section holds still while scrolling moves the row sideways, and
- * the signal powers each officer as it arrives.
- * Phones: a row you swipe. Reduced motion: a plain grid.
+ * Scrolling moves the row sideways across the motherboard, and the signal
+ * powers each officer as it arrives. Reduced motion: a plain grid.
  */
 export default function Officers({ officers }: { officers: Officer[] }) {
   const root = useRef<HTMLElement>(null);
@@ -25,7 +25,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
     const cards = Array.from(section.querySelectorAll<HTMLElement>(".officer"));
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       section.classList.add("sideways");
       let lead = 0, drop = 0, total = 0, travel = 0;
       let stops: number[] = [];
@@ -75,7 +75,9 @@ export default function Officers({ officers }: { officers: Officer[] }) {
         cards.forEach((card, i) => card.classList.toggle("on", length >= stops[i]));
       };
 
-      measure();
+      const size = () => { measure(); section.style.height = `${travel * 1.05 + innerHeight}px`; };
+      size();
+      ScrollTrigger.addEventListener("refreshInit", size);
       const HOLD = 0.95; // the last 5% lets the signal turn back down
       const approach = ScrollTrigger.create({
         trigger: section, start: "top 65%", end: "top top",
@@ -83,8 +85,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
       });
       const pin = ScrollTrigger.create({
         trigger: section, start: "top top", end: () => `+=${travel * 1.05}`,
-        pin: true, anticipatePin: 1, invalidateOnRefresh: true,
-        onRefresh: (s) => { measure(); update(s); },
+        invalidateOnRefresh: true, onRefresh: (s) => update(s),
         onUpdate: (s) => update(s),
       });
       function update(s: ScrollTrigger) {
@@ -110,13 +111,14 @@ export default function Officers({ officers }: { officers: Officer[] }) {
         section.removeEventListener("focusin", follow);
         approach.kill();
         pin.kill();
-        section.classList.remove("sideways");
+        ScrollTrigger.removeEventListener("refreshInit", size);
+        section.classList.remove("sideways"); section.style.height = "";
         gsap.set(track, { clearProps: "transform" });
         cards.forEach((card) => card.classList.remove("on"));
       };
     });
 
-    mm.add("(max-width: 899.98px), (max-height: 559.98px), (prefers-reduced-motion: reduce)", () => {
+    mm.add("(prefers-reduced-motion: reduce)", () => {
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("on"); }),
         { threshold: 0.6 },
@@ -130,8 +132,8 @@ export default function Officers({ officers }: { officers: Officer[] }) {
   useEffect(() => { ScrollTrigger.refresh(); }, [officers]);
 
   return (
-    <section id="officers" ref={root} className="officers">
-      <Trace from={0.05} to={0.95} at={-48} />
+    <section id="officers" data-part="officers" ref={root} className="officers">
+      <div className="hold">
       <div className="track">
         <svg className="track-trace" aria-hidden="true">
           <path className="trace-base" />
@@ -148,6 +150,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
             />
           ))}
         </ol>
+      </div>
       </div>
     </section>
   );

@@ -1,0 +1,58 @@
+"""Bakes soft light into textures: a morning set, a night set and one with only the computer's own glow."""
+import json, os, time
+import bpy
+import numpy as np
+
+SIZES = {"case": 2048, "board": 2048, "desk": 1024, "table": 1024, "set": 2048}
+RANGE = {"off": 1.6, "on": 3.0, "night": .8}          # brightest value stored; the page multiplies it back
+
+def unwrap(ob, size):
+    me = ob.data; me.uv_layers.new(name="light"); me.uv_layers.active = me.uv_layers["light"]
+    bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0, area_weight=.3)
+    bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(margin=2.5 / size, margin_method="FRACTION", rotate=True, shape_method="AABB")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+def denoise(image):
+    """Shows the baked image to a flat camera and lets Cycles clean the noise."""
+    w, h = image.size; sc = bpy.data.scenes.new("denoise"); r = sc.render; r.engine = "CYCLES"; r.resolution_x, r.resolution_y = w, h; r.filter_size = .01
+    c = sc.cycles; c.samples = 1; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB"; c.pixel_filter_type = "BOX"; c.use_adaptive_sampling = False
+    cam = bpy.data.objects.new("dc", bpy.data.cameras.new("dc")); cam.data.type = "ORTHO"; cam.data.ortho_scale = 1; cam.location.z = 1; sc.collection.objects.link(cam); sc.camera = cam
+    me = bpy.data.meshes.new("dp"); me.from_pydata([(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new()
+    for l, p in zip(uv.data, [(0, 0), (1, 0), (1, 1), (0, 1)]): l.uv = p
+    m = bpy.data.materials.new("dm"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); t = nt.nodes.new("ShaderNodeTexImage"); t.image = image; t.interpolation = "Closest"
+    e = nt.nodes.new("ShaderNodeEmission"); o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); me.materials.append(m)
+    sc.collection.objects.link(bpy.data.objects.new("dp", me)); sc.view_settings.view_transform = "Raw"
+    f = r.image_settings; f.file_format = "OPEN_EXR"; f.color_mode = "RGB"; f.color_depth = "32"; r.use_compositing = False
+    path = os.path.join(bpy.app.tempdir, "dn.exr"); r.filepath = path; bpy.ops.render.render(write_still=True, scene=sc.name)
+    im = bpy.data.images.load(path); px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im); bpy.data.scenes.remove(sc)
+    return px.reshape(h, w, 4)[::-1, :, :3]
+
+def bake(scene, obs, out, light, mats, GLOW):
+    from PIL import Image
+    t0 = time.time(); names = os.environ.get("BAKE", ",".join(SIZES)).split(","); k = float(os.environ.get("SCALE", 1))
+    for n in SIZES: unwrap(obs[n], SIZES[n]); print("unwrapped", n, round(time.time() - t0), flush=True)
+    if "export" in names or len(names) == len(SIZES): export(obs, out)
+    c = scene.cycles; c.samples = int(os.environ.get("SAMPLES", 96)); c.use_denoising = False; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
+    b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 6; b.margin_type = "EXTEND"
+    for m in mats.values(): m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0     # so metal parts store their shading too
+    for state in os.environ.get("STATES", "off,on,night").split(","):
+        light(state)
+        for n, p in GLOW.items(): mats[n].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = p if state == "on" else 0
+        for n in names:
+            if n not in SIZES: continue
+            size = int(SIZES[n] * k); ob = obs[n]; im = bpy.data.images.new(f"{n}-{state}", size, size, float_buffer=True, alpha=False); im.colorspace_settings.name = "Non-Color"
+            for m in ob.data.materials:
+                nt = m.node_tree; node = nt.nodes.get("bake") or nt.nodes.new("ShaderNodeTexImage"); node.name = "bake"; node.image = im; nt.nodes.active = node
+            ob.data.uv_layers.active = ob.data.uv_layers["light"]
+            bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.bake(type="DIFFUSE"); px = denoise(im)
+            print("baked", n, state, "p50 %.2f p99 %.2f max %.2f" % (*np.percentile(px, (50, 99)), px.max()), round(time.time() - t0), flush=True)
+            v = np.sqrt(np.clip(px / RANGE[state], 0, 1)); Image.fromarray((v * 255 + .5).astype(np.uint8)).save(os.path.join(out, f"{n}-{state}.png"))
+            for m in ob.data.materials: m.node_tree.nodes["bake"].image = None
+
+def export(obs, out):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs.values(): o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, "computer.glb"), use_selection=True, export_image_format="NONE", export_yup=True, export_animations=False, export_apply=False)

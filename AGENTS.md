@@ -24,10 +24,16 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 
 ## Design
 
-- Neo-Swiss: 12-column grid, left aligned, one typeface (Archivo) at normal width, no rounded corners, shadows or gradients.
-- Use the color variables at the top of `src/styles.css`. In the blue sections, gold marks where the signal has reached.
-- The signal line has to stay connected from one section to the next. `from` and `to` on each `Trace` must match its neighbors.
-- `Officers.tsx` has three layouts: sideways on desktop, a swipe row on small screens, and a grid for people who turn off motion. Check all three when you change it.
+- The site is one computer. Each section belongs to a real part: monitor (About), processor (officers), memory (what we do), network card (announcements), storage drive (files), USB port (joining). Scrolling does not move the page: it moves the camera from part to part, and each part's content appears in place (`src/lib/navigate.ts`).
+- Neo-Swiss page elements: 12-column grid, left aligned, Sofia Sans for text and Sofia Sans Semi Condensed for headings, flat blocks, no rounded corners, shadows or gradients. Realistic materials belong only to the 3D computer, its classroom and the officer modules rendered from it.
+- Colors: the blues of the logo and a blue-tinted white. No pure white, green or gold.
+- The computer stands in a classroom in Marikina and shows the real time and weather there (`src/lib/sky.ts`). Preview any moment with `?time=17:45&weather=61`.
+- The ACEL name appears once on the computer. Do not add more.
+- Use the color variables at the top of `src/styles.css`.
+- Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
+- `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
+- The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
+- Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
 - Keep keyboard use working: Tab reaches each card, Enter flips it, Escape flips it back.
 
 `README.md` explains how to run the project, where files are and how to give someone access.

@@ -24,7 +24,7 @@ function Links({ title, links }: { title: string; links: CardLink[] }) {
   );
 }
 
-/** Front: photo. Back: contact details, socials and folders. */
+/** A module on the motherboard. Front: photo and name on its screen. Back: contact details, socials and folders. */
 export default function OfficerCard({ officer: o, open, onToggle }: Props) {
   const front = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -46,10 +46,19 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
     <li className="officer" onKeyDown={(e) => { if (open && e.key === "Escape") onToggle(false); }}>
       <div className="package">
         <div className={open ? "flip open" : "flip"}>
-          <button ref={front} type="button" className="face" inert={open} aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
-            {o.photo ? <img src={o.photo} alt="" loading="lazy" /> : <span>{o.name ? initials(o.name) : ""}</span>}
-            <span className="hint" aria-hidden="true">Details</span>
-          </button>
+          <div className="front" inert={open}>
+            <div className="display">
+              <p className="position">{o.position}</p>
+              <div className="portrait">
+                {o.photo ? <img src={o.photo} alt="" loading="lazy" /> : o.name && <span aria-hidden="true">{initials(o.name)}</span>}
+              </div>
+              <h3>{o.name ?? "To be announced"}</h3>
+              {o.line && <p className="line">{o.line}</p>}
+            </div>
+            <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
+              <span aria-hidden="true">Details</span>
+            </button>
+          </div>
           <div
             className="back"
             inert={!open}
@@ -57,19 +66,21 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
             aria-label={`Details for ${who}`}
             onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) onToggle(false); }}
           >
-            <button ref={close} type="button" className="close" aria-label="Back to photo" onClick={() => onToggle(false)}>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" /></svg>
+            <div className="display">
+              <p className="position">{o.position}</p>
+              <div className="details">
+                <Links title="Contact" links={contact} />
+                <Links title="Socials" links={o.socials} />
+                <Links title="Folders" links={o.folders} />
+                {!contact.length && !o.socials.length && !o.folders.length && <p>No details added yet.</p>}
+              </div>
+            </div>
+            <button ref={close} type="button" className="press" aria-label={`Close details for ${who}`} onClick={() => onToggle(false)}>
+              <span aria-hidden="true">Close</span>
             </button>
-            <Links title="Contact" links={contact} />
-            <Links title="Socials" links={o.socials} />
-            <Links title="Folders" links={o.folders} />
-            {!contact.length && !o.socials.length && !o.folders.length && <p>No details added yet.</p>}
           </div>
         </div>
       </div>
-      <h3>{o.name ?? "To be announced"}</h3>
-      <p className="position">{o.position}</p>
-      {o.line && <p className="line">{o.line}</p>}
     </li>
   );
 }

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/sofia-sans/index.css";
+import "@fontsource-variable/sofia-sans-semi-condensed/index.css";
 import "./styles.css";
 import App from "./App";
 

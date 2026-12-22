@@ -33,10 +33,27 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 ## Where things are
 
 - `src/lib/content.ts`: the fixed wording and contact links
-- `src/components/Officers.tsx`: the sideways section
-- `src/components/OfficerCard.tsx`: one flipping card
-- `src/components/Trace.tsx`: the signal line between sections
-- `src/components/Hero.tsx`: homepage links for each computer part
-- `src/lib/workstation.ts` and `src/lib/hardware.ts`: Three.js study room and scroll animation
+- `src/App.tsx`: the page and its sections
+- `src/components/Officers.tsx` and `OfficerCard.tsx`: the sideways officers and their flipping cards
+- `src/lib/journey.ts`: where the camera stops for each section
+- `src/lib/navigate.ts`: turns scrolling into travel between the parts
+- `src/lib/sky.ts`: the real time and weather in Marikina, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key)
+- `src/lib/machine.ts`: loads the computer, moves the camera, runs the screens and lights
+- `model/`: the scripts that build and light the computer and the classroom
+- `.claude/skills/impeccable`: a design review skill for Claude Code (Apache 2.0)
 - `src/admin`: the officer sign in and editing page
 - `supabase/migrations`: the database tables and the rules on who can change what
+
+## The 3D computer
+
+The model is made by code in Blender, and its soft light is rendered in advance into images, so phones only have to show it. You need this only to change the model itself. With Python 3.13:
+
+    cd model
+    pip install bpy==5.3.1 pillow numpy
+    python surfaces.py
+    python officer.py
+    python computer.py out
+    python pack.py out
+    python computer.py out --reflections
+
+The first command after the install takes a while. For a quick look, use `python computer.py out --draft`, which renders still pictures instead. `Archivo-Bold.ttf` is under the SIL Open Font License.

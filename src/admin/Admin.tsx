@@ -4,6 +4,7 @@ import type { Officer } from "../lib/content";
 import AccessList from "./AccessList";
 import CardForm from "./CardForm";
 import { db, explain, type Access } from "./db";
+import Files from "./Files";
 import News from "./News";
 
 export default function Admin() {
@@ -100,6 +101,7 @@ function Desk({ email }: { email: string }) {
         {current && <CardForm key={current.id} officer={current} isAdmin={isAdmin} onSaved={load} />}
       </section>
       {isAdmin && <News />}
+      {isAdmin && <Files />}
       {isAdmin && <AccessList list={access} officers={officers} me={email} onChange={load} />}
       <Password />
     </>
