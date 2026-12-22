@@ -55,14 +55,16 @@ header:has(+ .runway) { background: transparent; position: relative; z-index: 1;
 .station-bar { position: relative; display: flex; align-items: center; justify-content: space-between; margin-inline: 5vw; border-top: 1px solid; padding-block: 0.5rem; }
 .station-bar h1 { font-size: clamp(1.2rem, 3.6vw, 3.6rem); }
 .station-bar button { font-size: 1rem; }
-.launch { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; background: transparent; }
+.launch, .launch *, .station-bar button { -webkit-tap-highlight-color: transparent; }
+.launch { -webkit-user-select: none; user-select: none; touch-action: pan-y pinch-zoom; position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; background: transparent; }
 .launch:hover { background: transparent; }
 .launch:focus-visible { outline-offset: -4px; }
 .machine { position: absolute; inset: 0; }
 .machine canvas { display: block; width: 100%; height: 100%; }
 .enter { position: absolute; bottom: 7%; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--gold); color: var(--ink); padding: 0.85rem 1.4rem; font-size: 1.2rem; }
 .enter span { margin-left: 2rem; }
-.launch:hover .enter, .launch:focus-visible .enter { background: white; }
+@media (hover: hover) { .launch:hover .enter { background: white; } }
+.launch:focus-visible .enter { background: white; }
 .station::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: white; opacity: var(--flash, 0); }
 .station-bar { border-color: rgb(255 255 255 / var(--labels, 1)); }
 .station-bar h1, .enter, .scroll-cue { opacity: var(--labels, 1); }
