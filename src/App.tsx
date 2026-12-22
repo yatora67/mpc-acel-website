@@ -31,7 +31,7 @@ export default function App() {
       </header>
 
       <main id="top">
-        <Hero />
+        <Hero officers={officers} announcements={announcements} newsFailed={newsFailed} />
 
         <section id="about" className="about white">
           <Trace from={0.5} to={0.05} at={90} />

@@ -73,7 +73,7 @@ function displayPanel(scene: T.Scene, gold: string) {
   return {map,film};
 }
 
-export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () => void) {
+export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () => void, show: (index: number) => void) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(34, 1, 0.04, 95);
   const renderer = new T.WebGLRenderer({antialias:true});
@@ -141,9 +141,38 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
   let horizontal=0, vertical=0, dx=0, dy=0, visible=true;
   const focus=new T.Vector3();
   let idle=0;
+  // Each leg spends its first half travelling and its second half at the feature.
+  const stops = [
+    [0,-0.52,0,0,0.19],
+    [0,0.12,0,0.03,0.04],
+    [3.67,-1.42,-0.12,0.37,0.18],
+    [-0.4,-2,1.62,-0.12,1.24],
+    [2.18,-2,1.49,0.52,0.88],
+  ];
+  let shown=-1;
   function draw(now:number) {
-    const t=progress;
-    const index = Math.round(t*3);
+    const leg=progress*4;
+    const index=Math.min(3,Math.floor(leg));
+    const phase=leg-index;
+    const blend=T.MathUtils.smootherstep(phase,0,0.56);
+    const next=phase>=0.49 ? index : phase<0.08 ? index-1 : -1;
+    if (shown!==next) {
+      shown=next;
+      show(next);
+    }
+    const mix=(n:number)=>T.MathUtils.lerp(stops[index][n],stops[index+1][n],blend);
+    const amount=index===0 ? blend : 1;
+    const portrait=camera.aspect<1;
+    const radii=[distance,8,4.7,5,2.5];
+    const widths=[0,6.4,2.7,4.8,1.9];
+    const size=(n:number)=>Math.max(radii[n],widths[n]/(0.61*camera.aspect*(portrait?0.92:0.57)));
+    const radius=T.MathUtils.lerp(size(index),size(index+1),blend);
+    const yaw=mix(3)+horizontal*(1-0.75*amount);
+    const pitch=mix(4)+vertical*(1-0.75*amount);
+    focus.set(mix(0),mix(1),mix(2));
+    const w=host.clientWidth,h=host.clientHeight;
+    camera.setViewOffset(w,h,portrait?0:-w*0.175*amount,h*(portrait?0.175:0.06)*amount,w,h);
+    host.classList.toggle("closeup",leg>0.1);
     const hovered = links.findIndex(link=>link.classList.contains("selected"));
     light.position.copy(anchors[hovered<0 ? index : hovered]);
     light.position.y+=0.39;
@@ -151,10 +180,6 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     const seconds=reduced.matches ? 0 : now/1000;
     film.uniforms.time.value=seconds;
 
-    const yaw=0.19*Math.sin(t*Math.PI*2)+horizontal;
-    const pitch=0.19+0.23*T.MathUtils.smoothstep(t,0.28,0.88)+vertical;
-    const radius=distance*(1-0.135*t);
-    focus.set(0,-0.52-0.68*t,0);
     camera.position.setFromSphericalCoords(radius,Math.PI/2-pitch,yaw).add(focus);
     camera.lookAt(focus);
     renderer.render(scene,camera);
@@ -168,7 +193,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
       screen.copy(anchors[i]).project(camera);
       link.style.setProperty("--x", (50+50*screen.x)+"%");
       link.style.setProperty("--y", (50-50*screen.y)+"%");
-      link.classList.toggle("lit",i===index && hovered<0);
+      link.classList.toggle("lit",i===(shown>=0?shown:index) && hovered<0);
     });
     host.classList.add("ready");
   }
@@ -182,7 +207,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     horizontal+=(dx-horizontal)*follow;
     vertical+=(dy-vertical)*follow;
     if (Math.abs(progress-target)<0.001) progress=target;
-    if(!visible) return;
+    if(!visible && !reduced.matches) return;
     draw(now);
     if(progress!==target || Math.abs(dx-horizontal)+Math.abs(dy-vertical)>0.0005) wake();
     else if(!reduced.matches) idle=window.setTimeout(wake, 32);
@@ -192,7 +217,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     if(!frame) frame=requestAnimationFrame(animate);
   }
   function scrub() {
-    const range=station.offsetHeight-host.clientHeight;
+    const range=station.offsetHeight-innerHeight;
     const t=T.MathUtils.clamp(-station.getBoundingClientRect().top/Math.max(1,range-1),0,1);
     if(!frame) previous=performance.now();
     target=reduced.matches?0:t;
