@@ -341,7 +341,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     const on = still.matches ? 1 : Math.max(far, ease(clamp((through("top", y) - 0.5) / 0.12, 0, 1)));
     // It starts with the power button, waits for the camera to face the screen, and is done once you have moved past it.
     const arrived = through("about", y);
-    boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !on ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, arrived > -0.04 && !hop ? BOOT : 0.5);
+    boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !on ? 0 : boot >= BOOT ? boot : Math.min(boot + dt * 1.5, arrived > -0.04 && !hop ? BOOT : 0.5);
     if (closing) {
       const there = Math.abs(arrived - 0.5) < 0.8;
       if (there && !hop && !far) closing = Math.max(0, closing - dt);

@@ -34,11 +34,18 @@ function Calendar() {
 
 const gates = { AND: (a: boolean, b: boolean) => a && b, OR: (a: boolean, b: boolean) => a || b, XOR: (a: boolean, b: boolean) => a !== b, NAND: (a: boolean, b: boolean) => !(a && b) };
 type Gate = keyof typeof gates;
+/** The symbol of each gate, and where its inputs end. */
+const shapes: Record<Gate, [body: string, back: string, input: number]> = {
+  AND: ["M42 4h16a26 26 0 0 1 0 52H42z", "", 42],
+  OR: ["M40 4h10q23 2 34 26q-11 24-34 26H40q10-26 0-52z", "", 43],
+  XOR: ["M47 4h6q21 2 31 26q-10 24-31 26h-6q10-26 0-52z", "M39 4q10 26 0 52", 42],
+  NAND: ["M42 4h9a26 26 0 0 1 0 52H42zM77 30a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0", "", 42],
+};
 /** Two switches, one gate and a light. */
 function Logic() {
   const [gate, setGate] = useState<Gate>("AND");
   const [a, setA] = useState(true), [b, setB] = useState(false);
-  const out = gates[gate](a, b);
+  const out = gates[gate](a, b), [body, back, input] = shapes[gate];
   return (
     <>
       <div className="gates" role="group" aria-label="Gate">
@@ -48,8 +55,8 @@ function Logic() {
         <button type="button" aria-pressed={a} aria-label={`Input A is ${+a}`} onClick={() => setA(!a)}>A <b>{+a}</b></button>
         <button type="button" aria-pressed={b} aria-label={`Input B is ${+b}`} onClick={() => setB(!b)}>B <b>{+b}</b></button>
         <svg viewBox="0 0 120 60" aria-hidden="true">
-          <path className={a ? "hot" : ""} d="M0 14H42" /><path className={b ? "hot" : ""} d="M0 46H42" /><path className={out ? "hot" : ""} d="M84 30H120" />
-          <path className="body" d="M42 4h16a26 26 0 0 1 0 52H42z" />
+          <path className={a ? "hot" : ""} d={`M0 14H${input}`} /><path className={b ? "hot" : ""} d={`M0 46H${input}`} /><path className={out ? "hot" : ""} d="M84 30H120" />
+          <path className="body" d={body} />{back && <path className="body arc" d={back} />}
         </svg>
         <output className={out ? "hot" : ""} aria-label={`Output is ${+out}`}>{+out}</output>
       </div>
@@ -112,7 +119,7 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
         {(Object.keys(titles) as Id[]).map((id) => (
           <button key={id} type="button" className="task" aria-pressed={!closed.includes(id)} aria-label={titles[id]} title={titles[id]} onClick={() => toggle(id)}><Icon name={id} /></button>
         ))}
-        <p>{sky.known && <span>{weather(sky)}</span>}<span className="day">{today}</span><time>{time(sky.minute)}</time></p>
+        <p>{sky.known && <span className="now">{weather(sky)}</span>}<span className="day">{today}</span><time>{time(sky.minute)}</time></p>
       </div>
     </div>
   );

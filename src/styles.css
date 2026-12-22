@@ -115,7 +115,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .on-button svg { padding: 11px; border: 1.5px solid; }
 
 /* Monitor: the text sits inside the screen */
-.about { height: 150vh; height: 150svh; }
+.about { height: 125vh; height: 125svh; }
 /* The desktop on the monitor. Sizes are parts of the screen's width (cqw), so it scales with the monitor. */
 .desktop { position: relative; width: min(100%, 60rem); aspect-ratio: 16 / 9; margin: 6svh auto; overflow: hidden; container-type: size; background: linear-gradient(120deg, #2340a4, #111b52); color: var(--white); user-select: none; -webkit-user-select: none; }
 .travel .desktop { position: absolute; left: 0; top: 0; width: var(--dw, 90vw); margin: 0; transform-origin: 0 0; transform: var(--tilt, translate(5vw, 12svh)); background: none; }
@@ -143,7 +143,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .calendar [aria-current] { width: 3.4cqw; height: 3.4cqw; place-self: center; border-radius: 50%; background: var(--royal); color: var(--white); font-weight: 650; }
 .gates { display: flex; gap: 0.5cqw; }
 .gates button { flex: 1; padding: 0.55cqw 0; border-radius: 0.4cqw; background: var(--pale); font-weight: 600; }
-.desktop .gates button:hover { background: var(--sky); }
+.desktop .gates button:not([aria-pressed="true"]):hover { background: var(--sky); }
 .desktop .gates [aria-pressed="true"] { background: var(--navy); color: var(--white); }
 .circuit { display: grid; grid-template: repeat(2, 3cqw) / 5.6cqw 1fr 3.4cqw; align-items: center; row-gap: 1.6cqw; margin-top: 1.5cqw; }
 .circuit button { grid-column: 1; height: 100%; border: 1.5px solid var(--navy); border-radius: 0.4cqw; font-weight: 550; }
@@ -152,6 +152,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .circuit path { stroke: var(--soft); stroke-width: 2.5; transition: stroke 0.25s; }
 .circuit path.hot { stroke: var(--royal); }
 .circuit path.body { fill: var(--pale); stroke: var(--navy); stroke-width: 2; }
+.circuit path.arc { fill: none; }
 .circuit output { grid-area: 1 / 3 / 3 / 4; display: grid; place-items: center; height: 3.4cqw; border: 1.5px solid var(--navy); border-radius: 50%; font-weight: 650; transition: background 0.25s; }
 .circuit output.hot { background: var(--royal); border-color: var(--royal); color: var(--white); box-shadow: 0 0 1.4cqw var(--soft); }
 .taskbar { inset: auto 0 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 0.5cqw; height: 5cqw; background: rgb(13 22 64 / 0.82); }
@@ -195,7 +196,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 
 /* Network card and storage drive */
 .sheet .hold { display: grid; align-items: center; }
-.travel .sheet { height: calc(160vh + var(--reel, 0px)); height: calc(160svh + var(--reel, 0px)); }
+.travel .sheet { height: calc(125vh + var(--reel, 0px)); height: calc(125svh + var(--reel, 0px)); }
 .panel { width: calc(var(--col) * 5); overflow-wrap: anywhere; }
 .travel .panel { display: flex; flex-direction: column; max-height: calc(100svh - var(--bar) - 4rem); }
 .travel .reel { min-height: 0; overflow: hidden; }
@@ -294,6 +295,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .desktop .taskbar .off { left: 2cqw; width: 8cqw; height: 7.6cqw; }
   .off svg { width: 4.6cqw; height: 4.6cqw; }
   .taskbar p { right: 3cqw; gap: 3cqw; }
+  .taskbar .now { display: none; }
   .parts { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 34%, rgb(13 22 64 / 0.7) 48%, rgb(13 22 64 / 0.1) 70%); }
   .parts > svg { display: none; }
   .parts nav { left: var(--margin); top: auto; bottom: 5.5rem; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }

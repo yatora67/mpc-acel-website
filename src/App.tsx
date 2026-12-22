@@ -48,6 +48,7 @@ export default function App() {
       if (!still.matches) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
     };
     start();
+    if (still.matches && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     // With reduced motion the page is an ordinary one, so only the menu needs to know where we are.
     const plain = () => { if (still.matches) setHere(Array.from(document.querySelectorAll<HTMLElement>("[data-part]")).filter((e) => e.offsetHeight && e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)?.dataset.part ?? "top"); };
     addEventListener("scroll", plain, { passive: true }); still.addEventListener("change", start);
@@ -58,7 +59,7 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#announcements">Skip to announcements</a>
+      <a className="skip" href="#announcements">Skip to news</a>
       <Machine facts={{ officers: officers.length }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
@@ -101,7 +102,7 @@ export default function App() {
         <section id="announcements" data-part="announcements" className="sheet right">
           <div className="hold">
             <div className="panel">
-              <h2>Announcements</h2>
+              <h2>News</h2>
               <div className="reel">
                 {announcements?.length ? (
                   <ul>
@@ -116,8 +117,8 @@ export default function App() {
                 ) : (
                   <p>
                     {newsFailed
-                      ? "Announcements could not load. Refresh the page to try again."
-                      : announcements && "Nothing posted yet. News and event dates will appear here."}
+                      ? "News could not load. Refresh the page to try again."
+                      : announcements && "Nothing posted yet. Updates and event dates will appear here."}
                   </p>
                 )}
               </div>

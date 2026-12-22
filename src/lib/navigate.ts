@@ -14,6 +14,8 @@ export function navigate(onMove: (part: string, step: number) => void) {
   const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-part]"));
   root.classList.add("travel");
   let trip: gsap.core.Tween | undefined, heading: HTMLElement | undefined, idle = 0, landing = 0, touching = false, before = scrollY, way = 1, set = scrollY;
+  // Opened with an address such as /#files: start at that part, also when late fonts or lists change the distances.
+  let start = sections.find((s) => s.id && `#${s.id}` === location.hash);
 
   const place = (el: HTMLElement): Range => { const a = el.getBoundingClientRect().top + scrollY; return [a, Math.max(a + 1, a + el.offsetHeight - innerHeight)]; };
   const at = ([a, b]: Range, f: number) => a + (b - a) * f;
@@ -24,6 +26,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
       const reel = el.querySelector<HTMLElement>(".reel");
       if (reel) el.style.setProperty("--reel", `${Math.max(0, reel.scrollHeight - reel.clientHeight)}px`);
     }
+    if (start) scrollTo(0, place(start)[0]);
     update();
   }
 
@@ -41,7 +44,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     onMove(here.dataset.part!, gsap.utils.clamp(0, 2, Math.floor(((scrollY - w[0]) / (w[1] - w[0])) * 3)));
   }
 
-  function stop() { trip?.kill(); trip = undefined; heading = undefined; }
+  function stop() { start = undefined; trip?.kill(); trip = undefined; heading = undefined; }
   function go(y: number, seconds: number, to?: HTMLElement) {
     stop(); heading = to;
     const s = { y: scrollY };
@@ -55,14 +58,14 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (rests.some(([a, b]) => scrollY >= a - 2 && scrollY <= b + 2)) return;
     const next = rests.find(([a]) => a > scrollY), last = rests.filter(([, b]) => b < scrollY).at(-1);
     if (!next || !last) return;
-    const gone = (scrollY - last[1]) / (next[0] - last[1]);
-    const y = (way > 0 ? gone > 0.12 : gone > 0.88) ? next[0] : last[1];
+    // One notch of the wheel or one press of an arrow key is enough to travel on.
+    const y = (way > 0 ? scrollY - last[1] > 24 : next[0] - scrollY <= 24) ? next[0] : last[1];
     go(y, gsap.utils.clamp(0.6, 2.2, Math.abs(y - scrollY) / innerHeight * 2.1));
   }
   const later = () => { clearTimeout(idle); idle = window.setTimeout(settle, 170); };
 
   const scroll = () => { if (trip && Math.abs(scrollY - set) > 3) stop(); update(); later(); };
-  const wheel = () => { if (trip) stop(); };
+  const wheel = () => { stop(); };
   const down = () => { touching = true; stop(); }, up = () => { touching = false; later(); };
   const click = (e: MouseEvent) => {
     const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
@@ -90,14 +93,14 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   addEventListener("scroll", scroll, { passive: true }); addEventListener("wheel", wheel, { passive: true });
   addEventListener("touchstart", down, { passive: true }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
-  document.addEventListener("click", click); document.addEventListener("focusin", focus);
+  addEventListener("keydown", wheel); document.addEventListener("click", click); document.addEventListener("focusin", focus);
   const ro = new ResizeObserver(measure); ro.observe(document.body); document.querySelectorAll(".reel, .reel > *").forEach((el) => ro.observe(el));
   measure();
   return {
     measure,
     end() {
       stop(); clearTimeout(idle); ro.disconnect(); root.classList.remove("travel", "flying"); clearTimeout(landing);
-      removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
+      removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", wheel); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       document.removeEventListener("click", click); document.removeEventListener("focusin", focus);
       sections.forEach((el) => { el.classList.remove("live"); el.style.removeProperty("--reel"); });
     },

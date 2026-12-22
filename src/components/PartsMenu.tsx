@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 export type Spots = Record<string, [x: number, y: number]>;
 /** Section, its name and the computer part it lives in, from the top of the case to the bottom. */
 const parts = [
-  ["about", "About", "Monitor"], ["join", "Join", "USB port"], ["work", "Work", "Memory"],
+  ["about", "About", "Monitor"], ["join", "Join", "USB port"], ["work", "What we do", "Memory"],
   ["officers", "Officers", "Processor"], ["announcements", "News", "Network card"], ["files", "Files", "Storage drive"],
 ];
 
