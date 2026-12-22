@@ -36,6 +36,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/components/Officers.tsx`: the sideways section
 - `src/components/OfficerCard.tsx`: one flipping card
 - `src/components/Trace.tsx`: the signal line between sections
-- `src/lib/chip.ts`: the Three.js chip
+- `src/components/Hero.tsx`: homepage links for each computer part
+- `src/lib/workstation.ts` and `src/lib/hardware.ts`: Three.js gaming PC and scroll animation
 - `src/admin`: the officer sign in and editing page
 - `supabase/migrations`: the database tables and the rules on who can change what

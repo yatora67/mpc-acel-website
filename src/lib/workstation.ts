@@ -73,16 +73,16 @@ function displayPanel(scene: T.Scene, gold: string) {
   return {map,film};
 }
 
-export function mountMonitor(host: HTMLElement, station: HTMLElement, finish: () => void) {
+export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () => void) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(34, 1, 0.04, 95);
   const renderer = new T.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
   const canvas = renderer.domElement;
   host.append(canvas);
-  canvas.addEventListener("webglcontextlost",finish);
+  canvas.addEventListener("webglcontextlost",fail);
   const gold = getComputedStyle(host).getPropertyValue("--gold").trim();
-  const rotors=hardware(scene,gold);
+  const animateRig=hardware(scene,gold);
   const {map,film}=displayPanel(scene,gold);
 
   scene.background=new T.Color(0x040b22);
@@ -128,26 +128,57 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, finish: ()
   scene.add(rim,back,bounce);
 
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const smooth=T.MathUtils.smoothstep;
+  const links = Array.from(station.querySelectorAll<HTMLElement>("[data-part]"));
+  const anchors = [
+    new T.Vector3(-2.12, 0.84, 0.13), new T.Vector3(4.25, 0.42, 0.4),
+    new T.Vector3(-0.56,-1.9,1.6), new T.Vector3(2.18,-1.9,1.5)
+  ];
+  // Project the hardware bounds too, so taps anywhere on a part follow its link.
+  const bounds = [
+    [-2.91,-1.3,-0.11,2.91,1.52,0.12],
+    [3.45,-2.22,-2.81,5.28,1.89,0.44],
+    [-2.46,-2.26,0.92,1.66,-1.91,2.32],
+    [1.85,-2.26,0.97,2.51,-1.9,2.01]
+  ].map(([x,y,z,X,Y,Z])=>new T.Box3(new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)));
+  const projection = new T.Matrix4();
+  const hit = new T.Box3();
+  const screen = new T.Vector3();
+  const light = new T.PointLight(gold, 2, 2.8);
+  scene.add(light);
   let distance=13, progress=0, target=0, frame=0, previous=0;
-  let horizontal=0, vertical=0, dx=0, dy=0, entering=false;
+  let horizontal=0, vertical=0, dx=0, dy=0, visible=true;
   const focus=new T.Vector3();
   let idle=0;
   function draw(now:number) {
     const t=progress;
-    station.style.setProperty("--labels",String(1-smooth(t,0.03,0.32)));
-    station.style.setProperty("--flash",String(smooth(t,0.88,1)));
-    const orbit=1-smooth(t,0,0.68);
+    const index = Math.round(t*3);
+    const hovered = links.findIndex(link=>link.classList.contains("selected"));
+    light.position.copy(anchors[hovered<0 ? index : hovered]);
+    light.position.y+=0.39;
+    light.position.z+=0.4;
     const seconds=reduced.matches ? 0 : now/1000;
     film.uniforms.time.value=seconds;
-    for(const rotor of rotors) rotor.rotation.z=-seconds*1.8-t*7;
-    const yaw=(0.34+horizontal)*orbit;
-    const pitch=(0.29+vertical)*orbit;
-    const radius=T.MathUtils.lerp(distance,0.18,T.MathUtils.smootherstep(t,0.11,1));
-    focus.set(1.41*orbit,0.14-0.48*orbit,-0.26*orbit);
+    animateRig(seconds,t);
+    const yaw=0.47*Math.cos(t*Math.PI*1.45)+horizontal;
+    const pitch=0.32+0.36*T.MathUtils.smoothstep(t,0.28,0.88)+vertical;
+    const radius=distance*(1-0.075*Math.sin(t*Math.PI));
+    focus.set(1.35,-0.35-0.25*t,0);
     camera.position.setFromSphericalCoords(radius,Math.PI/2-pitch,yaw).add(focus);
     camera.lookAt(focus);
     renderer.render(scene,camera);
+    // Project each physical control into the same viewport as the canvas.
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    links.forEach((link,i)=>{
+      hit.copy(bounds[i]).applyMatrix4(projection);
+      link.style.setProperty("--hit", [
+        50-50*hit.max.y, 50-50*hit.max.x, 50+50*hit.min.y, 50+50*hit.min.x
+      ].map(n=>n.toFixed(2)+"%").join(" "));
+      screen.copy(anchors[i]).project(camera);
+      link.style.setProperty("--x", (50+50*screen.x)+"%");
+      link.style.setProperty("--y", (50-50*screen.y)+"%");
+      link.classList.toggle("lit",i===index && hovered<0);
+    });
+    host.classList.add("ready");
   }
   // Exponential damping follows both touch scrolling and mouse-wheel steps.
   function animate(now:number) {
@@ -155,13 +186,13 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, finish: ()
     const dt=previous ? Math.max(0, (now-previous)/1000) : 0;
     previous=now;
     const follow=reduced.matches?1:1-Math.exp(-dt*12);
-    progress=entering ? Math.min(1,progress+dt/1.85) : T.MathUtils.lerp(progress,target,follow);
+    progress=T.MathUtils.lerp(progress,target,follow);
     horizontal+=(dx-horizontal)*follow;
     vertical+=(dy-vertical)*follow;
-    if (!entering && Math.abs(progress-target)<0.001) progress=target;
-    if(progress>=1) return finish();
+    if (Math.abs(progress-target)<0.001) progress=target;
+    if(!visible) return;
     draw(now);
-    if(entering || progress!==target || Math.abs(dx-horizontal)+Math.abs(dy-vertical)>0.0005) wake();
+    if(progress!==target || Math.abs(dx-horizontal)+Math.abs(dy-vertical)>0.0005) wake();
     else if(!reduced.matches) idle=window.setTimeout(wake, 32);
   }
   function wake() {
@@ -169,10 +200,10 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, finish: ()
     if(!frame) frame=requestAnimationFrame(animate);
   }
   function scrub() {
-    const range=document.documentElement.scrollHeight-innerHeight;
-    const t=T.MathUtils.clamp(scrollY/Math.max(1,range-1),0,1);
+    const range=station.offsetHeight-host.clientHeight;
+    const t=T.MathUtils.clamp(-station.getBoundingClientRect().top/Math.max(1,range-1),0,1);
     if(!frame) previous=performance.now();
-    target=reduced.matches?Math.floor(t):t;
+    target=reduced.matches?0:t;
     wake();
   }
   function point(e:PointerEvent) {
@@ -190,26 +221,26 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, finish: ()
     if(!w || !h) return;
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
-    distance=Math.max(h<540 ? 15.4 : 13.65,16.4/camera.aspect+1);
+    distance=Math.max(h<540 ? 16.2 : 15.7,16.4/camera.aspect+1);
     renderer.setSize(w,h,false);
     scrub();
   });
   resize.observe(host);
+  const visibility=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if(visible) scrub();
+  });
+  visibility.observe(host);
   return {
-    enter(){
-      if(reduced.matches) return finish();
-      previous=performance.now();
-      entering=true;
-      wake();
-    },
     dispose(){
+      visibility.disconnect();
       reduced.removeEventListener("change",scrub);
       window.removeEventListener("pointermove",point);
       window.removeEventListener("scroll",scrub);
       clearTimeout(idle);
       cancelAnimationFrame(frame);
       resize.disconnect();
-      canvas.removeEventListener("webglcontextlost",finish);
+      canvas.removeEventListener("webglcontextlost",fail);
       canvas.remove();
       const resources=new Set<T.BufferGeometry|T.Material|T.Texture>([map]);
       scene.traverse(o=>{

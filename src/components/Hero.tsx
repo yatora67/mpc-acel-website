@@ -1,29 +1,47 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const parts = [
+  ["Monitor", "About ACEL", "about"],
+  ["PC tower", "Officers", "officers"],
+  ["Keyboard", "Announcements", "announcements"],
+  ["Mouse", "Join ACEL", "join"],
+];
 
 export default function Hero() {
   const section = useRef<HTMLElement>(null);
-  const holder = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const [fallback, setFallback] = useState(false);
+  const [selected, select] = useState<number>();
 
   useEffect(() => {
-    let stop: (() => void) | undefined;
-    let gone = false;
-    // Three.js is loaded on its own so the text never waits for it.
-    import("../lib/chip")
-      .then(({ mountChip }) => {
-        if (!gone) stop = mountChip(holder.current!, section.current!);
-      })
-      .catch(() => holder.current?.classList.add("no-3d"));
-    return () => { gone = true; stop?.(); };
-  }, []);
+    if (fallback) return;
+    let active = true;
+    let dispose: (() => void) | undefined;
+    const fail = () => { if (active) setFallback(true); };
+    Promise.all([import("../lib/workstation"), document.fonts.ready])
+      .then(([module]) => {
+        if (active) dispose = module.mountMonitor(host.current!, section.current!, fail).dispose;
+      }).catch(fail);
+    return () => { active = false; dispose?.(); };
+  }, [fallback]);
 
   return (
-    <section ref={section} className="hero">
+    <section ref={section} className={fallback ? "hero fallback" : "hero"}>
       <div className="hero-stick">
-        <div ref={holder} className="chip" aria-hidden="true" />
-        <h1>
-          <span className="big">ACEL</span>
-          <span className="full">Alliance of Computer Engineering Leaders</span>
-        </h1>
+        <div ref={host} className="machine" aria-hidden="true" />
+        <h1>Alliance of Computer<br />Engineering Leaders</h1>
+        {!fallback && <p>Scroll to explore ↓</p>}
+        <nav aria-label="Explore ACEL">
+          {parts.map(([part, label, id], i) => (
+            <a href={"#" + id} key={id} data-part={i}
+              onFocus={() => select(i)} onBlur={() => select(undefined)}
+              onPointerEnter={() => select(i)} onPointerLeave={() => select(undefined)}
+              className={selected === i ? "selected" : undefined}>
+              {!fallback && <span className="pin" aria-hidden="true">0{i+1}</span>}
+              <span className="legend"><small>0{i+1} / {part}</small>{label} →</span>
+            </a>
+          ))}
+        </nav>
       </div>
     </section>
   );

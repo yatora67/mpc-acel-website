@@ -4,18 +4,9 @@ import type { Officer } from "../lib/content";
 import AccessList from "./AccessList";
 import CardForm from "./CardForm";
 import { db, explain, type Access } from "./db";
-import Monitor from "./Monitor";
 import News from "./News";
 
 export default function Admin() {
-  const [intro, setIntro] = useState(() => !window.location.hash && !window.location.search);
-  const finish = useCallback(() => {
-    setIntro(false);
-    requestAnimationFrame(() => {
-      window.scrollTo(0, 0);
-      document.querySelector("main")?.focus();
-    });
-  }, []);
   const [session, setSession] = useState<Session | null | undefined>();
 
   useEffect(() => {
@@ -27,14 +18,9 @@ export default function Admin() {
     <>
       <header>
         <a href="/">MPC - ACEL</a>
-        {!intro && <button type="button" className="plain replay" onClick={() => {
-          window.scrollTo(0, 0);
-          setIntro(true);
-        }}>3D monitor</button>}
         {session && <button type="button" className="plain" onClick={() => db.auth.signOut({ scope: "local" })}>Sign out</button>}
       </header>
-      {intro && <Monitor finish={finish} />}
-      <main hidden={intro} tabIndex={-1}>
+      <main>
         {session === undefined ? <p>Loading</p> : session ? <Desk key={session.user.id} email={session.user.email!.toLowerCase()} /> : <SignIn />}
       </main>
     </>

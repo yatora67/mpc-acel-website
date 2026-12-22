@@ -70,13 +70,24 @@ export function hardware(scene: T.Scene, gold: string) {
   // Glass-sided tower. The three fans share a luminous ring and blade geometry.
   const rotors:T.Group[]=[];
   const ring=new T.TorusGeometry(0.51,0.038,8,80);
-  const colors=[];
-  for(let i=0;i<ring.attributes.position.count;i++) {
-    const v=ring.attributes.position.getY(i)+0.5;
-    colors.push(...new T.Color(violet).lerp(new T.Color(cyan),v).toArray());
-  }
-  ring.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  const neon=new T.MeshBasicMaterial({vertexColors:true});
+  const clock = { value: 0 };
+  const neon = new T.ShaderMaterial({
+    uniforms: { clock },
+    vertexShader: `
+      varying vec2 point;
+      void main() {
+        point = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 point;
+      uniform float clock;
+      void main() {
+        float phase=atan(point.y,point.x)+clock;
+        vec3 rgb=.55+.45*cos(phase+vec3(0.,2.094,4.189));
+        gl_FragColor=vec4(rgb,1.);
+      }`
+  });
   const blade=new T.CircleGeometry(1,18);
   const tint=new T.MeshBasicMaterial({color:0x364bb4});
   const hub=new T.CircleGeometry(0.135,32);
@@ -97,7 +108,10 @@ export function hardware(scene: T.Scene, gold: string) {
     }
     const axis=new T.Mesh(hub,fanCenter);
     axis.position.z=0.018;
-    frame.add(spin,axis,new T.Mesh(ring,neon));
+    const inner=new T.Mesh(ring,neon);
+    inner.scale.setScalar(0.28);
+    inner.position.z=0.022;
+    frame.add(spin,axis,inner,new T.Mesh(ring,neon));
     rotors.push(spin);
     scene.add(frame);
   }
@@ -160,6 +174,12 @@ export function hardware(scene: T.Scene, gold: string) {
     for(let j=0;j<4;j++) strip(-2.22+i*0.28,-2.022,1.245+j*0.25,0.28,0.016,0.016,light);
   }
   strip(2.18,-2.078,1.994,0.46,0.022,0.02,cyan);
+  // A continuous RGB edge around the desk mat, matching the keyboard.
+  box(0,-2.254,1.62,6.36,0.012,1.97,black);
+  for(let i=0;i<42;i++){
+    const color=new T.Color().setHSL(i/42,1,0.55).getHex();
+    strip((i-20.5)*0.15,-2.243,2.58,0.15,0.018,0.034,color);
+  }
   batch();
 
   // Static ambient occlusion where the hardware meets the desk.
@@ -185,5 +205,10 @@ export function hardware(scene: T.Scene, gold: string) {
   cable([[2.18,-2.12,1],[2.36,-2.22,0.42],[3.08,-2.22,-0.3],[3,-2.22,-1.58],[3.9,-2.22,-1.58]],0.034,black);
   cable([[-1.94,-2.15,1],[-2.27,-2.2,0.39],[-3.8,-2.2,0.45],[-4.45,-2.2,-0.92],[-3.2,-2.2,-1.4],[0,-2.2,-0.77]],0.05,black);
   cable([[0,-1.98,-0.52],[1.2,-2.2,-1.5],[2.8,-2.2,-2.7],[4,-2.2,-2.8]],0.052,black);
-  return rotors;
+  const leds = [...lights.values()];
+  return (time:number, progress:number) => {
+    clock.value=time;
+    rotors.forEach(rotor=>rotor.rotation.z=-time*1.8-progress*7);
+    leds.forEach((led,i)=>led.color.setHSL((time*0.095+i/leds.length)%1,1,0.58));
+  };
 }
