@@ -33,7 +33,7 @@ export default function PartsMenu({ here, open, setOpen, place }: { here: string
       <svg aria-hidden="true">
         {parts.slice(1).map(([id]) => <g key={id}><path data-wire={id} pathLength={1} /><circle data-dot={id} r={5} /></g>)}
       </svg>
-      <button type="button" className="open" onClick={() => setOpen(false)}>Close</button>
+      <button type="button" className="open" aria-label="Close menu" onClick={() => setOpen(false)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" /></svg></button>
       <nav aria-label="Main">
         {parts.map(([id, name, part]) => (
           <a key={id} href={`#${id}`} data-part-link={id} aria-current={here === id ? "true" : undefined}><b>{name}</b><span>{part}</span></a>

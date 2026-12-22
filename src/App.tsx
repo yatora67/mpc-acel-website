@@ -54,7 +54,7 @@ export default function App() {
       <Machine facts={{ officers: officers.length }} sky={sky} overview={menuOpen} place={place} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
-        <button type="button" className="open" onClick={() => setMenuOpen(true)}>Menu</button>
+        <button type="button" className="open" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
         <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} />
       </header>
 
@@ -62,7 +62,7 @@ export default function App() {
         <section id="top" data-part="top" className="start">
           <div className="hold">
             <h1>Alliance of Computer Engineering Leaders</h1>
-            <a href="#about" className="on-button" data-slow="true">Power on</a>
+            <a href="#about" className="on-button" data-slow="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg>Power on</a>
           </div>
         </section>
 
