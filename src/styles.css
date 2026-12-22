@@ -237,6 +237,10 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 }
 
 @media (max-height: 559.98px) and (orientation: landscape) {
+  .bar { padding-top: 0.6rem; }
+  .mark img { width: 44px; height: 44px; }
+  .booting .mark { translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 22px) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 0.6rem - 22px); scale: calc(var(--logo, 1) * 1.545); }
+  .start h1 { padding-top: 0.2em; }
   :root { --bar: 3rem; }
   h1 { font-size: min(8.1vw, 12.5svh); }
   .invite { top: calc(var(--bar) + 4svh); }
