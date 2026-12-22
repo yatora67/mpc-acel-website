@@ -8,20 +8,16 @@ export type Sky = {
   night: number; // 0 is full day, 1 is full night
   minute: number; rise: number; set: number; // minutes after midnight in Marikina
   cloud: number; rain: number; storm: boolean;
-  text: string;
 };
 type Weather = { code: number; cloud: number; rise: number; set: number };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const minutes = (t: string) => { const [h, m] = t.slice(-5).split(":").map(Number); return h * 60 + m; };
 
-/** Weather codes: https://open-meteo.com/en/docs (WMO 4677) */
-function describe(code: number, cloud: number) {
-  if (code >= 95) return { word: "thunderstorm", rain: 1 };
-  if (code === 65 || code === 67 || code === 82) return { word: "heavy rain", rain: 1 };
-  if (code === 63 || code === 66 || code === 81) return { word: "rain", rain: 0.7 };
-  if (code >= 51) return { word: "light rain", rain: 0.4 };
-  if (code >= 45) return { word: "fog", rain: 0 };
-  return { word: cloud > 0.8 ? "cloudy" : cloud > 0.35 ? "partly cloudy" : "clear", rain: 0 };
+/** How hard it rains for a weather code: https://open-meteo.com/en/docs (WMO 4677) */
+function rainfall(code: number) {
+  if (code >= 95 || code === 65 || code === 67 || code === 82) return 1;
+  if (code >= 71 && code <= 77) return 0;
+  return code === 63 || code === 66 || code === 81 ? 0.7 : code >= 51 ? 0.4 : 0;
 }
 
 /** `?time=21:30&weather=95` shows another moment, to preview the page. */
@@ -32,11 +28,9 @@ function now(w?: Weather): Sky {
   const asked = preview.get("time") ?? "", at = /^\d\d:\d\d$/.test(asked) ? asked : clock, t = minutes(at);
   const rise = w?.rise ?? 355, set = w?.set ?? 1080; // about 5:55 and 18:00 all year
   const night = 1 - clamp((t - rise + 40) / 45) * clamp((set + 42 - t) / 45);
-  const code = Number(preview.get("weather") ?? w?.code ?? 0), sky = describe(code, w?.cloud ?? 0);
-  const cloud = sky.rain ? Math.max(0.8, w?.cloud ?? 0) : code === 3 || code === 45 || code === 48 ? 1 : w?.cloud ?? 0;
-  const word = describe(code, cloud).word, h = Number(at.slice(0, 2));
-  const time = `${h % 12 || 12}:${at.slice(3)} ${h < 12 ? "AM" : "PM"}`;
-  return { night, minute: t, rise, set, cloud, rain: sky.rain, storm: code >= 95, text: `Marikina, ${time}${w || preview.has("weather") ? `, ${word}` : ""}` };
+  const code = Number(preview.get("weather") ?? w?.code ?? 0), rain = rainfall(code);
+  const cloud = rain ? Math.max(0.8, w?.cloud ?? 0) : code === 3 || code === 45 || code === 48 ? 1 : w?.cloud ?? 0;
+  return { night, minute: t, rise, set, cloud, rain, storm: code >= 95 };
 }
 
 async function load(): Promise<Weather | undefined> {

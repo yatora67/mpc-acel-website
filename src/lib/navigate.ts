@@ -13,7 +13,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
   const root = document.documentElement;
   const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-part]"));
   root.classList.add("travel");
-  let trip: gsap.core.Tween | undefined, heading: HTMLElement | undefined, idle = 0, touching = false, before = scrollY, way = 1, set = scrollY;
+  let trip: gsap.core.Tween | undefined, heading: HTMLElement | undefined, idle = 0, landing = 0, touching = false, before = scrollY, way = 1, set = scrollY;
 
   const place = (el: HTMLElement): Range => { const a = el.getBoundingClientRect().top + scrollY; return [a, Math.max(a + 1, a + el.offsetHeight - innerHeight)]; };
   const at = ([a, b]: Range, f: number) => a + (b - a) * f;
@@ -70,7 +70,12 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (!to || e.metaKey || e.ctrlKey) return;
     e.preventDefault(); history.replaceState(null, "", link.hash);
     const y = place(to)[0];
-    go(y, link.dataset.slow ? 4 : gsap.utils.clamp(0.9, 2.4, Math.abs(y - scrollY) / innerHeight * 0.32), to);
+    if (!link.dataset.slow) { // the camera flies straight there; the text waits until it lands
+      stop(); clearTimeout(landing);
+      if (Math.abs(y - scrollY) > innerHeight) { root.classList.add("flying"); landing = window.setTimeout(() => root.classList.remove("flying"), 950); }
+      scrollTo(0, y); return;
+    }
+    go(y, 4, to);
   };
   // Tabbing into a part that is not on screen brings the camera there.
   const focus = (e: FocusEvent) => {
@@ -91,7 +96,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
   return {
     measure,
     end() {
-      stop(); clearTimeout(idle); ro.disconnect(); root.classList.remove("travel");
+      stop(); clearTimeout(idle); ro.disconnect(); root.classList.remove("travel", "flying"); clearTimeout(landing);
       removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       document.removeEventListener("click", click); document.removeEventListener("focusin", focus);
       sections.forEach((el) => { el.classList.remove("live"); el.style.removeProperty("--reel"); });

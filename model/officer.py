@@ -14,7 +14,7 @@ box(FACE, "black", 0, 0, 0, 4.25, .12, 5.0, .03, 3)
 for i in range(13):
     z = -2.1 + i * .35
     for s in (-1, 1):
-        box(FACE, "gold", s * 2.2, -.03, z, .34, .07, .17, .012, 3)
+        box(FACE, "gold", s * 2.2, -.03, z, .34, .06, .17, .014, 3); box(FACE, "gold", s * 2.24, -.075, z, .2, .05, .1, .02, 3)
         box(FACE, "chip", s * 2.02, -.09, z + .175, .09, .06, .07, .01)
 # Brushed metal body
 box(FACE, "gunmetal", 0, -.24, 0, 3.92, .42, 4.9, .07, 6)
@@ -31,7 +31,7 @@ box(FACE, "alu", .98, -.455, -2.1, 1.3, .03, .46, .012, 3)
 box(FACE, "ink", .98, -.475, -2.1, 1.24, .05, .4, .02, 3)
 
 nt = mat("gunmetal").node_tree; b = nt.nodes["Principled BSDF"]; tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (3, 3, 260)
-nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Detail"].default_value = 4; bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .1; bp.inputs["Distance"].default_value = .02; mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = .3; mr.inputs["To Max"].default_value = .55
+nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Detail"].default_value = 4; bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .16; bp.inputs["Distance"].default_value = .02; mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = .3; mr.inputs["To Max"].default_value = .55
 nt.links.new(tc.outputs["Object"], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs["Vector"]); nt.links.new(nz.outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs[0], b.inputs["Normal"]); nt.links.new(nz.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], b.inputs["Roughness"])
 
 ground = box("ground", "white", 0, .09, 0, 30, .02, 30, 0); ground.is_shadow_catcher = True
@@ -40,17 +40,17 @@ cam = bpy.data.objects.new("c", c); scene.collection.objects.link(cam); scene.ca
 cam.location = (0, -10, 0); cam.rotation_euler = (math.pi / 2, 0, 0)
 r = scene.render; r.engine = "CYCLES"; r.film_transparent = True; r.resolution_x, r.resolution_y = 832, 960
 r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGBA"
-scene.cycles.device = "CPU"; scene.cycles.samples = 96; scene.cycles.use_denoising = True
+scene.cycles.device = "CPU"; scene.cycles.samples = 64; scene.cycles.max_bounces = 4; scene.cycles.use_denoising = True
 scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"
-w = bpy.data.worlds.new("w"); scene.world = w; w.use_nodes = True
+w = bpy.data.worlds.new("w"); scene.world = w; w.use_nodes = True; w.cycles.sampling_method = "NONE"
 back = w.node_tree.nodes["Background"]                     # metal reflects the same classroom
 wt = w.node_tree; tc = wt.nodes.new("ShaderNodeTexCoord"); mp = wt.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (.35, 0, 2.2); e = wt.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "model", "room.webp")); e.image.colorspace_settings.name = "Non-Color"
 sq = wt.nodes.new("ShaderNodeMix"); sq.data_type = "RGBA"; sq.blend_type = "MULTIPLY"; sq.inputs[0].default_value = 1; wt.links.new(tc.outputs["Generated"], mp.inputs[0]); wt.links.new(mp.outputs[0], e.inputs[0]); wt.links.new(e.outputs[0], sq.inputs[6]); wt.links.new(e.outputs[0], sq.inputs[7]); wt.links.new(sq.outputs[2], back.inputs[0])
-lamps = [area(scene, "key", (-5, -6, 7), (0, 0, 0), 3, 900, (1, .98, .95)), area(scene, "top", (0, -3, 6), (0, 0, 1), 5, 160, (1, .96, .9), 1), area(scene, "rim", (6, -3, -2), (0, 0, 0), 3, 160, (.9, .94, 1))]
+lamps = [area(scene, "key", (-2.6, -4.2, 4.6), (.2, 0, .3), 2.2, 420, (1, 1, 1)), area(scene, "top", (0, -3, 6), (0, 0, 1), 5, 160, (1, .96, .9), 1), area(scene, "rim", (6, -3, -2), (0, 0, 0), 3, 160, (.9, .94, 1))]
 power = [l.data.energy for l in lamps]
 light = mat("glow_gold").node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
 pins = mat("gold").node_tree.nodes["Principled BSDF"]
-for state, room, world, glow in (("off", .45, 5, 0), ("on", .8, 9, 9)):
+for state, room, world, glow in (("off", .62, 6, 0), ("on", 1.05, 10, 9)):
     for l, p in zip(lamps, power): l.data.energy = p * room
     back.inputs[1].default_value = world; light.default_value = glow
     path = os.path.join(OUT, f"officer-{state}.png"); r.filepath = path

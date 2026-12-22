@@ -2,23 +2,24 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import { dataFlow, finder } from "./parts";
 import type { Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
 import { inTower, shots, stops, type Shot } from "./journey";
 
-export type Facts = { officers: number; news: number; files: number };
+export type Facts = { officers: number };
 const FOV = 30, V = Math.tan(T.MathUtils.degToRad(FOV / 2));
 const clamp = T.MathUtils.clamp, ease = (t: number) => T.MathUtils.smoothstep(t, 0, 1);
 
 // Same finishes as model/kit.py: colour, metalness, roughness
 const FINISH: Record<string, [T.ColorRepresentation, number, number]> = {
-  black: ["#2a2c30", 0, 0.45], gunmetal: ["#7b8087", 1, 0.4], alu: ["#c6c9cd", 1, 0.32], steel: ["#cdd2dc", 1, 0.3], shade: ["#4c4f55", 1, 0.42], smoke: ["#4a4e55", 0, 0.35],
-  keycap: ["#33363b", 0, 0.6], ink: ["#1a1b1e", 0, 0.42], white: ["#e7eaf1", 0, 0.36], blue: ["#2746a8", 0, 0.45], board: ["#ffffff", 0, 0.42], gold: ["#d6b16f", 1, 0.3],
-  chip: ["#1b1c1f", 0, 0.5], rubber: ["#1a1a1b", 0, 0.75], silk: ["#dfe5ff", 0, 0.5],
-  // Classroom
-  wall: ["#d6d0c4", 0, 0.9], tile: ["#a39c90", 0, 0.4], wood: ["#a5794f", 0, 0.45], oak: ["#6e4d35", 0, 0.5], slate: ["#2a2c2f", 0, 0.8], chalk: ["#e6e3da", 0, 0.9], cork: ["#a08058", 0, 0.95], paper: ["#e6e0d2", 0, 0.8],
-  navy: ["#2d3a52", 0, 0.6], red: ["#7c3b33", 0, 0.6], clay: ["#9a6650", 0, 0.7], mustard: ["#a5853f", 0, 0.6],
+  white: ["#e3e9fa", 0, 0.42], ink: ["#11162b", 0, 0.45], blue: ["#2746b8", 0, 0.42], board: ["#ffffff", 0, 0.4], steel: ["#c6d0e6", 1, 0.3],
+  shade: ["#59637a", 1, 0.42], gold: ["#cbd7f2", 1, 0.26], chip: ["#171c30", 0, 0.5], rubber: ["#aab6d2", 0, 0.7], silk: ["#d3dcf5", 0, 0.6],
+  black: ["#1a2140", 0, 0.5], gunmetal: ["#b9c4dc", 1, 0.38], alu: ["#ccd5ea", 1, 0.3], smoke: ["#d3dcf5", 0, 0.28], keycap: ["#dde4f7", 0, 0.6],
+  wall: ["#dce3f6", 0, 0.92], tile: ["#a0adca", 0, 0.38], wood: ["#d3dbee", 0, 0.5], oak: ["#b9c4de", 0, 0.55], slate: ["#141c46", 0, 0.8],
+  chalk: ["#eff3ff", 0, 0.9], cork: ["#aebce2", 0, 0.95], paper: ["#e6ecfc", 0, 0.8], navy: ["#17246b", 0, 0.6], red: ["#2746b8", 0, 0.6],
+  clay: ["#8e9be0", 0, 0.65], mustard: ["#d3dcf5", 0, 0.6], sky: ["#bcd2f7", 0, 1],
 };
 const GLOW: Record<string, [string, number]> = { glow_gold: ["#dfe7ff", 1.6], glow_blue: ["#b4ccff", 1.7], glow_white: ["#dfe7ff", 1.5] };
 
@@ -42,15 +43,15 @@ function studio(renderer: T.WebGLRenderer, view: T.Texture, range: number) {
 function backdrop(renderer: T.WebGLRenderer) {
   const make = () => new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, samples: 0 });
   const a = make(), b = make(); a.depthBuffer = true;
-  const step = { value: new T.Vector2() }, map = { value: a.texture };
+  const step = { value: new T.Vector2() }, map = { value: a.texture }, last = { value: 0 };
   const quad = new FullScreenQuad(new T.ShaderMaterial({
-    uniforms: { map, step }, depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { map, step, last }, depthTest: false, depthWrite: false, toneMapped: false,
     vertexShader: "varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     // Round spread, brighter spots count more, like a lens
-    fragmentShader: `uniform sampler2D map; uniform vec2 step; varying vec2 u;
+    fragmentShader: `uniform sampler2D map; uniform vec2 step; uniform float last; varying vec2 u;
       void main() { vec4 sum = vec4(0.0); float soft = 0.0, mask = texture2D(map, u).a; vec2 spread = step * mix(0.3, 1.0, mask); // the view outside stays sharper
         for (int i = 0; i < 28; i++) { float f = float(i) + 0.5, r = sqrt(f / 28.0), t = f * 2.3999632; vec4 s4 = texture2D(map, u + vec2(cos(t), sin(t)) * r * spread); vec3 c = min(s4.rgb, vec3(6.0)); float w = 1.0 + dot(c, vec3(0.3)); sum += vec4(c * w, w); soft += s4.a; }
-        gl_FragColor = vec4(sum.rgb / sum.a, soft / 28.0); }`,
+        gl_FragColor = vec4(sum.rgb / sum.a, max(last, soft / 28.0)); }`,
   }));
   return {
     texture: a.texture,
@@ -59,7 +60,7 @@ function backdrop(renderer: T.WebGLRenderer) {
       const keep = scene.background; scene.background = null;
       camera.layers.set(1); renderer.setRenderTarget(a); renderer.clear(); renderer.render(scene, camera);
       for (const k of [1, 0.45]) {
-        for (const [from, to, m] of [[a, b, k], [b, a, k * 0.5]] as const) { map.value = from.texture; step.value.set((blur * m) / aspect, blur * m); renderer.setRenderTarget(to); quad.render(renderer); }
+        for (const [from, to, m] of [[a, b, k], [b, a, k * 0.5]] as const) { map.value = from.texture; last.value = k < 1 && to === a ? 1 : 0; step.value.set((blur * m) / aspect, blur * m); renderer.setRenderTarget(to); quad.render(renderer); }
       }
       renderer.setRenderTarget(null); camera.layers.set(0); scene.background = keep;
     },
@@ -135,7 +136,6 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const glows: { name: string; m: T.MeshBasicMaterial; color: T.Color }[] = [];
   const spin: { o: T.Object3D; speed: number }[] = [];
   const screens: Record<string, T.MeshBasicMaterial> = {};
-  let paned = false;
   let drive: T.Object3D | undefined;
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
@@ -152,7 +152,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     if (finish.startsWith("glow")) {
       const m = new T.MeshBasicMaterial(); glows.push({ name: group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
     } else if (finish === "sky") {
-      o.material = outdoors.pane; paned = true;
+      o.material = outdoors.pane;
     } else if (finish === "screen") {
       o.material = screens[group] = new T.MeshBasicMaterial({ toneMapped: false });
     } else if (names.includes(group)) {
@@ -164,8 +164,6 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       o.material = once(`free:${finish}`, () => { const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white); return new T.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.75 }); });
     }
   });
-
-  if (!paned) { const w = new T.Mesh(new T.PlaneGeometry(9.4, 13.3), outdoors.pane); w.position.set(10.3, 7.85, -8.6); w.layers.set(1); scene.add(w); } // TEMP window
 
   // Side glass
   const glass = new T.Mesh(new T.PlaneGeometry(4.34, 4.8), new T.MeshStandardMaterial({ color: "#20242c", roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 1.1 }));
@@ -179,24 +177,39 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   };
   const big = display(small ? 1280 : 1920, small ? 720 : 1080, "screen_monitor"), dial = display(256, 256, "screen_pump");
   const font = (px: number, weight = 650) => `${weight} ${px}px "Sofia Sans Semi Condensed Variable", sans-serif`;
-  let facts: Facts = { officers: 17, news: 0, files: 0 }, drawn = "";
-  function paintScreens(p: number) {
-    const lines = Math.floor(clamp((p - 0.2) / 0.5, 0, 1) * 6), state = p < 0.12 ? "off" : p < 0.8 ? `boot${lines}` : "on";
-    const key = `${state}${JSON.stringify(facts)}`;
-    if (key === drawn) return;
-    drawn = key;
+  let facts: Facts = { officers: 17 }, drawn = "", dialState = "";
+  // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
+  const BOOT = 5, HANDOVER = 4.6, logo = new Image();
+  logo.src = "/logo.webp";
+  let boot = 0, painted = 0;
+  function paintScreens() {
+    const state = boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", key = `${state}${facts.officers}`;
+    if (state === "boot" ? clock - painted < 1 / 30 : key === drawn) return;
+    painted = clock; drawn = key;
     const { c } = big, W = c.canvas.width, u = W / 1920;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = state === "off" ? "#050607" : state === "on" ? "#17246b" : "#0d1640"; c.fillRect(0, 0, W, c.canvas.height); c.scale(u, u);
-    if (state.startsWith("boot")) {
-      c.fillStyle = "#c9d3fb"; c.font = font(150, 700); c.fillText("Starting up", 120, 260);
-      c.fillStyle = "#eff3ff"; c.font = font(50, 500);
-      [`Processor: ${facts.officers} officers`, "Memory: Learn, Build, Lead", `Network: ${facts.news} announcements`, `Storage: ${facts.files} files`, "USB: ready to join", "All parts working"].slice(0, lines).forEach((t, i) => c.fillText(t, 120, 420 + i * 88));
-    } else if (state === "on") {
-      c.fillStyle = "#1b2b7c"; for (let i = 0; i < 12; i += 2) c.fillRect(i * 160, 0, 160, 1080);
-      c.fillStyle = "#eff3ff"; c.fillRect(0, 0, 1920, 84); c.fillStyle = "#17246b"; c.font = font(38); c.fillText("MPC - ACEL", 60, 56); c.textAlign = "right"; c.fillText("Alliance of Computer Engineering Leaders", 1860, 56); c.textAlign = "left";
-      c.fillStyle = "#c9d3fb"; c.fillRect(0, 1056, 1920, 24);
+    c.setTransform(u, 0, 0, u, 0, 0); c.globalAlpha = 1;
+    c.fillStyle = "#04060f"; c.fillRect(0, 0, 1920, 1080);
+    const desktop = state === "on" ? 1 : clamp((boot - 4.4) / 0.6, 0, 1), shown = clamp((boot - 0.5) / 0.6, 0, 1) * clamp((4.4 - boot) / 0.35, 0, 1);
+    if (desktop) {
+      c.globalAlpha = desktop;
+      const g = c.createRadialGradient(700, 300, 0, 700, 300, 1700); g.addColorStop(0, "#2340a4"); g.addColorStop(1, "#111b52");
+      c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+    }
+    // The logo stays until the page's own logo takes over and flies to the corner.
+    if (state === "boot" && boot < HANDOVER && logo.complete && logo.naturalWidth) { c.globalAlpha = clamp((boot - 0.5) / 0.6, 0, 1); c.drawImage(logo, 720, 200, 480, 480); }
+    if (state === "boot" && shown) {
+      c.globalAlpha = shown;
+      c.fillStyle = "#eff3ff";
+      for (let i = 0; i < 6; i++) { // the dots chase each other: quick over the top, slow at the bottom
+        const t = boot - 1 - i * 0.11, turn = (t / 1.9) % 1;
+        if (t < 0) continue;
+        const angle = (turn * 2 - Math.sin(turn * 4 * Math.PI) / (4 * Math.PI) * 1.6) * 2 * Math.PI + Math.PI / 2;
+        c.beginPath(); c.arc(960 + Math.cos(angle) * 48, 840 + Math.sin(angle) * 48, 7.5, 0, 7); c.fill();
+      }
     }
     big.map.needsUpdate = true;
+    if (dialState === key) return;
+    dialState = key;
     const d = dial.c; d.fillStyle = state === "off" ? "#050607" : "#17246b"; d.fillRect(0, 0, 256, 256);
     if (state !== "off") { d.textAlign = "center"; d.fillStyle = "#eff3ff"; d.font = font(104, 700); d.fillText(`${facts.officers}`, 128, 146); d.fillStyle = "#c9d3fb"; d.font = font(25); d.fillText("officers", 128, 184); }
     dial.map.needsUpdate = true;
@@ -212,6 +225,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     return [...s.at.toArray(), ...s.from.clone().multiplyScalar(d).toArray(), x + w / 2 - 0.5, y + h / 2 - 0.5, s.dim, s.light];
   };
   let poses: number[][] = [], slopes: number[][] = [];
+  let menu = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
   function measure() {
     marks = {};
     for (const el of document.querySelectorAll<HTMLElement>("[data-part]")) {
@@ -222,7 +236,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     end = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     keys = stops.map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest }; });
     for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1);
-    poses = keys.map((k) => pose(k.shot));
+    poses = keys.map((k) => pose(k.shot)); whole = pose(shots.overview);
     slopes = poses.map((p, i) => p.map((_, j) => keys[i].rest || !poses[i - 1] || !poses[i + 1] ? 0 : (poses[i + 1][j] - poses[i - 1][j]) / (keys[i + 1].y - keys[i - 1].y)));
   }
   const through = (part: string, y: number) => { const [a, b] = marks[part] ?? [0, 1]; return (y - a) / (b - a); };
@@ -237,6 +251,12 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
 
   let at = scrollY, frame = 0, last = 0, clock = 0, dead = false, ratio = Math.min(devicePixelRatio, small ? 1.75 : 2), slow = 0, seen = 0;
   const look = new T.Vector3(), rest = drive?.position.clone(), way = new T.Vector3(0, 1, 0);
+  const find = finder(camera), flow = dataFlow(scene, small);
+  // A soft lamp that lights the part under the pointer and flashes when it is pressed.
+  const lamp = new T.PointLight("#c4d3ff", 0, 3.2, 1.6), hint = Object.assign(document.createElement("p"), { className: "hint" });
+  hint.setAttribute("aria-hidden", "true"); document.body.append(hint); scene.add(lamp);
+  let mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
+  const front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 };
   const root = document.documentElement.style, corner = new T.Vector3();
   function draw(dt: number) {
@@ -246,24 +266,43 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       y = part.part === "top" ? 0 : keys[stops.findIndex((s) => s.part === part.part)].y;
     }
     locate(y);
-    const on = still.matches ? 1 : ease(clamp((through("top", y) - 0.5) / 0.12, 0, 1)), boot = still.matches ? 1 : clamp((through("top", y) - 0.55) / 0.45, 0, 1);
+    if (hop > 0) { // fly straight from the last view to a part far away, in a gentle arc
+      hop = Math.max(0, hop - dt / 1.5);
+      const left = ease(hop), swing = Math.sin(left * Math.PI) * 1.6;
+      for (let j = 0; j < 10; j++) now[j] += (origin[j] - now[j]) * left;
+      now[3] += front.x * swing; now[4] += front.y * swing; now[5] += front.z * swing;
+    }
+    far = still.matches ? +menu : clamp(far + (menu ? dt : -dt) * 1.1, 0, 1);
+    const away = ease(far);
+    if (away) for (let j = 0; j < 10; j++) now[j] += (whole[j] - now[j]) * away;
+    const on = still.matches ? 1 : Math.max(far, ease(clamp((through("top", y) - 0.5) / 0.12, 0, 1)));
+    // It starts with the power button, waits for the camera to face the screen, and is done once you have moved past it.
+    const arrived = through("about", y);
+    boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !on ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, arrived > -0.04 && !hop ? BOOT : 0.5);
+    document.documentElement.classList.toggle("booting", boot > 0 && boot < HANDOVER && !still.matches);
     const near = (v: number, to: number, speed: number) => (still.matches ? to : v + clamp(to - v, -dt * speed, dt * speed));
     night.value = near(night.value, aim.night, 0.6);
     const lit = night.value > 0.5 ? hours.night : hours.day;
     if (lit) scene.environment = lit.reflections;
     // Far lightning: a soft glow now and then, never a strobe, and none with reduced motion.
-    if (sky.storm && !still.matches && clock > strike) { flash = 1; dispatchEvent(new Event("thunder")); strike = clock + 14 + Math.random() * 18; }
+    if (sky.storm && !still.matches && clock > strike) { flash = 1; strike = clock + 14 + Math.random() * 18; }
     flash = Math.max(0, flash - dt * 0.9);
     outdoors.update(sky, still.matches ? 20 : clock, still.matches ? 1 : 1 - Math.exp(-dt * 1.5), flash, night.value, behind.texture, W / H);
+    scene.environmentIntensity = T.MathUtils.lerp(0.25 + 0.75 * Math.min(1.1, (shade.value.r + shade.value.g + shade.value.b) / 2.4), 1, night.value);
     air.weather(night.value, outdoors.look.beam, outdoors.look.sun);
     power.value = on; renderer.toneMappingExposure = (outdoors.look.exposure + 0.22 * flash) * T.MathUtils.lerp(now[9], 1, night.value * 0.5);
     room.value = 1 - 0.12 * on * clamp(1 - through("join", y) , 0, 1);
     look.set(now[0], now[1], now[2]);
     camera.position.set(now[3], now[4], now[5]);
     const d = camera.position.length();
-    camera.position.x += nudge.x * d; camera.position.y += nudge.y * d; camera.position.setLength(d).add(look);
+    const drift = still.matches ? 0 : d * 0.006; // the camera is never quite still
+    camera.position.x += nudge.x * d + Math.sin(clock * 0.45) * drift; camera.position.y += nudge.y * d + Math.sin(clock * 0.6 + 1) * drift; camera.position.setLength(d).add(look);
     camera.lookAt(look);
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);
+    if (away && spots) {
+      camera.updateMatrixWorld();
+      spots(Object.fromEntries(Object.entries({ about: shots.monitor.at, join: shots.port.at, work: shots.memory.at, officers: shots.cpu.at, announcements: shots.network.at, files: shots.storage.at }).map(([k, v]) => { corner.copy(v).project(camera); return [k, [(corner.x + 1) / 2 * W, (1 - corner.y) / 2 * H]]; })));
+    }
     root.setProperty("--dim", now[8].toFixed(3));
 
     // Memory lights one stick per item, the network card blinks, storage flickers.
@@ -276,8 +315,16 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       if (!still.matches && g.name === "glow_ssd") k *= Math.sin(clock * 17) * Math.sin(clock * 5) > 0 ? 1 : 0.15;
       g.m.color.copy(g.color).multiplyScalar(k).addScalar(0.02);
     }
-    if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * on * dt);
-    paintScreens(boot);
+    if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
+    rush = Math.max(0, rush - dt * 0.35); beat = Math.max(0, beat - dt * 1.6);
+    lamp.intensity += ((held ? 5 : 0) + beat * 26 - lamp.intensity) * Math.min(1, dt * 9);
+    flow.update(clock, still.matches ? 0 : on);
+    // Checked on every frame, because the parts also move under a resting pointer.
+    const was = held;
+    held = mouse && !menu && !hop ? find(...mouse) : undefined;
+    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.label; lamp.position.copy(held.at); } }
+    if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - 230)}px ${mouse[1] + 20}px`;
+    paintScreens();
     if (drive && rest) {
       const plug = still.matches ? 1 : ease(clamp((through("join", y) + 0.15) / 0.75, 0, 1));
       drive.position.copy(rest).addScaledVector(way, -1.38 * plug);
@@ -293,6 +340,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       const q = shots.monitor.at; corner.set(q.x - 2.92, q.y + 1.6425, q.z).project(camera);
       const l = (corner.x + 1) / 2, tp = (1 - corner.y) / 2; corner.set(q.x + 2.92, q.y - 1.6425, q.z).project(camera);
       for (const [k, v] of [["--sx", l * W], ["--sy", tp * H], ["--sw", ((corner.x + 1) / 2 - l) * W], ["--sh", ((1 - corner.y) / 2 - tp) * H]] as const) root.setProperty(k, `${v.toFixed(1)}px`);
+      root.setProperty("--logo", (((corner.x + 1) / 2 - l) * W * 0.25 / 68).toFixed(3));
     }
     air.update(still.matches ? 20 : clock, H * ratio);
     // Blur grows as the camera moves close to a part.
@@ -304,7 +352,8 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     frame = 0;
     if (dead) return;
     const dt = Math.min(0.1, last ? (t - last) / 1000 : 0.016); last = t; clock += dt;
-    at = still.matches ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
+    if (!still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
+    at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
     const k = 1 - Math.exp(-dt * 5); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
     draw(dt);
@@ -320,6 +369,18 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * -0.05; nudge.ty = (e.clientY / innerHeight - 0.5) * 0.035; wake(); };
+  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer");
+  const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
+  const press = (e: MouseEvent) => {
+    if (idle(e) || getSelection()?.toString()) return;
+    const part = find(e.clientX, e.clientY);
+    if (!part) return;
+    lamp.position.copy(part.at); beat = 1; wake();
+    if (!part.go) { rush = 1; return; }
+    mouse = undefined;
+    document.querySelector<HTMLAnchorElement>(part.go === "power" ? ".on-button" : `[data-part-link="${part.go}"]`)?.click();
+  };
+  addEventListener("pointermove", over, { passive: true }); addEventListener("click", press);
   const shown = () => { last = 0; wake(); };
   addEventListener("scroll", wake, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", shown); still.addEventListener("change", resize);
@@ -331,6 +392,8 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
 
   return {
     setFacts(f: Facts) { facts = f; wake(); },
+    /** Pulls back to the whole computer and reports where each part is on screen. */
+    setOverview(show: boolean, report: typeof spots) { menu = show; spots = report; wake(); },
     /** Moves the room to another time or weather. Dawn and dusk mix both sets of light. */
     async setSky(next: Sky) {
       sky = next;
@@ -345,6 +408,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     },
     dispose() {
       dead = true; cancelAnimationFrame(frame); ro.disconnect();
+      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); document.documentElement.classList.remove("on-part", "booting");
       removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize);
       scene.traverse((o) => { if (o instanceof T.Mesh || o instanceof T.Points) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
       [...air.textures, art, ...maps, big.map, dial.map, blank, ...Object.values(hours).flatMap((h) => [h.reflections, ...h.maps])].forEach((t) => t.dispose());

@@ -13,12 +13,14 @@ quad("wall", [(WL, BACK, WB), (WL, E, WB), (WL, E, WT), (WL, BACK, WT)]); quad("
 quad("wall", [(WL, E, WT), (WR, E, WT), (WR, BACK, WT), (WL, BACK, WT)]); quad("wall", [(WL, BACK, WB), (WR, BACK, WB), (WR, E, WB), (WL, E, WB)])
 box("set", "chalk", (WL + WR) / 2, BACK + .2, WB + .02, WR - WL + .5, 1.15, .14, .03, 3)                        # sill
 PW, PH = (WR - WL) / 3, (WT - WB) / 2
+box("set", "alu", (WL + WR) / 2, GLASS - .05, (WB + WT) / 2, WR - WL, .06, .12, 0)
+for k in (1, 2): box("set", "alu", WL + k * PW, GLASS - .05, (WB + WT) / 2, .12, .06, WT - WB, 0)
 for i in range(3):
     for j in range(2):
         x0, z0 = WL + i * PW, WB + j * PH; quad("sky", [(x0, GLASS, z0), (x0 + PW, GLASS, z0), (x0 + PW, GLASS, z0 + PH), (x0, GLASS, z0 + PH)])
         cx, cz = x0 + PW / 2, z0 + PH / 2                                             # each pane sits in its own slim sash with a dark seal
         for s in (-1, 1):
-            box("set", "alu", cx + s * (PW / 2 - .09), GLASS - .1, cz, .18, .2, PH, .025, 2); box("set", "alu", cx, GLASS - .1, cz + s * (PH / 2 - .09), PW, .2, .18, .025, 2)
+            box("set", "alu", cx + s * (PW / 2 - .095), GLASS - .1, cz, .17, .2, PH - .02, .02, 2); box("set", "alu", cx, GLASS - .092, cz + s * (PH / 2 - .1), PW - .37, .18, .16, .015, 2)
             box("set", "ink", cx + s * (PW / 2 - .19), GLASS - .03, cz, .025, .05, PH - .36, 0); box("set", "ink", cx, GLASS - .03, cz + s * (PH / 2 - .19), PW - .36, .05, .025, 0)
 box("set", "alu", WL + PW * 1.5, GLASS - .27, WB + PH - .3, .1, .14, .5, .03, 3)                                     # handle
 quad("wall", [(22, BACK, FLOOR), (22, -30, FLOOR), (22, -30, 20), (22, BACK, 20)])

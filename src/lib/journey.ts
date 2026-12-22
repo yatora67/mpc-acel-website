@@ -18,17 +18,18 @@ const shot = (at: Vector3, from: Vector3, size: [number, number], wide = FULL, t
 
 export const shots = {
   desk: shot(swap(-0.75, -0.6, 2.35), swap(-0.1, -1, 0.2), [12.4, 5.6], [0.04, 0.44, 0.92, 0.53]),
-  deskTall: shot(inTower(0, 0, 2.6), swap(-0.28, -1, 0.24), [5.6, 5.8], FULL, [0.04, 0.42, 0.92, 0.46]),
+  deskTall: shot(inTower(0, 0, 2.6), swap(-0.06, -1, 0.17), [5.6, 5.8], FULL, [0.04, 0.47, 0.92, 0.43]),
+  overview: shot(inTower(0, 0, 2.75), swap(-0.12, -1, 0.14), [4.9, 6.1], [0.34, 0.1, 0.32, 0.82], [0.04, 0.1, 0.92, 0.42]),
   power: shot(inTower(1.9, -0.55, 5.15), towerWay(-0.5, -0.9, 0.95), [2.2, 1.5], [0.1, 0.1, 0.8, 0.8], [0.05, 0.2, 0.9, 0.6]),
-  monitor: shot(swap(-3.75, 0.28, 2.75), swap(0, -1, 0), [5.84, 3.29], [0.05, 0.115, 0.9, 0.81], [0.03, 0.12, 0.94, 0.3]),
+  monitor: shot(swap(-3.75, 0.28, 2.75), swap(0, -1, 0), [5.84, 3.29], [0.05, 0.115, 0.9, 0.81], [0.02, 0.3, 0.96, 0.32]),
   glass: shot(inTower(0.1, -1, 2.9), towerWay(-0.3, -1, 0.14), [5, 5.2]),
   cpu: shot(inTower(-0.75, 0.3, 3.5), towerWay(-0.12, -1, 0.2), [2.2, 1.7], FULL, FULL, 0.1),
-  board: shot(inTower(-0.5, 0.4, 3.4), towerWay(0.05, -1, 0.1), [2.4, 1.9], FULL, FULL, 0.74),
-  fans: shot(inTower(1.05, 0.4, 3.1), towerWay(0.12, -1, 0.05), [2.4, 1.9], FULL, FULL, 0.74),
+  board: shot(inTower(-0.5, 0.4, 3.4), towerWay(0.05, -1, 0.1), [2.4, 1.9], FULL, FULL, 0.5),
+  fans: shot(inTower(1.05, 0.4, 3.1), towerWay(0.12, -1, 0.05), [2.4, 1.9], FULL, FULL, 0.5),
   memory: shot(inTower(0.1, 0.32, 3.6), towerWay(0.8, -1, 0.32), [1.25, 1.55], RIGHT, [0.04, 0.09, 0.92, 0.36]),
   memoryEnd: shot(inTower(0.14, 0.3, 3.55), towerWay(0.5, -1, 0.5), [1.2, 1.5], RIGHT, [0.04, 0.09, 0.92, 0.36]),
   network: shot(inTower(-1.36, 0.1, 2.9), towerWay(0.3, -1, 0.95), [1.2, 0.8], LEFT, [0.03, 0.12, 0.94, 0.42], 0, 1.35),
-  storage: shot(inTower(-1.26, 0.58, 1.78), towerWay(0.2, -1, -0.06), [1.02, 0.5], RIGHT, [0.03, 0.12, 0.94, 0.42], 0, 2),
+  storage: shot(inTower(-1.26, 0.58, 1.78), towerWay(0.12, -1, 0.02), [1.02, 0.4], [0.4, 0.05, 0.58, 0.4], [0.03, 0.12, 0.94, 0.42], 0, 2),
   port: shot(inTower(1.98, -0.25, 5.75), towerWay(-0.85, -0.85, 0.5), [1.7, 1.9], RIGHT, [0.05, 0.1, 0.9, 0.42]),
 } satisfies Record<string, Shot>;
 

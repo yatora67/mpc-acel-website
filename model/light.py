@@ -18,11 +18,11 @@ def setup(scene):
         l = bpy.data.lights.new(name, "SUN"); l.energy = energy; l.angle = angle; l.color = colour
         o = bpy.data.objects.new(name, l); o.rotation_euler = Vector(way).to_track_quat("-Z", "Y").to_euler(); scene.collection.objects.link(o); return o
     lamps = {
-        "off": [sun("sun", 3.0, .03, (1, .96, .9), (1, .5, -.45)),                     # morning: low sun through the windows on the left
+        "off": [sun("sun", 3.3, .03, (1, .985, .955), (1, .5, -.45)),                     # morning: low sun through the windows on the left
             area(scene, "windows", (-17, -4, 8), (0, 0, 2), 12, 1200, (.9, .95, 1)),
             area(scene, "window", (10.3, 11, 8), (9, 0, 4), 9, 1100, (.9, .95, 1), 13),
-            area(scene, "ceiling", (0, -4, 18), (0, 0, 0), 9, 260, (.96, .98, 1)),
-            area(scene, "inside", (4, -9, 5), (2.4, .4, 3), 4, 110)],
+            area(scene, "ceiling", (0, -4, 18), (0, 0, 0), 9, 170, (.96, .98, 1)),
+            area(scene, "inside", (4, -9, 5), (2.4, .4, 3), 4, 80)],
         "night": [sun("moon", .75, .03, (.56, .71, 1), (-.4, -1, -.62)),              # night: the moon through the window beside the chalkboard, and a faint sky
             area(scene, "window", (10.3, 11, 8), (9, 0, 4), 9, 130, (.5, .66, 1), 13),
             area(scene, "sky", (-17, -4, 8), (0, 0, 2), 12, 170, (.5, .66, 1)),
@@ -84,7 +84,7 @@ def run(scene, obs, tower, out, draft, mat, mats):
         c = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", c); scene.collection.objects.link(cam); scene.camera = cam
         r = scene.render; r.resolution_x, r.resolution_y = 900, 560; scene.cycles.samples = 20; r.threads_mode = "FIXED"; r.threads = int(os.environ.get("THREADS", 2)); scene.cycles.use_denoising = True; scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"
         W = lambda *p: tower @ Vector(p)
-        shots = {"desk": ((-2.8, -21, 7), (-.75, 0, 3.6), 48), "corner": (W(-2.8, -4.5, 8), W(1.9, 0, 5), 60), "tower": (W(.1, -9, 4), W(0, 0, 2.8), 38), "cpu": (W(-1.5, -4.2, 4.6), W(-.7, .4, 3.5), 38), "ram": (W(1.5, -2.6, 4.4), W(.05, .3, 3.6), 40),
+        shots = {"desk": ((-2.8, -21, 7), (-.75, 0, 3.6), 48), "corner": (W(-2.8, -4.5, 8), W(1.9, 0, 5), 60), "side": ((8.2, -24, 7.6), (.9, 0, 3.4), 40), "tower": (W(.1, -9, 4), W(0, 0, 2.8), 38), "cpu": (W(-1.5, -4.2, 4.6), W(-.7, .4, 3.5), 38), "ram": (W(1.5, -2.6, 4.4), W(.05, .3, 3.6), 40),
                  "net": (W(-1.0, -1.5, 4.0), W(-1.35, .2, 2.86), 45), "ssd": (W(-.7, -2.1, 1.65), W(-1.1, .5, 1.8), 40), "ports": (W(1.1, -2.6, 6.9), W(1.98, -.3, 5.25), 38)}
         pick = os.environ.get("SHOTS", ",".join(shots)).split(",")
         for k in pick:
@@ -101,7 +101,10 @@ def run(scene, obs, tower, out, draft, mat, mats):
         cam.location = (.6, -1.2, 3); cam.rotation_euler = (math.pi / 2, 0, 0); r = scene.render; r.resolution_x, r.resolution_y = 1024, 512; scene.cycles.samples = 48; scene.cycles.use_denoising = True
         f = r.image_settings; f.file_format = "OPEN_EXR"; f.color_mode = "RGB"; f.color_depth = "32"
         for state, name, top, seen in (("off", "room", 8, ((.72, .85, 1, 1), 4.5)), ("night", "room-night", 2, ((.12, .24, .75, 1), .5))):
-            light(scene, lamps, state); pane(mats, *seen); r.filepath = os.path.join(out, name + ".exr"); bpy.ops.render.render(write_still=True)
+            light(scene, lamps, state); pane(mats, *seen)
+            for o in scene.objects:
+                if o.name.startswith("shell"): o.visible_shadow = state == "night"
+            r.filepath = os.path.join(out, name + ".exr"); bpy.ops.render.render(write_still=True)
             im = bpy.data.images.load(r.filepath); px = np.empty(1024 * 512 * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(512, 1024, 4)[::-1, :, :3]
             Image.fromarray((np.sqrt(np.clip(px / top, 0, 1)) * 255 + .5).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "model", name + ".webp"), quality=90); print("ROOM", name, px.mean(), flush=True)
         return

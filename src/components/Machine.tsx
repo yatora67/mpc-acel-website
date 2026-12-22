@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Sky } from "../lib/sky";
+import type { Spots } from "./PartsMenu";
 import type { Facts, mountMachine } from "../lib/machine";
 
 type Mounted = Awaited<ReturnType<typeof mountMachine>>;
 
 /** The computer behind the page. If 3D is unavailable the sections stay on a plain background. */
-export default function Machine({ facts, sky }: { facts: Facts; sky: Sky }) {
+export default function Machine({ facts, sky, overview, place }: { facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
   const host = useRef<HTMLDivElement>(null);
   const machine = useRef<Mounted>(null);
   const [state, setState] = useState<"loading" | "ready" | "off">("loading");
@@ -28,8 +29,9 @@ export default function Machine({ facts, sky }: { facts: Facts; sky: Sky }) {
       .catch((e) => { console.error(e); fail(); });
     return () => { gone = true; machine.current?.dispose(); machine.current = null; };
   }, []);
-  useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers, facts.news, facts.files]);
+  useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers]);
   useEffect(() => { void machine.current?.setSky(sky).catch(console.error); }, [sky]);
+  useEffect(() => { machine.current?.setOverview(overview, (spots) => place.current?.(spots)); }, [overview, place]);
   useEffect(() => { document.documentElement.dataset.machine = state; }, [state]);
 
   return <div ref={host} className="machine" aria-hidden="true" />;

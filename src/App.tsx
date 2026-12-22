@@ -2,6 +2,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState } from "react";
 import Machine from "./components/Machine";
+import PartsMenu, { type Spots } from "./components/PartsMenu";
 import Officers from "./components/Officers";
 import { useSky } from "./lib/sky";
 import { navigate } from "./lib/navigate";
@@ -12,12 +13,6 @@ gsap.registerPlugin(ScrollTrigger);
 const showDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
 
-const menu = [["about", "About"], ["officers", "Officers"], ["work", "Work"], ["announcements", "News"], ["files", "Files"], ["join", "Join"]];
-/** The computer part shown for each section. */
-const parts: Record<string, string> = {
-  top: "Power", about: "Monitor", inside: "Case", officers: "Processor", work: "Memory", announcements: "Network card", files: "Storage drive", join: "USB port",
-};
-
 export default function App() {
   const [officers, setOfficers] = useState(seats);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
@@ -25,16 +20,10 @@ export default function App() {
   const [newsFailed, setNewsFailed] = useState(false);
   const [filesFailed, setFilesFailed] = useState(false);
   const [here, setHere] = useState("top");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const place = useRef<((spots: Spots) => void) | null>(null);
+  useEffect(() => { document.documentElement.dataset.here = here; }, [here]);
   const [step, setStep] = useState(0);
-  const [sound, setSound] = useState(false);
-  const stopSound = useRef<ReturnType<typeof import("./lib/sound").startHum>>(undefined);
-
-  async function toggleSound() {
-    if (stopSound.current) { stopSound.current.stop(); stopSound.current = undefined; return setSound(false); }
-    const { startHum } = await import("./lib/sound");
-    const hum = startHum(); hum.rain(sky.rain); stopSound.current = hum; setSound(true);
-  }
-
   useEffect(() => {
     // If this fails the page keeps showing the seats without names.
     loadOfficers().then((list) => { if (list.length) setOfficers(list); }).catch(console.error);
@@ -43,7 +32,6 @@ export default function App() {
   }, []);
 
   const sky = useSky();
-  useEffect(() => stopSound.current?.rain(sky.rain), [sky.rain]);
   const journey = useRef<ReturnType<typeof navigate>>(undefined);
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,18 +51,12 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#announcements">Skip to announcements</a>
-      <Machine facts={{ officers: officers.length, news: announcements?.length ?? 0, files: files?.length ?? 0 }} sky={sky} />
+      <Machine facts={{ officers: officers.length }} sky={sky} overview={menuOpen} place={place} />
       <header className="bar">
-        <a href="#top" className="mark"><img src="/logo-small.webp" alt="" width="44" height="44" /><span>MPC - ACEL</span></a>
-        <nav aria-label="Main">
-          {menu.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={here === id ? "true" : undefined}>{label}</a>)}
-        </nav>
+        <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
+        <button type="button" className="open" onClick={() => setMenuOpen(true)}>Menu</button>
+        <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} />
       </header>
-      <div className="status">
-        <p aria-hidden="true">{parts[here]}</p>
-        <p className="sky"><span>{sky.text.split(", ")[0]}, </span>{sky.text.split(", ").slice(1).join(", ")}</p>
-        <button type="button" aria-pressed={sound} onClick={toggleSound}>Sound {sound ? "on" : "off"}</button>
-      </div>
 
       <main>
         <section id="top" data-part="top" className="start">
@@ -175,9 +157,6 @@ export default function App() {
                 </ul>
               )}
             </div>
-            <footer>
-              <a href="/admin/">Officer sign in</a>
-            </footer>
           </div>
         </section>
       </main>

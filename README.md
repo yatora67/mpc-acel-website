@@ -34,6 +34,9 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 
 - `src/lib/content.ts`: the fixed wording and contact links
 - `src/App.tsx`: the page and its sections
+- `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
+- `src/lib/parts.ts`: the clickable parts and the lights that run along the board. Move a part in `model/computer.py` and its box here must move too
+- `src/lib/machine.ts`, `paintScreens`: the startup on the monitor (logo, turning dots, desktop)
 - `src/components/Officers.tsx` and `OfficerCard.tsx`: the sideways officers and their flipping cards
 - `src/lib/journey.ts`: where the camera stops for each section
 - `src/lib/navigate.ts`: turns scrolling into travel between the parts

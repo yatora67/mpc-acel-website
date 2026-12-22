@@ -15,18 +15,18 @@ FONT = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__
 # ---------- finishes: base colour, metalness, roughness, glow ----------
 linear = lambda h: tuple((lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
 FINISH = {
-    "glow_gold": ((.7, .82, 1), 0, .5, 6), "glow_blue": ((.42, .56, 1), 0, .5, 5), "glow_white": ((.82, .89, 1), 0, .5, 1.6),
+    "glow_gold": ((.7, .82, 1), 0, .5, 6), "glow_blue": ((.42, .56, 1), 0, .5, 5), "glow_white": ((.82, .89, 1), 0, .5, 1.2),
     "screen": ((.3, .4, .7), 0, .5, .9),
 }
 # Whites, silvers and the blues of the logo. The names say what a finish is used for, not its colour. src/lib/machine.ts uses the same list.
 for name, colour, metal, rough in [
     # computer
-    ("white", "#e3e9fa", 0, .42), ("ink", "#11162b", 0, .45), ("blue", "#2746b8", 0, .42), ("board", "#121a44", 0, .4), ("steel", "#c6d0e6", 1, .3), ("shade", "#59637a", 1, .42),
+    ("white", "#dce5fc", 0, .42), ("ink", "#11162b", 0, .45), ("blue", "#2746b8", 0, .42), ("board", "#121a44", 0, .4), ("steel", "#c6d0e6", 1, .3), ("shade", "#59637a", 1, .42),
     ("gold", "#cbd7f2", 1, .26), ("chip", "#171c30", 0, .5), ("rubber", "#aab6d2", 0, .7), ("silk", "#d3dcf5", 0, .6), ("black", "#1a2140", 0, .5), ("gunmetal", "#b9c4dc", 1, .38),
     ("alu", "#ccd5ea", 1, .3), ("smoke", "#d3dcf5", 0, .28), ("keycap", "#dde4f7", 0, .6),
     # classroom
     ("wall", "#dce3f6", 0, .92), ("tile", "#a0adca", 0, .38), ("wood", "#d3dbee", 0, .5), ("oak", "#b9c4de", 0, .55), ("slate", "#141c46", 0, .8), ("chalk", "#eff3ff", 0, .9),
-    ("cork", "#aebce2", 0, .95), ("paper", "#e6ecfc", 0, .8), ("navy", "#17246b", 0, .6), ("red", "#2746b8", 0, .6), ("clay", "#8e9be0", 0, .65), ("mustard", "#d3dcf5", 0, .6), ("sky", "#bcd2f7", 0, 1),
+    ("cork", "#aebce2", 0, .95), ("paper", "#e6ecfc", 0, .8), ("navy", "#17246b", 0, .6), ("red", "#3552b4", 0, .6), ("clay", "#8e9be0", 0, .65), ("mustard", "#d3dcf5", 0, .6), ("sky", "#bcd2f7", 0, 1),
 ]:
     FINISH[name] = (linear(colour), metal, rough, 0)
 MATS = {}

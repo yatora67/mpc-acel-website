@@ -8,30 +8,33 @@ from kit import *
 
 # ---------- case ----------
 L, R, B, TOP, F, K = -2.25, 2.25, .14, 5.2, -1.15, 1.15   # left, right, bottom, top, glass side, back
-box("case", "white", 0, 0, B + .06, R - L, K - F, .12, .03, 3)
-box("case", "white", 0, 1.1, (B + TOP) / 2, R - L, .1, TOP - B, .03, 3)
-for x in (L + .05, R - .05): box("case", "white", x, F + .04, (B + TOP) / 2, .1, .08, TOP - B, .025, 3)
-box("case", "white", 0, F + .04, TOP - .05, R - L, .08, .1, .025, 3); box("case", "white", 0, F + .04, B + .08, R - L, .08, .16, .025, 3)
+# The panels meet edge to edge. Two surfaces in the same place would bake as dirty speckles.
+M0 = F + .082                                              # everything starts behind the front frame
+box("case", "white", 0, (M0 + K) / 2, B + .06, R - L, K - M0, .12, .012, 3)
+box("case", "white", -.013, 1.1, (B + .121 + TOP - .072) / 2, R - L - .138, .1, TOP - B - .193, .012, 3)
+plate("case", "white", rrect(0, (B + TOP) / 2, R - L, TOP - B, .05), [rrect(0, (B + .16 + TOP - .1) / 2, R - L - .2, TOP - B - .26, .04)], .08, Matrix.Translation((0, F + .04, 0)) @ FRONT, .012)
 for x in (-1.9, 1.9):
     for y in (-.85, .85): cyl("case", "alu", x, y, .07, .17, .14, bevel=.02)
 # Top panel with slots over the radiator, and the controls at the front
 slots = [rrect(-1.75 + i * .16, 0, .075, 1.5, .037, 5) for i in range(17)]
-plate("case", "white", rrect(0, 0, R - L, K - F, .03), slots + [rrect(1.98, y, w, h, .004, 2) for y, w, h in ((-.3, .06, .135), (.06, .06, .135), (.4, .036, .092))], .07, Matrix.Translation((0, 0, TOP - .035)))
+plate("case", "white", rrect(0, (M0 + K) / 2, R - L, K - M0, .02), slots + [rrect(1.98, y, w, h, .004, 2) for y, w, h in ((-.3, .06, .135), (.06, .06, .135), (.4, .036, .092))], .07, Matrix.Translation((0, 0, TOP - .035)))
 box("case", "ink", -.47, 0, TOP - .1, 2.9, 1.7, .02, 0)
-# Front face: vertical fins
-for i in range(27): box("case", "white", R - .06, -1.02 + i * .0785, (B + TOP) / 2, .12, .032, TOP - B - .3, .01, 2)
-box("case", "ink", R - .16, 0, (B + TOP) / 2, .02, 2.1, TOP - B - .3, 0)
+# Front face: one clean panel with two slim intake slots (many thin fins would shimmer on small screens)
+front = Matrix.Translation((R - .04, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+MID, HIGH = (B + .121 + TOP - .072) / 2, TOP - B - .193
+plate("case", "white", rrect((M0 + K) / 2, MID, K - M0, HIGH, .012), [rrect(y, MID, .055, HIGH - .7, .0275) for y in (-.82, .9)], .08, front, .01)
+box("case", "ink", R - .16, 0, MID, .02, 2.1, HIGH - .1, 0)
 # Rear face: fan opening and connector cutout
 back = Matrix.Translation((L + .03, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
-plate("case", "white", rrect(0, (B + TOP) / 2, K - F, TOP - B, .03), [circle(-.25, 3.9, .57), rrect(.42, 3.65, .5, 1.7, .02), rrect(-.3, 2.52, 1.2, .12, .02), rrect(-.3, 3.06, .9, .12, .02)], .05, back)
+plate("case", "white", rrect((M0 + K) / 2, (B + .121 + TOP - .072) / 2, K - M0, TOP - B - .193, .01), [circle(-.25, 3.9, .57), rrect(.42, 3.65, .5, 1.7, .02), rrect(-.3, 2.52, 1.2, .12, .02), rrect(-.3, 3.06, .9, .12, .02)], .05, back)
 # Tray behind the board, cable openings, power supply cover
 plate("case", "white", rrect(0, 2.98, 4.3, 3.7, .02), [rrect(.72, 3.75, .2, .9, .08), rrect(.72, 2.2, .2, .7, .08)], .04, Matrix.Translation((0, .74, 0)) @ FRONT)
 for z, h in ((3.75, .9), (2.2, .7)):
     plate("case", "rubber", rrect(.72, z, .26, h + .06, .1), [rrect(.72, z, .15, h - .05, .07)], .05, Matrix.Translation((0, .72, 0)) @ FRONT)
 box("case", "ink", .73, .95, 3, .4, .02, 2.8, 0)
-plate("case", "white", rrect(-.12, 0, 4.1, 1.75, .03), [rrect(-1.6 + i * .15, 0, .07, 1.1, .035, 5) for i in range(13)], .05, Matrix.Translation((0, -.17, 1.2)))
+plate("case", "white", rrect(-.12, .0265, 4.1, 1.697, .02), [rrect(-1.6 + i * .15, 0, .07, 1.1, .035, 5) for i in range(13)], .05, Matrix.Translation((0, -.17, 1.2)))
 box("case", "ink", -.75, -.17, 1.1, 2.2, 1.3, .02, 0)
-box("case", "white", -.12, -1.02, .7, 4.1, .05, 1.0, .02)
+box("case", "white", -.12, -1.02, .7125, 4.1, .05, 1.025, .012, 3)
 text("case", "navy", "MPC - ACEL", -1.95, -1.048, .5, .17, align="LEFT")
 for i in range(9): box("case", "ink", .95 + i * .09, -1.047, .7, .035, .01, .5, .003, 1)
 # Bracket that holds the three side fans
@@ -169,7 +172,7 @@ while len(PARTS) < 330:
 MX, MY, MZ = -3.75, .35, 2.75
 box("desk", "ink", MX, MY, MZ, 6.05, .13, 3.52, .045, 4); box("desk", "white", MX, MY + .11, MZ, 5.9, .12, 3.36, .05, 4)
 box("desk", "white", MX, MY + .3, MZ - .2, 2.2, .3, 1.5, .1, 4)
-box("desk", "alu", MX, MY + .5, 1.5, .55, .12, 2.7, .03, 3); box("desk", "alu", MX, MY + .2, .05, 2.4, 1.9, .1, .04, 4)
+box("desk", "alu", MX, MY + .5, 1.47, .55, .12, 2.8, .03, 3); box("desk", "alu", MX, MY + .2, .05, 2.4, 1.9, .1, .04, 4)
 box("desk", "alu", MX, MY - .068, MZ - 1.715, .5, .006, .018, .002, 1)
 KX, KY = -3.95, -2.35
 box("desk", "alu", KX, KY, .1, 4.3, 1.55, .17, .06, 4)

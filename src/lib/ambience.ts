@@ -28,7 +28,7 @@ export function ambience(scene: T.Scene, small: boolean, wood: T.Texture, chalk:
         float seam = smoothstep(0.0, 0.03, abs(fract(grain.y / 1.42) - 0.5) * -1.42 + 0.71);
         diffuseColor.rgb *= texture2D(woodMap, vec2(grain.x * 0.1 + plank * 0.37, grain.y * 0.16 + plank * 0.21)).r * mix(0.55, 1.12, seam);`
       : finish === "slate" ? `
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 1.0), texture2D(chalkMap, vec2((vRoom.x + 14.0) / 25.0, 1.0 - (vRoom.y - 2.0) / 12.0)).r * 0.8);`
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 1.0), texture2D(chalkMap, vec2((vRoom.x + 14.0) / 18.2, 1.0 - (vRoom.y - 2.0) / 12.0)).r * 0.8);`
       : finish === "tile" ? `
         vec2 cell = abs(fract(vRoom.xz / 4.0) - 0.5) * 4.0, soften = fwidth(vRoom.xz) + 0.02;
         vec2 joint = smoothstep(vec2(1.96) - soften, vec2(1.96), cell);
