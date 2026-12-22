@@ -79,7 +79,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const size = small ? "-small" : "";
   const light = async (name: string) => {
     const t = await textures.loadAsync(`/model/${name}${size}.webp`);
-    t.flipY = false; t.anisotropy = 4; t.channel = 0;
+    t.flipY = false; t.anisotropy = 8; t.channel = 0;
     return t;
   };
   const names = ["case", "board", "desk", "table", "set"];
@@ -262,7 +262,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       now[j] = (2 * t3 - 3 * t2 + 1) * poses[i][j] + (t3 - 2 * t2 + t) * span * slopes[i][j] + (3 * t2 - 2 * t3) * poses[i + 1][j] + (t3 - t2) * span * slopes[i + 1][j];
   }
 
-  let at = scrollY, frame = 0, last = 0, clock = 0, dead = false, ratio = Math.min(devicePixelRatio, small ? 1.75 : 2), slow = 0, seen = 0;
+  let at = scrollY, frame = 0, last = 0, clock = 0, dead = false, ratio = Math.min(devicePixelRatio, small ? 1.75 : 2), saving = 0, slow = 0, seen = 0;
   const look = new T.Vector3(), rest = drive?.position.clone(), way = new T.Vector3(0, 1, 0);
   const find = finder(camera), flow = dataFlow(scene, small), thought = traveller(scene);
   // A soft lamp that lights the part under the pointer and flashes when it is pressed.
@@ -383,7 +383,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       let k = on;
       // A part wakes when the light has reached it.
       const turn = g.name.startsWith("glow_ram") ? 2 : g.name.startsWith("glow_net") ? 3 : g.name === "glow_ssd" ? 4 : 0;
-      if (turn && !still.matches) k *= Math.max(far, clamp((idx - turn) * 12 + 1, 0.2, 1));
+      if (turn && !still.matches) k *= Math.max(far, clamp((idx - turn) * 12 + 1, 0.5, 1));
       if (g.name.startsWith("glow_ram")) k *= step === 9 || n === step || (step === 2 && n === 3) ? 1 : 0.4;
       if (!still.matches && g.name.startsWith("glow_net")) k *= Math.sin(clock * (n ? 13 : 7) + n) > -0.2 ? 1 : 0.1;
       if (!still.matches && g.name === "glow_ssd") k *= Math.sin(clock * 17) * Math.sin(clock * 5) > 0 ? 1 : 0.15;
@@ -439,15 +439,15 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
     const k = 1 - Math.exp(-dt * 3.2); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
     draw(dt);
-    // Slow device: lower the resolution step by step until it keeps up.
-    if (dt < 0.1 && !document.hidden) { seen++; slow += dt; if (seen === 40) { if (slow / 40 > 0.026 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); resize(); } seen = slow = 0; } }
+    // Slow device: draw the blurred classroom smaller, where it does not show. The computer itself stays sharp.
+    if (dt < 0.1 && !document.hidden) { seen++; slow += dt; if (seen === 60) { if (slow / 60 > 0.026 && saving < 3) { saving++; if (saving === 3) ratio = Math.min(ratio, 1.5); resize(); } seen = slow = 0; } }
     if (!still.matches) wake();
   }
   function wake() { if (!frame && !dead && !document.hidden) frame = requestAnimationFrame(tick); }
   function resize() {
     W = host.clientWidth; H = host.clientHeight; tall = W / H < 1;
     if (!W || !H) return;
-    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); behind.size(Math.round(W * ratio / 2), Math.round(H * ratio / 2)); camera.aspect = W / H; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const soft = [0.5, 0.36, 0.25, 0.25][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); camera.aspect = W / H; camera.updateProjectionMatrix();
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };

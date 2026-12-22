@@ -72,24 +72,28 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
   const today = new Date().toLocaleDateString("en", { timeZone: "Asia/Manila", weekday: "short", day: "numeric", month: "short" });
 
   const frame = (id: Id, body: React.ReactNode) => closed.includes(id) ? null : (
-    <section key={id} className={`window ${id}`} aria-label={titles[id]} style={{ zIndex: order.indexOf(id) + 1, translate: moved[id]?.map((v) => `${v}cqw`).join(" ") }} onPointerDown={() => front(id)}>
-      <header
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest("button") || matchMedia("(orientation: portrait)").matches) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { id, x: e.clientX, y: e.clientY, from: moved[id] ?? [0, 0] };
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current, el = e.currentTarget.parentElement!, room = el.offsetParent as HTMLElement;
-          if (!d || d.id !== id) return;
-          const unit = room.clientWidth / 100, keep = (v: number, start: number, size: number, all: number) => Math.min((all - size - start) / unit, Math.max(-start / unit, v));
-          setMoved((m) => ({ ...m, [id]: [
-            keep(d.from[0] + (e.clientX - d.x) / unit, el.offsetLeft, el.offsetWidth, room.clientWidth),
-            keep(d.from[1] + (e.clientY - d.y) / unit, el.offsetTop, el.offsetHeight, room.clientHeight * 0.91),
-          ] }));
-        }}
-        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
-      >
+    <section key={id} className={`window ${id}`} aria-label={titles[id]} style={{ zIndex: order.indexOf(id) + 1, translate: moved[id]?.map((v) => `${v}cqw`).join(" ") }}
+      onPointerDown={(e) => {
+        front(id);
+        // The whole window can be grabbed. With a finger only the title bar, so swiping over the text still travels.
+        const on = e.target as HTMLElement;
+        if (e.button || on.closest("button") || (e.pointerType === "touch" && !on.closest("header")) || matchMedia("(orientation: portrait)").matches) return;
+        getSelection()?.removeAllRanges();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { id, x: e.clientX, y: e.clientY, from: moved[id] ?? [0, 0] };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current, el = e.currentTarget, room = el.offsetParent as HTMLElement;
+        if (!d || d.id !== id) return;
+        const unit = room.clientWidth / 100, keep = (v: number, start: number, size: number, all: number) => Math.min((all - size - start) / unit, Math.max(-start / unit, v));
+        setMoved((m) => ({ ...m, [id]: [
+          keep(d.from[0] + (e.clientX - d.x) / unit, el.offsetLeft, el.offsetWidth, room.clientWidth),
+          keep(d.from[1] + (e.clientY - d.y) / unit, el.offsetTop, el.offsetHeight, room.clientHeight * 0.91),
+        ] }));
+      }}
+      onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+    >
+      <header>
         <Icon name={id} /><span>{titles[id]}</span>
         <button type="button" aria-label={`Close ${titles[id]}`} onClick={() => setClosed((c) => [...c, id])}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
       </header>
@@ -98,7 +102,7 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
   );
 
   return (
-    <div className="desktop">
+    <div className="desktop" onDragStart={(e) => e.preventDefault()}>
       {frame("info", <h2>{about}</h2>)}
       {frame("calendar", <Calendar />)}
       {frame("logic", <Logic />)}

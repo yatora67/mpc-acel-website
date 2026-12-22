@@ -125,8 +125,9 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .desktop button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .desktop :focus-visible { outline-width: 2px; outline-offset: 1px; }
 .window { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.8cqw; background: var(--white); color: var(--navy); box-shadow: 0 1.2cqw 3cqw rgb(4 8 30 / 0.45); }
-.window > header { display: flex; align-items: center; gap: 0.6em; height: 3.3cqw; padding-left: 1.1cqw; background: var(--pale); font-weight: 600; cursor: grab; touch-action: none; }
-.window > header:active { cursor: grabbing; }
+.window > header { display: flex; align-items: center; gap: 0.6em; height: 3.3cqw; padding-left: 1.1cqw; background: var(--pale); font-weight: 600; touch-action: none; }
+.window { cursor: grab; }
+.window:active { cursor: grabbing; }
 .window > header button { display: grid; place-items: center; width: 4cqw; height: 100%; margin-left: auto; }
 .window > header button:hover { background: var(--royal); color: var(--white); }
 .window > div { padding: 1.6cqw 1.8cqw 1.8cqw; }
