@@ -1,3 +1,6 @@
+:root { cursor: default; } /* Text is for reading: keep the arrow, not the typing cursor */
+:where(a[href], button, summary, label[for]) { cursor: pointer; }
+:where(input, textarea) { cursor: text; }
 :root {
   /* White and the blues of the logo, dark to light */
   --ink: #0d1640;

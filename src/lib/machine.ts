@@ -451,7 +451,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
-  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer, .desktop");
+  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer, .desktop, h1, h2, h3, p, time");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   const press = (e: MouseEvent) => {
     if (idle(e) || getSelection()?.toString()) return;
