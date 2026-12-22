@@ -237,14 +237,15 @@ for x in (-1.98, 1.88):
 
 # ---------- moving and glowing parts, kept separate ----------
 def rotor(name, x, y, z, r, turn=Matrix.Identity(4), blades=9):
-    vs, fs = [], []; nu, nv = 9, 7
+    vs, fs = [], []; nu, nv = 13, 9
     for b in range(blades):
         base = len(vs)
         for side in (0, 1):
             for i in range(nu):
-                t = i / (nu - 1); rad = r * (.3 + .66 * t); sweep = .55 * t * t
+                t = i / (nu - 1); t = 1 - (1 - t) ** 1.7; rad = r * (.3 + .66 * t); sweep = .55 * t * t   # closer rows near the tip
+                chord = (4.4 / blades) * (1 + .12 * t) * (1 if t < .8 else .45 + .55 * math.sqrt(max(0, 1 - ((t - .8) / .2) ** 2)))   # open gaps, round corners
                 for j in range(nv):
-                    s = j / (nv - 1) - .5; a = b / blades * math.tau + sweep + s * (.62 - .1 * t)
+                    s = j / (nv - 1) - .5; a = b / blades * math.tau + sweep + s * chord
                     d = s * (.2 - .06 * t) + .03 * math.cos(s * math.pi) + (side - .5) * .012
                     vs.append((rad * math.cos(a), d, rad * math.sin(a)))
             for i in range(nu - 1):

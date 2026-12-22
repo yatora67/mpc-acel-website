@@ -35,6 +35,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/content.ts`: the fixed wording and contact links
 - `src/App.tsx`: the page and its sections
 - `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
+- `src/components/Desktop.tsx`: the windows and programs on the monitor. Each program opens the part that runs it
 - `src/lib/parts.ts`: the clickable parts and the lights that run along the board. Move a part in `model/computer.py` and its box here must move too
 - `src/lib/machine.ts`, `paintScreens`: the startup on the monitor (logo, turning dots, desktop)
 - `src/components/Officers.tsx` and `OfficerCard.tsx`: the sideways officers and their flipping cards
@@ -56,7 +57,8 @@ The model is made by code in Blender, and its soft light is rendered in advance 
     python surfaces.py
     python officer.py
     python computer.py out
+    python heal.py out
     python pack.py out
     python computer.py out --reflections
 
-The first command after the install takes a while. For a quick look, use `python computer.py out --draft`, which renders still pictures instead. `Archivo-Bold.ttf` is under the SIL Open Font License.
+The first command after the install takes hours. To change only the shape of the moving parts (fans, USB stick), run `BAKE=export python computer.py out` and pack `out/computer.glb` alone; the light on everything else stays valid. For a quick look, use `python computer.py out --draft`, which renders still pictures instead. `Archivo-Bold.ttf` is under the SIL Open Font License.

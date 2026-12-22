@@ -33,7 +33,7 @@ export const shots = {
   fans: shot(inTower(1.05, 0.4, 3.1), towerWay(0.12, -1, 0.05), [2.4, 1.9], FULL, FULL, 0.5),
   memory: shot(inTower(0.1, 0.32, 3.6), towerWay(0.6, -1, 0.14), [1.25, 1.55], RIGHT, [0.04, 0.09, 0.92, 0.36]),
   memoryEnd: shot(inTower(0.14, 0.3, 3.55), towerWay(0.5, -1, 0.2), [1.2, 1.5], RIGHT, [0.04, 0.09, 0.92, 0.36]),
-  network: shot(inTower(-1.3, 0.15, 2.78), towerWay(0.3, -1, 0.6), [0.85, 0.55], [0.03, 0.02, 0.44, 0.66], [0.03, 0.1, 0.94, 0.36], 0, 1.35),
+  network: shot(inTower(-1.42, 0.1, 2.8), towerWay(0.3, -1, 0.3), [0.95, 0.5], [0.04, 0.13, 0.46, 0.6], [0.03, 0.1, 0.94, 0.36], 0, 1.35),
   storage: shot(inTower(-1.26, 0.58, 1.78), towerWay(0.12, -1, 0.02), [1.02, 0.4], [0.4, 0.05, 0.58, 0.4], [0.03, 0.13, 0.94, 0.18], 0, 1.8),
   port: shot(inTower(1.98, -0.25, 5.75), towerWay(-0.85, -0.85, 0.5), [1.7, 1.9], RIGHT, [0.05, 0.1, 0.9, 0.42]),
   // The ending: the whole computer, running

@@ -123,7 +123,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
         // Clouds spread the sunlight: bright patches flatten into even light.
         day *= day * 1.6; day = day / (1.0 + 0.8 * cloud * dot(day, vec3(0.333)));
         day *= mix(shade, sun, smoothstep(0.35, 1.1, dot(day, vec3(0.333)))) * (1.0 - night);
-        vec3 baked = (day + dark * dark * 2.0 * night) * room + own * own * 3.0 * power;
+        vec3 baked = (day + (dark * dark * 2.0${indoors ? "" : " + vec3(0.012, 0.02, 0.05)"}) * night) * room + own * own * 3.0 * power;
         irradiance += baked * PI;
         float reach = clamp(dot(baked, vec3(0.45, 0.45, 0.3)) * 1.7, 0.03, 1.0);
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * mix(vec3(1.0), sun, 0.75 * (1.0 - night)) * reach + baked * 0.4 * metalnessFactor;`);
@@ -172,7 +172,13 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       if (m.lightMap && g.attributes.uv1) maps[names.indexOf(group)].channel = 1;
       o.material = m;
     } else {
-      o.material = once(`free:${finish}`, () => { const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white); return new T.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.75 }); });
+      o.material = once(`free:${finish}`, () => { const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white); const m = new T.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.75 });
+        // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
+        if (finish === "smoke") m.onBeforeCompile = (shader) => {
+          shader.vertexShader = `varying vec3 blade;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nblade = position * length(modelMatrix[0].xyz);");
+          shader.fragmentShader = `varying vec3 blade;\n${shader.fragmentShader}`.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));");
+        };
+        return m; });
     }
   });
 
@@ -337,8 +343,8 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     // Straight, then a 45 degree bend like a track on a board, then straight into the words.
     let under = 0; // memory's wire runs below the processor's display
     if (on === 2 && !tall) { corner.copy(beside).project(camera); under = Math.max((words.parentElement?.querySelector("p")?.getBoundingClientRect().right ?? side) + 20, (corner.x + 1) / 2 * W - 24); }
-    const turn = Math.min(dy, 22), above = (words.closest("ul")?.getBoundingClientRect().top ?? 0) - 26; // on a phone it goes around the lines above
-    const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === 2 && step ? `M${px} ${py}V${above}L${px + 14} ${above + 14}H${W - 10}V${ly}H${side}` : tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
+    const turn = Math.min(dy, 22), above = (words.closest("ul")?.getBoundingClientRect().top ?? 0) - 26; // on a phone it ends above the list, and the lit word shows which one
+    const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === 2 ? `M${px} ${py}V${above}` : tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
     for (const w of wires) w.setAttribute("d", d);
     dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1));
   }
