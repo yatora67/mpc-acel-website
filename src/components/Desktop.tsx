@@ -92,7 +92,7 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
         front(id);
         // The whole window can be grabbed. With a finger only the title bar, so swiping over the text still travels.
         const on = e.target as HTMLElement;
-        if (e.button || on.closest("button") || (e.pointerType === "touch" && !on.closest("header")) || matchMedia("(orientation: portrait)").matches) return;
+        if (e.button || on.closest("button") || (e.pointerType === "touch" && !on.closest("header")) || matchMedia("(orientation: portrait), (max-height: 559.98px)").matches) return;
         getSelection()?.removeAllRanges();
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { id, x: e.clientX, y: e.clientY, from: moved[id] ?? [0, 0] };
@@ -110,7 +110,7 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
     >
       <header>
         <Icon name={id} /><span>{titles[id]}</span>
-        <button type="button" aria-label={`Close ${titles[id]}`} onClick={() => setClosed((c) => [...c, id])}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
+        <button type="button" aria-label={`Close ${titles[id]}`} onClick={() => { setClosed((c) => [...c, id]); document.querySelector<HTMLElement>(`[data-task="${id}"]`)?.focus({ preventScroll: true }); }}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
       </header>
       <div>{body}</div>
     </section>
@@ -128,7 +128,7 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
         <button type="button" className="off" aria-label="Turn off" title="Turn off" onClick={turnOff}><Icon name="power" /></button>
         <button type="button" className="start-key" aria-label="Open the menu" onClick={openMenu}><img src="/logo-small.webp" alt="" /></button>
         {(Object.keys(titles) as Id[]).map((id) => (
-          <button key={id} type="button" className="task" aria-pressed={!closed.includes(id)} aria-label={titles[id]} title={titles[id]} onClick={() => toggle(id)}><Icon name={id} /></button>
+          <button key={id} type="button" className="task" data-task={id} aria-pressed={!closed.includes(id)} aria-label={titles[id]} title={titles[id]} onClick={() => toggle(id)}><Icon name={id} /></button>
         ))}
         <p>{sky.known && <span className="now">{weather(sky)}</span>}<span className="day">{today}</span><time>{time(sky.minute)}</time></p>
       </div>

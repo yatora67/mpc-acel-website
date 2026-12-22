@@ -320,7 +320,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     if (!held) lamp.position.copy(from).addScaledVector(front, 0.9);
     corner.copy(from); if (on === 5 && stick && drive && rest) corner.copy(stick).add(drive.position).sub(rest);
     camera.updateMatrixWorld(); corner.project(camera);
-    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, own = on === 4 && row?.isConnected ? row.querySelector("h3") : null, view = own?.closest(".reel")?.getBoundingClientRect(), place = own?.getBoundingClientRect();
+    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, own = on === 4 && !tall && row?.isConnected ? row.querySelector("h3") : null, view = own?.closest(".reel")?.getBoundingClientRect(), place = own?.getBoundingClientRect();
     const words = own && view && place && place.top >= view.top && place.bottom <= view.bottom ? own : document.getElementById(order[on])?.querySelectorAll(on === 2 ? "h3" : "h2")[on === 2 ? step : 0];
     if (!words) return;
     range.selectNodeContents(words); const r = range.getBoundingClientRect(), ly = r.top + r.height * 0.55, side = r.left > px ? r.left - 16 : r.right + 16, way = Math.sign(side - px), dx = Math.abs(side - px), dy = Math.abs(ly - py), k = Math.min(dy, Math.max(0, dx - 24));
@@ -361,7 +361,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     if (closing) {
       const there = Math.abs(arrived - 0.5) < 0.8;
       if (there && !hop && !far) closing = Math.max(0, closing - dt);
-      else if (closing < CLOSE) { closing = 0; closed = undefined; } // moved away: keep it running
+      else if (closing < CLOSE || Math.abs(through("about", scrollY) - 0.5) > 0.8) { closing = 0; closed = undefined; } // moved away: keep it running
       if (!closing && closed) { boot = 0; closed(); closed = undefined; }
     }
     document.documentElement.classList.toggle("closing", closing > 0);
@@ -475,7 +475,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
-  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer, .desktop, h1, h2, h3, p, time");
+  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   const press = (e: MouseEvent) => {
     if (idle(e) || getSelection()?.toString()) return;

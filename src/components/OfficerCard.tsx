@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardLink, Officer } from "../lib/content";
 
 const initials = (name: string) => {
@@ -29,6 +29,7 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
   const front = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const [lost, setLost] = useState<string | null>(null); // a photo that could not load
   const who = o.name ?? o.position;
   const contact: CardLink[] = [];
   if (o.email) contact.push({ label: o.email, href: `mailto:${o.email}` });
@@ -53,7 +54,7 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
             <div className={o.name ? "display" : "display vacant"}>
               {o.name ? <><p className="position">{o.position}</p>
               <div className="portrait">
-                {o.photo ? <img src={o.photo} alt="" loading="lazy" /> : <span aria-hidden="true">{initials(o.name)}</span>}
+                {o.photo && o.photo !== lost ? <img src={o.photo} alt="" loading="lazy" onError={() => setLost(o.photo)} /> : <span aria-hidden="true">{initials(o.name)}</span>}
               </div></> : <p className="line">To be announced</p>}
               <h3>{who}</h3>
               {o.line && <p className="line">{o.line}</p>}

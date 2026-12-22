@@ -45,8 +45,8 @@ export default function Officers({ officers }: { officers: Officer[] }) {
           d += `H${mid.right}`;
           const next = mids[i + 1];
           if (next && next.y !== y) {
-            const dy = next.y - y, from = (mid.right + next.left - Math.abs(dy)) / 2;
-            d += `H${from}L${from + Math.abs(dy)} ${next.y}`;
+            const run = Math.min(Math.abs(next.y - y), next.left - mid.right), from = (mid.right + next.left - run) / 2;
+            d += `H${from}L${from + run} ${next.y}`;
             y = next.y;
           }
         });
@@ -133,7 +133,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
   useEffect(() => { ScrollTrigger.refresh(); }, [officers]);
 
   return (
-    <section id="officers" data-part="officers" ref={root} className="officers">
+    <section id="officers" data-part="officers" ref={root} className="officers" aria-label="Officers">
       <div className="hold">
       <div className="track">
         <svg className="track-trace" aria-hidden="true">

@@ -14,6 +14,11 @@ gsap.registerPlugin(ScrollTrigger);
 const showDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
 
+/** Stays in place while it tries again, so keyboard focus is kept. */
+function Failed({ what, busy, retry }: { what: string; busy: boolean; retry: () => void }) {
+  return <>{busy ? `Loading ${what.toLowerCase()}. ` : `${what} could not load. `}<button type="button" aria-disabled={busy} onClick={(e) => { e.currentTarget.closest("section")?.setAttribute("data-retried", ""); if (!busy) retry(); }}>Try again</button></>;
+}
+
 export default function App() {
   const [officers, setOfficers] = useState(seats);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
@@ -23,9 +28,14 @@ export default function App() {
   const asked = useRef(0);
   const askNews = () => {
     asked.current = Date.now(); setNet("ask");
-    loadAnnouncements().then((list) => { setAnnouncements((old) => (JSON.stringify(old) === JSON.stringify(list) ? old : list)); setNet("ok"); }).catch(() => setNet("fail"));
+    loadAnnouncements().then((list) => { setAnnouncements((old) => (JSON.stringify(old) === JSON.stringify(list) ? old : list)); setNet("ok"); }).catch(() => { setNet("fail"); setFailed((f) => ({ ...f, news: true })); });
   };
-  const [filesFailed, setFilesFailed] = useState(false);
+  const [failed, setFailed] = useState({ news: false, files: false });
+  const [filesBusy, setFilesBusy] = useState(true);
+  const askFiles = () => {
+    setFilesBusy(true);
+    loadFiles().then(setFiles).catch(() => setFailed((f) => ({ ...f, files: true }))).finally(() => setFilesBusy(false));
+  };
   const [here, setHere] = useState("top");
   const [menuOpen, setMenuOpen] = useState(false);
   const place = useRef<((spots: Spots) => void) | null>(null);
@@ -44,10 +54,11 @@ export default function App() {
     // If this fails the page keeps showing the seats without names.
     loadOfficers().then((list) => { if (list.length) setOfficers(list); }).catch(console.error);
     askNews();
-    loadFiles().then(setFiles).catch(() => setFilesFailed(true));
+    askFiles();
   }, []);
 
   const sky = useSky();
+  const aim = useRef(location.hash.slice(1));
   const journey = useRef<ReturnType<typeof navigate>>(undefined);
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -56,14 +67,21 @@ export default function App() {
       if (!still.matches) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
     };
     start();
-    if (still.matches && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    const moved = () => { aim.current = ""; };
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { once: true, passive: true });
     // With reduced motion the page is an ordinary one, so only the menu needs to know where we are.
     const plain = () => { if (still.matches) setHere(Array.from(document.querySelectorAll<HTMLElement>("[data-part]")).filter((e) => e.offsetHeight && e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)?.dataset.part ?? "top"); };
     addEventListener("scroll", plain, { passive: true }); still.addEventListener("change", start);
     return () => { journey.current?.end(); removeEventListener("scroll", plain); still.removeEventListener("change", start); };
   }, []);
   // Lists arrive after the first paint and change the page height.
-  useEffect(() => { journey.current?.measure(); ScrollTrigger.refresh(); }, [announcements, files]);
+  useEffect(() => {
+    journey.current?.measure(); ScrollTrigger.refresh();
+    // Without travel, an address such as /#files is found again each time the page above it grows.
+    if (!journey.current && aim.current) document.getElementById(aim.current)?.scrollIntoView();
+  }, [announcements, files, officers]);
+  // After a successful retry the button is gone, so focus moves to the heading above it.
+  useEffect(() => { document.querySelectorAll<HTMLElement>("[data-retried]").forEach((el) => { if (el.querySelector("button")) return; el.removeAttribute("data-retried"); el.focus({ preventScroll: true }); }); }, [announcements, files]);
 
   return (
     <>
@@ -83,7 +101,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="about" data-part="about" className="about">
+        <section id="about" data-part="about" className="about" aria-label="About">
           <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /></div>
         </section>
 
@@ -107,7 +125,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="announcements" data-part="announcements" className="sheet right">
+        <section id="announcements" data-part="announcements" className="sheet right" aria-label="News" tabIndex={-1}>
           <div className="hold">
             <div className="panel">
               <h2>News</h2>
@@ -125,7 +143,7 @@ export default function App() {
                 ) : (
                   <p>
                     {announcements ? "Nothing posted yet. Updates and event dates will appear here."
-                      : net === "fail" && <>News could not load. <button type="button" onClick={askNews}>Try again</button></>}
+                      : failed.news && <Failed what="News" busy={net === "ask"} retry={askNews} />}
                   </p>
                 )}
               </div>
@@ -133,7 +151,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="files" data-part="files" className="sheet">
+        <section id="files" data-part="files" className="sheet" aria-label="Files" tabIndex={-1}>
           <div className="hold">
             <div className="panel">
               <h2>Files</h2>
@@ -150,9 +168,8 @@ export default function App() {
                   </ul>
                 ) : (
                   <p>
-                    {filesFailed
-                      ? "Files could not load. Refresh the page to try again."
-                      : files && "Nothing shared yet. Reviewers, templates and forms will appear here."}
+                    {files ? "Nothing shared yet. Reviewers, templates and forms will appear here."
+                      : failed.files && <Failed what="Files" busy={filesBusy} retry={askFiles} />}
                   </p>
                 )}
               </div>
@@ -160,7 +177,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="join" data-part="join" className="join">
+        <section id="join" data-part="join" className="join" aria-label="Join">
           <div className="hold">
             <div className="invite">
               <h2>Join the alliance</h2>

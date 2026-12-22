@@ -118,7 +118,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .about { height: 125vh; height: 125svh; }
 /* The desktop on the monitor. Sizes are parts of the screen's width (cqw), so it scales with the monitor. */
 .desktop { position: relative; width: min(100%, 60rem); aspect-ratio: 16 / 9; margin: 6svh auto; overflow: hidden; container-type: size; background: linear-gradient(120deg, #2340a4, #111b52); color: var(--white); user-select: none; -webkit-user-select: none; }
-.travel .desktop { position: absolute; left: 0; top: 0; width: var(--dw, 90vw); margin: 0; transform-origin: 0 0; transform: var(--tilt, translate(5vw, 12svh)); background: none; }
+.travel .desktop { position: absolute; left: 0; top: 0; width: var(--dw, min(90vw, 146svh)); margin: 0; transform-origin: 0 0; transform: var(--tilt, translate(5vw, 12svh)); background: none; }
 [data-machine="off"] .desktop { background: linear-gradient(120deg, #2340a4, #111b52); }
 .desktop > * { position: absolute; margin: 0; font-size: 1.45cqw; line-height: 1.35; }
 .desktop svg { flex: none; width: 1.45em; height: 1.45em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -188,6 +188,8 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 @keyframes run { from { stroke-dashoffset: 0.05; } to { stroke-dashoffset: -1; } }
 .travel :is(.work, .sheet, .join) { --wait: 0.4s; }
 :root:has(.parts[open]) .wire { opacity: 0; }
+:root:has(.parts[open]) { overflow: hidden; }
+[data-part]:focus { outline: none; }
 
 /* Memory */
 .work { height: 250vh; height: 250svh; }
@@ -259,9 +261,9 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
 .officer .vacant h3 { padding-top: 0; font-size: 8.7cqw; }
 .vacant .line { margin: 0; padding: 0 3cqw 1.6cqw; color: var(--sky); font-weight: 600; }
 .position { flex: none; padding: 2.2cqw 3cqw; background: var(--white); color: var(--ink); font-size: max(0.875rem, 4cqw); font-weight: 650; line-height: 1.15; }
-.portrait { flex: 1; min-height: 0; display: grid; place-items: center; }
+.portrait { flex: 1; min-height: 0; overflow: hidden; container-type: size; display: grid; place-items: center; }
 .portrait img { width: 100%; height: 100%; object-fit: cover; }
-.portrait span { font-size: 24cqw; font-weight: 650; letter-spacing: -0.02em; line-height: 1; }
+.portrait span { font-size: min(38cqw, 78cqh); font-weight: 650; letter-spacing: -0.02em; line-height: 1; }
 .officer h3 { flex: none; padding: 3cqw 3cqw 3.4cqw; font-size: 7.4cqw; letter-spacing: -0.02em; line-height: 0.98; }
 .line { flex: none; margin-top: -1.6cqw; padding: 0 3cqw 3cqw; font-size: max(0.875rem, 3.6cqw); line-height: 1.25; }
 .press { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: var(--white); font: inherit; cursor: pointer; }
@@ -295,7 +297,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .back a, .join li a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
-@media (orientation: portrait) {
+@media (orientation: portrait), (max-height: 559.98px) {
   /* A phone has room for one window */
   .desktop > * { font-size: 3.5cqw; }
   .window:is(.calendar, .logic), .task { display: none !important; }
@@ -314,6 +316,9 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .off svg { width: 4.6cqw; height: 4.6cqw; }
   .taskbar p { right: 3cqw; gap: 3cqw; }
   .taskbar .now { display: none; }
+}
+
+@media (orientation: portrait) {
   .parts { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 34%, rgb(13 22 64 / 0.7) 48%, rgb(13 22 64 / 0.1) 70%); }
   .parts > svg { display: none; }
   .parts nav { left: var(--margin); top: auto; bottom: 5.5rem; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
@@ -347,6 +352,10 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .booting .mark { translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 22px) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 0.6rem - 22px); scale: calc(var(--logo, 1) * 1.545); }
   .start h1 { padding-top: 0.2em; }
   :root { --bar: 3rem; }
+  .parts nav { bottom: 3.4rem; top: 3.4rem; gap: 1.4svh; }
+  .parts b { font-size: 6.8svh; }
+  .parts nav span { font-size: 0.8rem; line-height: 1.1; }
+  .parts .ends { bottom: 0.5rem; }
   h1 { font-size: min(8.1vw, 12.5svh); }
   .invite { top: calc(var(--bar) + 4svh); }
   .join h2 { font-size: 16svh; }
@@ -362,6 +371,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .flip, .machine canvas { transition: none; }
   .parts[open] :is(path, nav a, circle) { animation: none; }
   .start, .about, .join { height: auto; }
+  .inside { display: none; }
   .work { height: auto; }
   .sheet { padding-block: 4rem; }
   .work li:nth-child(n) { opacity: 1; }
@@ -372,3 +382,7 @@ h1 { font-size: min(5vw, 11svh); font-weight: 700; letter-spacing: -0.02em; line
   .officers::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.8; }
 }
 
+@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
+  /* The words move over the picture here, so all of it is darkened */
+  :is([data-here="work"], [data-here="files"], [data-here="announcements"]) .machine::before { background: rgb(13 22 64 / 0.86); }
+}

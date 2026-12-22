@@ -15,7 +15,20 @@ export function navigate(onMove: (part: string, step: number) => void) {
   root.classList.add("travel");
   let trip: gsap.core.Tween | undefined, heading: HTMLElement | undefined, idle = 0, landing = 0, touching = false, before = scrollY, way = 1, set = scrollY;
   // Opened with an address such as /#files: start at that part, also when late fonts or lists change the distances.
-  let start = sections.find((s) => s.id && `#${s.id}` === location.hash);
+  let start = sections.find((s) => s.id && `#${s.id}` === location.hash), startAt = 0;
+  // After a reload or the back button: the same part again, at the same point.
+  if (!start && (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "navigate") {
+    const [part, f] = (sessionStorage.getItem("part") ?? "").split(" "); start = sections.find((s) => s.dataset.part === part); startAt = +f || 0;
+  }
+
+  // Turning the phone or resizing the window changes every distance, so the visitor is put back at the same part.
+  let wide = innerWidth, high = innerHeight, spot: { el: HTMLElement; f: number } | undefined, holding = 0;
+  const hold = () => { if (holding && spot) { const r = place(spot.el); scrollTo(0, spot.el.dataset.part === "inside" ? r[1] : at(r, spot.f)); } };
+  function resized() {
+    if (innerWidth === wide && Math.abs(innerHeight - high) < 120) return; // a phone's address bar is not a resize
+    wide = innerWidth; high = innerHeight; trip?.kill(); trip = undefined; heading = undefined; clearTimeout(holding);
+    holding = window.setTimeout(() => { hold(); holding = 0; update(); later(); }, 700); // the officers measure themselves a little later
+  }
 
   const place = (el: HTMLElement): Range => { const a = el.getBoundingClientRect().top + scrollY; return [a, Math.max(a + 1, a + el.offsetHeight - innerHeight)]; };
   const at = ([a, b]: Range, f: number) => a + (b - a) * f;
@@ -26,11 +39,13 @@ export function navigate(onMove: (part: string, step: number) => void) {
       const reel = el.querySelector<HTMLElement>(".reel");
       if (reel) el.style.setProperty("--reel", `${Math.max(0, reel.scrollHeight - reel.clientHeight)}px`);
     }
-    if (start) scrollTo(0, place(start)[0]);
+    resized();
+    if (start) scrollTo(0, at(place(start), startAt)); else hold();
     update();
   }
 
   function update() {
+    resized();
     if (scrollY !== before) { way = Math.sign(scrollY - before); before = scrollY; }
     let here = sections[0];
     for (const el of sections) {
@@ -40,11 +55,16 @@ export function navigate(onMove: (part: string, step: number) => void) {
       const reel = el.querySelector<HTMLElement>(".reel");
       if (reel) reel.scrollTop = (reel.scrollHeight - reel.clientHeight) * gsap.utils.clamp(0, 1, (scrollY - r[0]) / (r[1] - r[0]) * 1.2 - 0.1);
     }
+    if (!holding) {
+      const r = place(here); spot = { el: here, f: gsap.utils.clamp(0, 1, (scrollY - r[0]) / (r[1] - r[0])) };
+      if (!start) sessionStorage.setItem("part", `${here.dataset.part} ${spot.f.toFixed(3)}`);
+      if (!start && location.hash && location.hash !== `#${here.id}`) history.replaceState(null, "", location.pathname + location.search); // the address no longer fits
+    }
     const w = place(sections.find((s) => s.dataset.part === "work")!);
     onMove(here.dataset.part!, gsap.utils.clamp(0, 2, Math.floor(((scrollY - w[0]) / (w[1] - w[0])) * 3)));
   }
 
-  function stop() { start = undefined; trip?.kill(); trip = undefined; heading = undefined; }
+  function stop() { start = undefined; clearTimeout(holding); holding = 0; trip?.kill(); trip = undefined; heading = undefined; }
   function go(y: number, seconds: number, to?: HTMLElement) {
     stop(); heading = to;
     const s = { y: scrollY };
@@ -53,7 +73,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   /** Never leave the camera halfway between two parts. */
   function settle() {
-    if (trip || touching) return;
+    if (trip || touching || holding) return;
     const rests = sections.filter((s) => s.offsetHeight).flatMap((s) => (RESTS[s.dataset.part!] ?? [[0, 1]]).map(([f, t]) => { const r = place(s); return [at(r, f), at(r, t)] as Range; }));
     if (rests.some(([a, b]) => scrollY >= a - 2 && scrollY <= b + 2)) return;
     const next = rests.find(([a]) => a > scrollY), last = rests.filter(([, b]) => b < scrollY).at(-1);
@@ -67,6 +87,8 @@ export function navigate(onMove: (part: string, step: number) => void) {
   const scroll = () => { if (trip && Math.abs(scrollY - set) > 3) stop(); update(); later(); };
   const wheel = () => { stop(); };
   const down = () => { touching = true; stop(); }, up = () => { touching = false; later(); };
+  // Keyboard and screen reader users continue from the part they chose, not from the link.
+  const arrive = (el: HTMLElement) => window.setTimeout(() => { el.tabIndex = -1; el.focus({ preventScroll: true }); }, 80);
   const click = (e: MouseEvent) => {
     const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
     const to = link && document.getElementById(link.hash.slice(1));
@@ -76,14 +98,14 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (!link.dataset.slow) { // the camera flies straight there; the text waits until it lands
       stop(); clearTimeout(landing);
       if (Math.abs(y - scrollY) > innerHeight) { root.classList.add("flying"); landing = window.setTimeout(() => root.classList.remove("flying"), 950); }
-      scrollTo(0, y); return;
+      scrollTo(0, y); arrive(to); return;
     }
-    go(y, 4, to);
+    go(y, 4, to); arrive(to);
   };
   // Tabbing into a part that is not on screen brings the camera there.
   const focus = (e: FocusEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-part]");
-    if (!el || trip || !(e.target as HTMLElement).matches(":focus-visible")) return;
+    if (!el || el === e.target || trip || !(e.target as HTMLElement).matches(":focus-visible")) return;
     const r = place(el), reel = (e.target as HTMLElement).closest<HTMLElement>(".reel");
     if (reel) {
       const over = reel.scrollHeight - reel.clientHeight, top = (e.target as HTMLElement).getBoundingClientRect().top - reel.getBoundingClientRect().top + reel.scrollTop - 60;
@@ -95,11 +117,11 @@ export function navigate(onMove: (part: string, step: number) => void) {
   addEventListener("touchstart", down, { passive: true }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
   addEventListener("keydown", wheel); document.addEventListener("click", click); document.addEventListener("focusin", focus);
   const ro = new ResizeObserver(measure); ro.observe(document.body); document.querySelectorAll(".reel, .reel > *").forEach((el) => ro.observe(el));
-  measure();
+  addEventListener("resize", measure); measure();
   return {
     measure,
     end() {
-      stop(); clearTimeout(idle); ro.disconnect(); root.classList.remove("travel", "flying"); clearTimeout(landing);
+      stop(); clearTimeout(idle); ro.disconnect(); removeEventListener("resize", measure); root.classList.remove("travel", "flying"); clearTimeout(landing);
       removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", wheel); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       document.removeEventListener("click", click); document.removeEventListener("focusin", focus);
       sections.forEach((el) => { el.classList.remove("live"); el.style.removeProperty("--reel"); });
