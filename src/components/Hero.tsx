@@ -47,14 +47,6 @@ export default function Hero({ officers, announcements, newsFailed }: Props) {
         <nav aria-label="Explore ACEL">
           {parts.map(([part, label, id], i) => (
             <a href={"#" + id} key={id} data-part={i}
-              onClick={event => {
-                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-                    !host.current?.classList.contains("ready") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-                event.preventDefault();
-                const hero = section.current!;
-                const top = scrollY + hero.getBoundingClientRect().top;
-                window.scrollTo({ top: top + (hero.offsetHeight-innerHeight)*(i+0.74)/4, behavior: "smooth" });
-              }}
               onFocus={() => select(i)} onBlur={() => select(undefined)}
               onPointerEnter={() => select(i)} onPointerLeave={() => select(undefined)}
               className={selected === i ? "selected" : undefined}>

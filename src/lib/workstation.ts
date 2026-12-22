@@ -40,27 +40,24 @@ function displayPanel(scene: T.Scene, gold: string) {
       void main(){
         vec2 p=vUv*2.-1.;
         vec3 col=texture2D(image,vUv).rgb;
-        // Oscilloscope traces and a spectrum strip, confined to the display.
-        float x=vUv.x, y=vUv.y;
-        float px=max(.002,fwidth(y));
-        vec3 glow=mix(vec3(.12,.87,1.),vec3(.71,.19,1.),x);
-        if(y<.39){
-          for(int i=0;i<10;i++){
-            float phase=float(i)*.24;
-            float wave=.208+.071*sin(x*10.-time*1.7+phase)
-                        +.046*cos(x*16.+time-phase)+.023*sin(phase*2.+time);
-            float d=abs(y-wave);
-            vec3 tint=i==5 ? vec3(1.,.71,.14) : glow;
-            col+=tint*(.072*exp(-d*55.)+.61*(1.-smoothstep(0.,px*1.35,d)));
-          }
-          float bar=floor(x*64.);
-          float level=.028+.016*sin(bar*.63+time*3.)+.011*sin(bar*2.-time*5.);
-          if(y<level && fract(x*64.)<.68) col+=glow*.84;
+        // Pulses travel from the edges along mirrored circuit traces.
+        float x=1.-abs(p.x);
+        float y=vUv.y;
+        float pixel=max(fwidth(y),.002);
+        vec3 cyan=vec3(.15,.76,1.);
+        vec3 amber=vec3(1.,.68,.12);
+        for(int i=0;i<5;i++){
+          float k=float(i);
+          float route=.082+k*.044+clamp(x-.18-k*.085,0.,.08);
+          float d=abs(y-route);
+          float current=fract(time*.33+k*.21);
+          float pulse=exp(-abs(x-current)*17.);
+          vec3 hue=mix(cyan,amber,step(3.5,k));
+          col+=hue*(.31+pulse)*(1.-smoothstep(.002,.002+pixel,d));
+          col+=hue*pulse*exp(-55.*d);
         }
-        float pulse=fract(time*.22);
-        col+=glow*.19*exp(-abs(x-pulse)*13.)*smoothstep(.37,.53,y);
-        float lines=1.-smoothstep(.002,.005,fwidth(vUv.y));
-        col*=1.-.14*lines*(.5+.5*cos(vUv.y*1508.));
+        float sweep=fract(time*.17)*2.6-1.3;
+        col+=vec3(.09,.16,.32)*exp(-abs(p.x+.18*p.y-sweep)*9.);
         col*=1.-.16*dot(p,p);
         float panel=1.-smoothstep(.04,.06,abs(reflection.y+.32*reflection.x-.23));
         col+=vec3(.45,.72,1.)*(.12*panel+.14)*pow(abs(p.x),3.);
@@ -82,7 +79,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
   host.append(canvas);
   canvas.addEventListener("webglcontextlost",fail);
   const gold = getComputedStyle(host).getPropertyValue("--gold").trim();
-  hardware(scene,gold);
+  const animateTower=hardware(scene,gold);
   const {map,film}=displayPanel(scene,gold);
 
   scene.background=new T.Color(0xeadfce);
@@ -143,7 +140,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
   let idle=0;
   // Each leg spends its first half travelling and its second half at the feature.
   const stops = [
-    [0,-0.52,0,0,0.19],
+    [0.57,-0.52,0,-0.085,0.19],
     [0,0.12,0,0.03,0.04],
     [3.67,-1.42,-0.12,0.37,0.18],
     [-0.4,-2,1.62,-0.12,1.24],
@@ -179,6 +176,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     light.position.z+=0.4;
     const seconds=reduced.matches ? 0 : now/1000;
     film.uniforms.time.value=seconds;
+    animateTower(seconds);
 
     camera.position.setFromSphericalCoords(radius,Math.PI/2-pitch,yaw).add(focus);
     camera.lookAt(focus);
@@ -238,7 +236,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     if(!w || !h) return;
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
-    distance=Math.max(h<540 ? 18.7 : 16.4,17.3/camera.aspect);
+    distance=Math.max(h<540 ? 18.7 : 16.4,21.6/camera.aspect);
     renderer.setSize(w,h,false);
     scrub();
   });

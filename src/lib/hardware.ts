@@ -83,13 +83,14 @@ export function hardware(scene: T.Scene, gold: string) {
       dome.position.set(side*3.67,y,0.255);
       scene.add(dome);
     }
+    const lampX=side<0 ? -4.9 : 6.93;
     const lamp=new T.Mesh(new T.CylinderGeometry(0.36,0.38,0.86,40),new T.MeshBasicMaterial({color:0xfff6da}));
-    lamp.position.set(side*4.9,-1.12,-0.52);
+    lamp.position.set(lampX,-1.12,-0.52);
     scene.add(lamp);
     const bulb=new T.PointLight(0xffb45d,6,4);
     bulb.position.copy(lamp.position);
     scene.add(bulb);
-    for(const x of [-0.21,0.21]) box(side*4.9+x,-1.86,-0.49,0.067,0.8,0.07,wood);
+    for(const x of [-0.21,0.21]) box(lampX+x,-1.86,-0.49,0.067,0.8,0.07,wood);
   }
   // Monitor arm, hinges and light bar
   box(0,0.11,0,5.82,2.83,0.22,black,0.065);
@@ -175,4 +176,95 @@ export function hardware(scene: T.Scene, gold: string) {
   box(2.18,-1.9,1.34,0.081,0.079,0.19,black,0.035);
 
   batch();
+
+  const start=scene.children.length;
+  const cyan = 0x42eaff, violet = 0xb44aff;
+  const lights = new Map<number,T.MeshBasicMaterial>();
+  function strip(x:number,y:number,z:number,w:number,h:number,d:number,color:number) {
+    if (!lights.has(color)) lights.set(color,new T.MeshBasicMaterial({color}));
+    const mesh = new T.Mesh(new T.BoxGeometry(w,h,d),lights.get(color));
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    return mesh;
+  }
+
+  // Glass-sided tower. The three fans share a luminous ring and blade geometry.
+  const rotors:T.Group[]=[];
+  const ring=new T.TorusGeometry(0.51,0.038,8,80);
+  const clock = { value: 0 };
+  const neon = new T.ShaderMaterial({
+    uniforms: { clock },
+    vertexShader: `
+      varying vec2 point;
+      void main() {
+        point = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 point;
+      uniform float clock;
+      void main() {
+        float phase=atan(point.y,point.x)+clock;
+        vec3 rgb=.55+.45*cos(phase+vec3(0.,2.094,4.189));
+        gl_FragColor=vec4(rgb,1.);
+      }`
+  });
+  const blade=new T.CircleGeometry(1,18);
+  const tint=new T.MeshBasicMaterial({color:0x364bb4});
+  const hub=new T.CircleGeometry(0.135,32);
+  const fanCenter=new T.MeshBasicMaterial({color:0x0c132c});
+  function fan(x:number,y:number,z:number,scale=1,side=false) {
+    const frame=new T.Group();
+    frame.position.set(x,y,z);
+    frame.rotation.y=side?Math.PI/2:0;
+    frame.scale.setScalar(scale);
+    const spin=new T.Group();
+    for(let j=0;j<9;j++){
+      const angle=j*Math.PI*2/9;
+      const fin=new T.Mesh(blade,tint);
+      fin.scale.set(0.214,0.081,1);
+      fin.position.set(Math.cos(angle)*0.29,Math.sin(angle)*0.29,0);
+      fin.rotation.z=angle+0.49;
+      spin.add(fin);
+    }
+    const axis=new T.Mesh(hub,fanCenter);
+    axis.position.z=0.018;
+    const inner=new T.Mesh(ring,neon);
+    inner.scale.setScalar(0.28);
+    inner.position.z=0.022;
+    frame.add(spin,axis,inner,new T.Mesh(ring,neon));
+    rotors.push(spin);
+    scene.add(frame);
+  }
+  box(4.25,-0.15,-1.25,1.6,4.08,3.12,black,0.07);
+  box(4.25,-2.21,-1.25,1.32,0.1,2.89,black);
+  for(const y of [-1.43,-0.18,1.07]) fan(4.25,y,0.39);
+  strip(3.55,-0.14,0.32,0.018,3.87,0.02,violet);
+  strip(4.95,-0.14,0.32,0.018,3.87,0.02,cyan);
+  box(5.06,0.15,-1.24,0.032,3.12,2.89,rim);
+  fan(5.14,1.08,-2.05,0.88,true);
+  fan(5.14,0.7,-0.92,0.59,true);
+  for(let i=0;i<3;i++) strip(5.14,0.7,-0.48+i*0.12,0.05,1.16,0.054,i===1?violet:cyan);
+  box(5.14,-0.33,-1.19,0.15,0.45,2.54,black,0.02);
+  strip(5.224,-0.34,-1.2,0.02,0.046,2.39,violet);
+  for(let i=0;i<22;i++) box(5.1,-0.95,-2.36+i*0.102,0.08,0.38,0.044,black);
+  for(const z of [-2.757,0.257]) box(5.15,-0.12,z,0.24,3.95,0.064,black);
+  for(const y of [-2.07,1.83]) box(5.15,y,-1.25,0.24,0.064,3.02,black);
+  const glass=box(5.26,-0.12,-1.25,0.024,3.95,3.02,0x5875aa);
+  glass.material.transparent=true;
+  glass.material.opacity=0.16;
+  glass.material.depthWrite=false;
+  glass.material.roughness=0.15;
+  strip(5.28,-1.78,-1.25,0.016,0.025,2.73,cyan);
+
+  // Mirror the glass panel toward the monitor and clear the rear wall.
+  const tower=new T.Group();
+  tower.add(...scene.children.slice(start));
+  tower.scale.set(-0.91,0.91,0.91);
+  tower.position.set(9.36,-0.203,0.65);
+  scene.add(tower);
+  return (time:number) => {
+    clock.value=time;
+    for(const rotor of rotors) rotor.rotation.z=-time*2.3;
+  };
 }
