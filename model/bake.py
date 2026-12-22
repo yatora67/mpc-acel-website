@@ -4,9 +4,10 @@ import bpy, bmesh
 from mathutils.bvhtree import BVHTree
 import numpy as np
 
-SIZES = {"case": 2048, "board": 2048, "desk": 1024, "table": 1024, "set": 2048}
-RANGE = {"off": 1.6, "on": 3.0, "night": .8}          # brightest value stored; the page multiplies it back
+SIZES = {"case": 3072, "board": 3072, "desk": 1024, "table": 1024, "set": 2048}
+RANGE = {"off": 1.6, "on": 3.0, "night": 2.0}          # brightest value stored; the page multiplies it back
 
+HOLES = {}
 def strip(ob):
     """Removes faces buried inside other parts, so the light map is spent on what can be seen."""
     me = ob.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); tree = BVHTree.FromBMesh(bm); rays = []
@@ -21,8 +22,28 @@ def strip(ob):
                 d = u * x + v * y + n * z; hit = tree.ray_cast(p + n * .0008, d)
                 if hit[0] is None or (hit[1].dot(d) < 0 and hit[3] > .012): return False
         return True
-    gone = [f for f in bm.faces if hidden(f)]; total = len(bm.faces); bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(me); bm.free()
+    gone = [f for f in bm.faces if hidden(f)]; lost = set(gone)
+    HOLES[ob.name] = [([v.co.copy() for v in f.verts], f.material_index) for f in gone if sum(any(g not in lost for g in e.link_faces) for e in f.edges) > 1]       # slivers inside a visible surface
+    total = len(bm.faces); bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(me); bm.free()
     print("stripped", ob.name, len(gone), "of", total, flush=True)
+
+def mend(ob):
+    """Puts the slivers back after unwrapping. They borrow the light of the face beside them."""
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv["light"]; key = lambda p: tuple(round(c, 5) for c in p); near = {}
+    for v in bm.verts: near.setdefault(key(v.co), []).append(v)
+    n = 0
+    for pts, m in HOLES[ob.name]:
+        best = None                                          # the edge that still exists, with the face on its other side
+        for i, p in enumerate(pts):
+            for a in near.get(key(p), []):
+                for b in near.get(key(pts[(i + 1) % len(pts)]), []):
+                    e = bm.edges.get((a, b))
+                    if e and len(e.link_faces) == 1 and e.link_faces[0].material_index == m: best = e.link_faces[0]
+        if not best: continue
+        light = sum((l[uv].uv for l in best.loops), 0 * best.loops[0][uv].uv) / len(best.loops)
+        f = bm.faces.new([bm.verts.new(p) for p in pts]); f.material_index = m; f.smooth = True; n += 1
+        for l in f.loops: l[uv].uv = light
+    bm.to_mesh(me); bm.free(); print("mended", ob.name, n, flush=True)
 
 def spread(px, known, steps=20):
     """Fills the gaps between islands with their neighbours' light, so nothing dark leaks over an edge."""
@@ -40,7 +61,7 @@ def unwrap(ob, size):
     bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0, area_weight=.3)
-    bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(margin=5 / size, margin_method="FRACTION", rotate=True, shape_method="AABB")
+    bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(margin=5 / size, margin_method="FRACTION", rotate=True, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
 
 def denoise(image):
@@ -63,8 +84,9 @@ def bake(scene, obs, out, light, mats, GLOW):
     t0 = time.time(); names = os.environ.get("BAKE", ",".join(SIZES)).split(","); k = float(os.environ.get("SCALE", 1))
     for n in ("case", "board", "desk"): strip(obs[n])
     for n in SIZES: unwrap(obs[n], SIZES[n]); print("unwrapped", n, round(time.time() - t0), flush=True)
+    for n in ("case", "board", "desk"): mend(obs[n])
     if "export" in names or len(names) == len(SIZES): export(obs, out)
-    c = scene.cycles; c.samples = int(os.environ.get("SAMPLES", 96)); c.use_denoising = False; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
+    c = scene.cycles; c.samples = int(os.environ.get("SAMPLES", 96)); c.use_denoising = False; c.use_adaptive_sampling = True; c.adaptive_threshold = float(os.environ.get("NOISE", .03))
     b = scene.render.bake; b.use_pass_direct = b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 1; b.margin_type = "EXTEND"
     for m in mats.values(): m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0     # so metal parts store their shading too
     for state in os.environ.get("STATES", "off,on,night").split(","):

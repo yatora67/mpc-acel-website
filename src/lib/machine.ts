@@ -15,11 +15,11 @@ const clamp = T.MathUtils.clamp, ease = (t: number) => T.MathUtils.smoothstep(t,
 
 // Same finishes as model/kit.py: colour, metalness, roughness
 const FINISH: Record<string, [T.ColorRepresentation, number, number]> = {
-  white: ["#e3e9fa", 0, 0.42], ink: ["#11162b", 0, 0.45], blue: ["#2746b8", 0, 0.42], board: ["#ffffff", 0, 0.4], steel: ["#c6d0e6", 1, 0.3],
+  white: ["#dce5fc", 0, 0.42], ink: ["#11162b", 0, 0.45], blue: ["#2746b8", 0, 0.42], board: ["#ffffff", 0, 0.4], steel: ["#c6d0e6", 1, 0.3],
   shade: ["#59637a", 1, 0.42], gold: ["#cbd7f2", 1, 0.26], chip: ["#171c30", 0, 0.5], rubber: ["#aab6d2", 0, 0.7], silk: ["#d3dcf5", 0, 0.6],
   black: ["#1a2140", 0, 0.5], gunmetal: ["#b9c4dc", 1, 0.38], alu: ["#ccd5ea", 1, 0.3], smoke: ["#d3dcf5", 0, 0.28], keycap: ["#dde4f7", 0, 0.6],
   wall: ["#dce3f6", 0, 0.92], tile: ["#a0adca", 0, 0.38], wood: ["#d3dbee", 0, 0.5], oak: ["#b9c4de", 0, 0.55], slate: ["#141c46", 0, 0.8],
-  chalk: ["#eff3ff", 0, 0.9], cork: ["#aebce2", 0, 0.95], paper: ["#e6ecfc", 0, 0.8], navy: ["#17246b", 0, 0.6], red: ["#2746b8", 0, 0.6],
+  chalk: ["#eff3ff", 0, 0.9], cork: ["#aebce2", 0, 0.95], paper: ["#e6ecfc", 0, 0.8], navy: ["#17246b", 0, 0.6], red: ["#3552b4", 0, 0.6],
   clay: ["#8e9be0", 0, 0.65], mustard: ["#d3dcf5", 0, 0.6], sky: ["#bcd2f7", 0, 1],
 };
 const GLOW: Record<string, [string, number]> = { glow_gold: ["#dfe7ff", 1.6], glow_blue: ["#b4ccff", 1.7], glow_white: ["#dfe7ff", 1.5], glow_lamp: ["#ffb566", 1.7] };
@@ -123,7 +123,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
         // Clouds spread the sunlight: bright patches flatten into even light.
         day *= day * 1.6; day = day / (1.0 + 0.8 * cloud * dot(day, vec3(0.333)));
         day *= mix(shade, sun, smoothstep(0.35, 1.1, dot(day, vec3(0.333)))) * (1.0 - night);
-        vec3 baked = (day + dark * dark * 0.8 * night) * room + own * own * 3.0 * power;
+        vec3 baked = (day + dark * dark * 2.0 * night) * room + own * own * 3.0 * power;
         irradiance += baked * PI;
         float reach = clamp(dot(baked, vec3(0.45, 0.45, 0.3)) * 1.7, 0.03, 1.0);
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * mix(vec3(1.0), sun, 0.75 * (1.0 - night)) * reach + baked * 0.4 * metalnessFactor;`);
@@ -152,6 +152,16 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     const g = o.geometry as T.BufferGeometry;
     if (finish.startsWith("glow")) {
       const m = new T.MeshBasicMaterial(); glows.push({ name: finish === "glow_lamp" ? "lamp" : group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
+      // The lampshade: painted metal in daylight; at night warm light through it, hottest near the bulb.
+      if (finish === "glow_lamp") m.onBeforeCompile = (shader) => {
+        shader.uniforms.night = night;
+        shader.vertexShader = `varying vec3 way;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nway = mat3(modelMatrix) * normal;");
+        shader.fragmentShader = `uniform float night; varying vec3 way;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `
+          vec3 w = normalize(way);
+          vec3 paint = vec3(0.62, 0.7, 0.92) * (0.42 + 0.7 * max(0.0, dot(w, normalize(vec3(0.7, 0.75, 0.1)))) + 0.12 * max(0.0, -w.x));
+          vec3 warm = mix(vec3(1.5, 0.66, 0.17), vec3(0.72, 0.24, 0.045), smoothstep(-0.1, 0.95, w.y)) * (0.72 + 0.28 * abs(w.z));
+          diffuseColor.rgb = mix(paint, warm, night);`);
+      };
     } else if (finish === "sky") {
       o.material = outdoors.pane;
     } else if (finish === "screen") {
@@ -409,9 +419,10 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has(1) || far > 0.5 ? 1 : 0.4) : 1);
     for (const g of glows) {
       const n = +g.name.slice(-1);
-      let k = on * ease2(g.name, working(g.name, n));
-      if (g.name === "lamp") k = night.value; // the desk lamp comes on by itself at night
-      g.m.color.copy(g.color).multiplyScalar(k).addScalar(g.name === "lamp" ? 0.35 * (1 - k) : 0.02);
+      const k = on * ease2(g.name, working(g.name, n));
+      if (g.name === "lamp") continue; // the desk lamp comes on by itself at night
+      g.m.color.copy(g.color).multiplyScalar(k).addScalar(0.02);
+      const cool = Math.max(0, 1 - k); g.m.color.r *= 1 - 0.34 * cool; g.m.color.g *= 1 - 0.18 * cool; g.m.color.b *= 1 + 0.25 * cool; // unlit is blue, not grey
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
     rush = Math.max(0, rush - dt * 0.35); beat = Math.max(0, beat - dt * 1.6);

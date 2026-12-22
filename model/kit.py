@@ -16,6 +16,7 @@ FONT = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__
 linear = lambda h: tuple((lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
 FINISH = {
     "glow_gold": ((.7, .82, 1), 0, .5, 6), "glow_blue": ((.42, .56, 1), 0, .5, 5), "glow_white": ((.82, .89, 1), 0, .5, 1.2),
+    "glow_lamp": ((1, .56, .23), 0, .35, 2.8),                 # opal glass, about 2500 K, lit at night only; pale (#e9edf8) when off
     "screen": ((.3, .4, .7), 0, .5, .9),
 }
 # Whites, silvers and the blues of the logo. The names say what a finish is used for, not its colour. src/lib/machine.ts uses the same list.

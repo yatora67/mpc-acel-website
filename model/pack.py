@@ -1,4 +1,4 @@
-"""Copies a finished bake into the website: python pack.py <bake folder>. Needs Node for the model compression."""
+"""Copies a finished bake into the website: python heal.py <bake folder>, then python pack.py <bake folder>. Needs Node for the model compression."""
 import os, subprocess, sys
 from PIL import Image
 src, out = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "model")

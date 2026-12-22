@@ -44,7 +44,7 @@ box("set", "navy", 3.1, BACK - .55, CZ - CH / 2 + .02, 1.3, .5, .28, .05); box("
 
 # Low bookshelf, notice board and clock on the right
 SX, SY = 17.9, 7.6
-for x in (SX - 4, SX, SX + 4): box("set", "wood", x, SY, FLOOR + 3.9, .22, 2.4, 7.6, .03)
+for x in (SX - 4, SX, SX + 4): box("set", "wood", x, SY + .02, FLOOR + 3.9, .2, 2.32, 7.7, .02)
 for z in (.3, 3.9, 7.7): box("set", "wood", SX, SY, FLOOR + z, 8.2, 2.4, .22, .03)
 box("set", "oak", SX, SY + 1.1, FLOOR + 3.9, 8, .1, 7.4, 0)
 books = ["navy", "red", "paper", "mustard", "clay", "black", "navy", "clay", "chalk", "oak"]
@@ -87,3 +87,18 @@ for i, m in enumerate(("mustard", "navy", "mustard", "black", "red")):
 turn = Matrix.Rotation(.28, 4, "Z")
 box("table", "navy", .8, -3.1, .05, 1.7, 1.15, .09, .03, 3, turn); box("table", "paper", .8, -3.1, .1, 1.62, 1.07, .06, .01, 2, turn)
 cyl("table", "black", 1.0, -3.0, .17, .04, 1.3, "x", .008, 6)
+
+# Small lamp to the right of the case: navy foot, white stem, opal glass dome
+AX_, AY_ = 6.06, 1.05
+def turned(material, profile, n=56):
+    """A round shape from (radius, height) pairs, bottom to top."""
+    me = bpy.data.meshes.new("turned"); k = len(profile); vs = [(r * math.cos(i / n * math.tau), r * math.sin(i / n * math.tau), z) for i in range(n) for r, z in profile]
+    me.from_pydata(vs, [], [(i * k + j, (i + 1) % n * k + j, (i + 1) % n * k + j + 1, i * k + j + 1) for i in range(n) for j in range(k - 1)])
+    ob = add("table", me, material, Matrix.Translation((AX_, AY_, 0)))
+    for p in me.polygons: p.use_smooth = True
+cyl("table", "navy", AX_, AY_, .07, .62, .14, "z", .03, 64); cyl("table", "steel", AX_, AY_, .15, .13, .03, "z", .008, 40)
+cyl("table", "white", AX_, AY_, 1.5, .06, 2.72, "z", .01, 28); cyl("table", "steel", AX_, AY_, 2.9, .3, .1, "z", .02, 48)
+turned("glow_lamp", [(.27, 2.93)] + [(.9 * math.cos(a) ** .8, 3.12 + (.74 if a > 0 else .2) * math.sin(a)) for a in [-1.27 + i * (1.27 + 1.5) / 20 for i in range(21)]] + [(.0, 3.862)])
+cyl("table", "steel", AX_, AY_, 3.875, .07, .05, "z", .015, 28)
+tube("table", "rubber", [(AX_, AY_ + .6, .05), (AX_ + .1, AY_ + 1.1, .04), (AX_ - .2, AY_ + 1.8, .04), (AX_ - .2, AY_ + 1.98, -.7)], .035)
+mat("glow_lamp").node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear("#e9edf8"), 1)

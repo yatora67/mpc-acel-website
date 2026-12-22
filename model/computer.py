@@ -23,18 +23,46 @@ box("case", "ink", -.47, 0, TOP - .1, 2.9, 1.7, .02, 0)
 front = Matrix.Translation((R - .04, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
 MID, HIGH = (B + .121 + TOP - .072) / 2, TOP - B - .193
 plate("case", "white", rrect((M0 + K) / 2, MID, K - M0, HIGH, .012), [rrect(y, MID, .055, HIGH - .7, .0275) for y in (-.82, .9)], .08, front, .01)
-box("case", "ink", R - .16, 0, MID, .02, 2.1, HIGH - .1, 0)
-# Rear face: fan opening and connector cutout
-back = Matrix.Translation((L + .03, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
-plate("case", "white", rrect((M0 + K) / 2, (B + .121 + TOP - .072) / 2, K - M0, TOP - B - .193, .01), [circle(-.25, 3.9, .57), rrect(.42, 3.65, .5, 1.7, .02), rrect(-.3, 2.52, 1.2, .12, .02), rrect(-.3, 3.06, .9, .12, .02)], .05, back)
+box("case", "ink", R - .11, -.0, MID, .02, 2.04, HIGH - .1, 0); box("case", "white", R - .15, (M0 + 1.048) / 2, MID, .05, 1.048 - M0 - .002, HIGH - .004, .008)
+# Rear face: exhaust fan, connector shield, expansion slots and power supply
+RY, RZ = -.51, 3.9                                         # centre of the rear fan
+SLOTS = [2.93 - i * .2725 for i in range(6)]                # network card, spare, graphics card (two), spare, spare
+SY_, SD = -.12, 1.2                                        # where the brackets sit, front to back
+back = Matrix.Translation((L + .0275, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+IN = L + .0275 + .0275                                     # inner side of the rear panel
+plate("case", "white", rrect((M0 + K) / 2, (B + .121 + TOP - .072) / 2, K - M0, TOP - B - .193, .01), [circle(RY, RZ, .5), rrect(.42, 3.785, .5, 1.43, .02), rrect(.05, .72, 1.5, .72, .03)] + [rrect(SY_, z, SD - .1, .2, .015) for z in SLOTS], .043, back)
+def rear(material, y, z, d, h, x0, x1, bevel=.006): return box("case", material, (x0 + x1) / 2, y, z, x1 - x0, d, h, bevel, 2)
+turnx = lambda x: Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+plate("case", "white", rrect(RY, RZ, 1.08, 1.08, .05), [circle(RY, RZ, .5)], .19, turnx(IN + .1), .01)
+cyl("case", "white", L + .035, RY, RZ, .17, .04, "x", .008)
+for a in range(4): box("case", "white", L + .035, RY, RZ, .03, 1.02, .045, .008, rot=Matrix.Rotation(a * math.pi / 4 + .39, 4, "X"))
+for sy in (-1, 1):
+    for sz in (-1, 1):
+        for x in (IN + .206, L - .004): cyl("case", "steel", x, RY + sy * .47, RZ + sz * .47, .034, .018, "x", .005, 16)
+# Connector shield with its ports
+rear("steel", .42, 3.785, .51, 1.44, L + .012, L + .034)
+for y, z, d, h in ((.42, 4.3, .3, .12), (.42, 4.08, .3, .12), (.42, 3.86, .3, .12), (.42, 3.58, .2, .26), (.34, 3.28, .1, .1), (.5, 3.28, .1, .1)): rear("ink", y, z, d, h, L + .004, L + .016, .002)
+# Brackets sit on the panel; their tabs are screwed to a ledge at the glass side
+box("case", "white", IN + .1, SY_ - SD / 2 - .05, (SLOTS[0] + SLOTS[-1]) / 2, .2, .035, SLOTS[0] - SLOTS[-1] + .26, .008)
+for i, z in enumerate(SLOTS):
+    card = i in (0, 2, 3); m = "steel" if card else "white"
+    rear(m, SY_, z, SD, .25, IN - .003, IN + .015, .004); box("case", m, IN + .085, SY_ - SD / 2 - .075, z, .17, .014, .23, .004); cyl("case", "steel", IN + .1, SY_ - SD / 2 - .09, z, .05, .03, "y", .008, 20); cyl("case", "ink", IN + .1, SY_ - SD / 2 - .106, z, .02, .004, "y", 0, 6)
+    if not card: rear("white", SY_, z, SD - .3, .05, IN + .012, IN + .024, .005)
+for y in (-.42, -.12, .18): rear("ink", y, SLOTS[2], .24, .09, IN - .012, IN - .001, .002)          # display outputs
+# Power supply behind the cover, with socket, switch and its cable
+box("case", "ink", L + .5, .05, .72, .9, 1.56, .8, .01); rear("gunmetal", .05, .72, 1.49, .71, L + .012, L + .052)
+rear("ink", .5, .72, .3, .36, L + .002, L + .016); rear("ink", .12, .72, .16, .26, L + .002, L + .016); box("case", "white", L - .004, .12, .72, .02, .1, .18, .006, 2)
+for i in range(7): rear("ink", -.62 + i * .09, .72, .04, .5, L + .006, L + .016, .002)
+box("case", "rubber", L - .1, .5, .72, .24, .2, .26, .03, 3)
+tube("case", "rubber", [(L - .2, .5, .72), (L - .42, .56, .62), (L - .5, .85, .1), (L - .2, 1.5, .045), (L + .15, 2.05, .045), (L + .2, 2.25, -.7)], .05)
 # Tray behind the board, cable openings, power supply cover
 plate("case", "white", rrect(0, 2.98, 4.3, 3.7, .02), [rrect(.72, 3.75, .2, .9, .08), rrect(.72, 2.2, .2, .7, .08)], .04, Matrix.Translation((0, .74, 0)) @ FRONT)
 for z, h in ((3.75, .9), (2.2, .7)):
     plate("case", "rubber", rrect(.72, z, .26, h + .06, .1), [rrect(.72, z, .15, h - .05, .07)], .05, Matrix.Translation((0, .72, 0)) @ FRONT)
 box("case", "ink", .73, .95, 3, .4, .02, 2.8, 0)
-plate("case", "white", rrect(-.12, .0265, 4.1, 1.697, .02), [rrect(-1.6 + i * .15, 0, .07, 1.1, .035, 5) for i in range(13)], .05, Matrix.Translation((0, -.17, 1.2)))
+plate("case", "white", rrect(-.052, .0265, 4.236, 1.697, .02), [rrect(-1.6 + i * .15, 0, .07, 1.1, .035, 5) for i in range(13)], .05, Matrix.Translation((0, -.17, 1.2)))
 box("case", "ink", -.75, -.17, 1.1, 2.2, 1.3, .02, 0)
-box("case", "white", -.12, -1.02, .7125, 4.1, .05, 1.025, .012, 3)
+box("case", "white", -.052, -1.02, .7125, 4.236, .05, 1.025, .012, 3)
 text("case", "navy", "MPC - ACEL", -1.95, -1.048, .5, .17, align="LEFT")
 for i in range(9): box("case", "ink", .95 + i * .09, -1.047, .7, .035, .01, .5, .003, 1)
 # Bracket that holds the three side fans
@@ -49,6 +77,7 @@ for z in FANS:
 box("case", "ink", -.5, .1, 4.83, 2.5, 1.2, .24, 0)
 for i in range(46): box("case", "shade", -1.7 + i * .0533, .1, 4.82, .008, 1.18, .27, 0)
 for x in (-1.83, .84): box("case", "ink", x, .1, 4.83, .24, 1.24, .3, .05, 3)
+for x in (-1.115, .115): box("case", "white", x, .1, 5.02, 1.2, 1.2, .105, .02, 3)                        # its two slim fans
 # Controls: power, two USB-A, one USB-C
 PX, PY = 1.98, -.78
 cyl("case", "ink", PX, PY, TOP, .155, .012, n=64); ring("glow_power", "glow_gold", PX, PY, TOP + .008, .138, .011, "z")
@@ -120,22 +149,24 @@ block("ink", -1.7, 1.75, .18, .18, .05, .02)
 # Graphics card, lying flat with its edge to the viewer
 GZ = 2.27
 block("ink", -1.05, GZ + .16, 1.0, .08, .12)
-box("board", "board", -.6, -.05, GZ + .17, 2.9, 1.2, .02, .004, 1)
-box("board", "gunmetal", -.6, -.1, GZ + .2, 3.0, 1.28, .03, .012)                   # backplate
-box("board", "white", -.6, -.1, GZ - .02, 3.0, 1.3, .3, .05, 4)
-box("board", "ink", -.6, -.752, GZ - .02, 2.5, .012, .15, .004, 1)
-box("board", "alu", -.6, -.752, GZ + .1, 2.9, .012, .012, .003, 1)
-
+GFANS, GFZ = (-1.55, -.6, .35), GZ - .235                    # its fans sit inside round recesses
+box("board", "board", -.6, -.05, GZ + .142, 2.96, 1.2, .02, .004, 1)
+box("board", "gunmetal", -.6, -.1, GZ + .168, 3.0, 1.3, .03, .012)                  # backplate
+box("board", "white", -.6, -.1, GZ, 3.0, 1.3, .258, .03, 4)
+plate("board", "white", rrect(-.6, -.1, 3.0, 1.3, .06), [circle(x, -.1, .455) for x in GFANS], .185, Matrix.Translation((0, 0, GZ - .234)), .014)
+for x in GFANS: ring("board", "alu", x, -.1, GZ - .338, .462, .009, "z", 64, 8)
+for x in GFANS:
+    for k in range(13): box("board", "steel", x - .39 + k * .065, -.1, GZ - .133, .008, 2 * math.sqrt(.445 ** 2 - (.39 - k * .065) ** 2), .012, 0)
+box("board", "ink", -.6, -.752, GZ - .02, 2.5, .012, .13, .004, 1)
 box("glow_gpu", "glow_white", .12, -.76, GZ - .02, .9, .012, .03, .004, 2)
-for i in range(30): box("board", "steel", -1.95 + i * .094, -.1, GZ - .19, .008, 1.1, .06, 0)
-for x in (-1.55, -.6, .35): ring("board", "white", x, -.1, GZ - .27, .43, .03, "z", 56, 8)
-box("board", "steel", -2.17, -.12, GZ, .02, 1.2, .46, .004, 1)
+box("board", "ink", -2.14, -.1, GZ + .01, .1, 1.1, .24, .004, 1)                    # joins the bracket on the rear panel
+box("board", "ink", .72, .56, GZ + .02, .3, .06, .13, .008)                        # power plug, cables lead into the opening behind it
+for i in range(6): tube("board", "white" if i % 3 else "navy", [(.62 + i * .04, .58, GZ + .02), (.64 + i * .032, .66, GZ + .025), (.66 + i * .024, .78, GZ + .01)], .02, 6, 5)
 # Network card above it, seen from above
 NZ = 2.86
 block("ink", -1.55, NZ, .36, .07, .12)
-box("board", "board", -1.35, .2, NZ, 1.35, .72, .025, .004, 1)
-box("board", "steel", -2.1, .15, NZ + .07, .02, .85, .3, .004, 1)
-box("board", "steel", -1.86, .14, NZ + .09, .42, .32, .17, .01); box("board", "ink", -1.86, .14, NZ + .177, .3, .2, .004, 0)
+box("board", "board", -1.425, .2, NZ, 1.5, .72, .025, .004, 1)
+box("board", "steel", -1.91, .14, NZ + .09, .52, .32, .17, .01); box("board", "ink", -1.86, .14, NZ + .177, .3, .2, .004, 0)
 box("board", "chip", -1.2, .22, NZ + .03, .3, .3, .04, .008); box("board", "gold", -1.2, .22, NZ + .052, .2, .2, .006, .003)
 text("board", "ink", "NET", -1.2, .22, NZ + .056, .085, Matrix.Identity(4), .002)
 box("board", "ink", -1.5, .1, NZ + .05, .16, .22, .08, .01); box("board", "ink", -1.5, .36, NZ + .05, .16, .16, .08, .01)
@@ -201,7 +232,7 @@ tube("desk", "rubber", [(KX, KY + .75, .1), (KX - .1, KY + 1.4, .05), (KX + .8, 
 # Cables behind the monitor and the tower, thumb screws and small case hardware
 tube("desk", "rubber", [(MX + .3, MY + .45, 1.9), (MX + .5, 1.5, 1.0), (MX + .9, 2.3, .06), (MX + 1.7, 2.75, .05), (MX + 1.9, 3.0, -.7)], .04)
 tube("desk", "rubber", [(MX - .3, MY + .45, 1.9), (MX - .35, 1.6, .8), (MX - .1, 2.4, .05), (MX + .5, 2.78, .04), (MX + .6, 3.0, -.7)], .045)
-for x in (-1.98, 1.78):
+for x in (-1.98, 1.88):
     for z in (.42, 1.0): cyl("case", "steel", x, -1.05, z, .034, .014, "y", .004, 20); cyl("case", "ink", x, -1.058, z, .015, .004, "y", 0, 6)
 
 # ---------- moving and glowing parts, kept separate ----------
@@ -223,10 +254,12 @@ def rotor(name, x, y, z, r, turn=Matrix.Identity(4), blades=9):
     for p in me.polygons: p.use_smooth = True
     cyl(name, "white", 0, 0, 0, r * .31, .15, "y", .02, 48); cyl(name, "alu", 0, -.077, 0, r * .12, .006, "y", .002, 32)
     for o in GROUPS[name]: o.matrix_world = Matrix.Translation((x, y, z)) @ turn @ o.matrix_world
-DOWN = Matrix.Rotation(math.pi / 2, 4, "X"); GFANS = (-1.55, -.6, .35)
-for i, x in enumerate(GFANS): rotor("gfan%d" % i, x, -.1, GZ - .27, .42, DOWN, 11)
+DOWN = Matrix.Rotation(math.pi / 2, 4, "X")
+for i, x in enumerate(GFANS): rotor("gfan%d" % i, x, -.1, GFZ, .42, DOWN, 11)
 for i, z in enumerate(FANS):
     rotor("rotor%d" % i, 1.42, .53, z, .56); ring("glow_fan%d" % i, "glow_blue", 1.42, .44, z, .585, .014)
+ASIDE = Matrix.Rotation(math.pi / 2, 4, "Z")                # the rear fan blows out along the length of the case
+rotor("rotor3", IN + .1, RY, RZ, .47, ASIDE); ring("glow_fan3", "glow_blue", IN + .197, RY, RZ, .512, .013, "x")
 def screen(name, x, y, z, points):
     xs, zs = [p[0] for p in points], [p[1] for p in points]
     me = bpy.data.meshes.new(name); me.from_pydata([(u, 0, v) for u, v in points], [], [tuple(range(len(points)))])
@@ -271,11 +304,12 @@ def join(group):
 bpy.context.view_layer.update()
 JOINED = {g: join(g) for g in list(GROUPS)}
 for g, o in JOINED.items():                              # moving parts keep their own centre
-    if g.startswith("rotor"): c = TOWER @ Vector((1.42, .53, FANS[int(g[-1])]))
+    if g == "rotor3": c = TOWER @ Vector((IN + .1, RY, RZ))
+    elif g.startswith("rotor"): c = TOWER @ Vector((1.42, .53, FANS[int(g[-1])]))
     elif g == "drive": c = TOWER @ Vector((UX, UY, TOP + 1.2))
-    elif g.startswith("gfan"): c = TOWER @ Vector((GFANS[int(g[-1])], -.1, GZ - .27))
+    elif g.startswith("gfan"): c = TOWER @ Vector((GFANS[int(g[-1])], -.1, GFZ))
     else: continue
-    M = Matrix.Translation(c) @ TOWER.to_3x3().to_4x4() @ (DOWN if g.startswith("gfan") else Matrix.Identity(4)); o.data.transform(M.inverted()); o.matrix_world = M
+    M = Matrix.Translation(c) @ TOWER.to_3x3().to_4x4() @ (DOWN if g.startswith("gfan") else ASIDE if g == "rotor3" else Matrix.Identity(4)); o.data.transform(M.inverted()); o.matrix_world = M
 print("triangles", {g: sum(len(p.vertices) - 2 for p in o.data.polygons) for g, o in JOINED.items()})
 
 if __name__ == "__main__":
