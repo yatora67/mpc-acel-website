@@ -52,19 +52,22 @@ h2 { font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -0.045em; line-height
 .hero { height: 245svh; background: var(--ink); }
 .hero-stick { position: sticky; top: var(--bar); height: calc(100svh - var(--bar)); overflow: hidden; }
 .machine, .machine canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero h1, .hero p { position: absolute; top: 4%; left: var(--margin); }
-.hero h1 { font-size: clamp(1.5rem, 3vw, 3.5rem); letter-spacing: -0.04em; }
-.hero p { left: auto; right: var(--margin); font-size: 1rem; }
-.hero nav { display: grid; grid-template-columns: repeat(4,1fr); align-content: end; position: absolute; inset: 0; padding: 0 var(--margin) 3svh; gap: 1vw; }
+.hero-stick { --dock: clamp(5rem, 12svh, 7.5rem); }
+.hero h1, .hero p { position: absolute; left: var(--margin); color: var(--ink); background: white; }
+.hero h1 { top: 0; padding: .75rem 1rem; font-size: clamp(1rem,1.42vw,1.5rem); letter-spacing: -.025em; }
+.hero p { top: 0; left: auto; right: var(--margin); padding: .65rem 1rem; font-size: .96rem; font-weight: 600; }
+.hero nav { display: grid; grid-template-columns: repeat(4,1fr); align-content: end; position: absolute; inset: 0; padding: 0 var(--margin); }
+.hero nav::before { content: ""; position: absolute; inset: auto 0 0; height: var(--dock); background: var(--ink); }
 .hero nav a { text-decoration: none; font-size: clamp(1rem,1.6vw,1.65rem); font-weight: 600; -webkit-tap-highlight-color: transparent; }
 .ready ~ nav a::before { content: ""; position: absolute; inset: var(--hit); }
 .hero nav a { -webkit-user-select: none; user-select: none; touch-action: pan-y pinch-zoom; }
 .legend, .pin { z-index: 1; }
-.legend { position: relative; display: block; padding-top: 0.4rem; border-top: 2px solid; }
-.legend small { display: block; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.legend { position: relative; display: grid; align-content: center; height: var(--dock); padding-inline: 1vw; border-top: 3px solid transparent; }
+.legend small { display: block; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: .86; }
 .pin { display: none; position: absolute; left: var(--x); top: var(--y); transform: translate(-50%,-50%); width: 44px; height: 44px; place-items: center; font-size: 0.85rem; }
 .pin::before { content: ""; position: absolute; inset: 7px; background: var(--ink); border: 1px solid; z-index: -1; }
 .ready ~ nav .pin { display: grid; }
+.hero a:is(.lit,.selected) .legend { border-top-color: var(--gold); background: var(--board); }
 .hero a:is(.lit,.selected) { color: var(--gold); }
 .hero a:is(.lit,.selected) .pin { color: var(--ink); }
 .hero a:is(.lit,.selected) .pin::before { background: var(--gold); }
@@ -72,14 +75,16 @@ h2 { font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -0.045em; line-height
 .fallback .hero-stick { height: 100%; }
 @media (prefers-reduced-motion: reduce) { .hero { height: 100svh; } }
 @media (max-width: 780px) and (orientation: portrait) {
-  .hero nav { grid-template-columns: repeat(2,1fr); gap: 1.25rem 3vw; }
-  .hero p { left: var(--margin); top: calc(4% + 4rem); }
-  .hero h1 { font-size: 1.7rem; }
-  .legend { font-size: clamp(.84rem, 3.9vw, 1.15rem); }
+  .hero-stick { --dock: 8.25rem; }
+  .hero nav { grid-template-columns: repeat(2,1fr); }
+  .hero p { left: var(--margin); top: 5rem; right: auto; padding: .2rem .5rem; font-size: .85rem; }
+  .hero h1 { font-size: 1.5rem; padding: .75rem .5rem; }
+  .legend { height: calc(var(--dock)/2); padding-inline: .45rem; font-size: clamp(.84rem, 3.9vw, 1.15rem); }
   .legend small { font-size: .7rem; }
 }
 @media (max-height: 560px) {
-  .hero h1 { font-size: 1rem; }
+  .hero-stick { --dock: 3rem; }
+  .hero h1 { font-size: .85rem; padding: .35rem; }
   .hero p, .legend small { display: none; }
   .legend { font-size: .82rem; }
 }

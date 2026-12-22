@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 const parts = [
   ["Monitor", "About ACEL", "about"],
-  ["PC tower", "Officers", "officers"],
+  ["Speaker", "Officers", "officers"],
   ["Keyboard", "Announcements", "announcements"],
   ["Mouse", "Join ACEL", "join"],
 ];
@@ -30,7 +30,7 @@ export default function Hero() {
       <div className="hero-stick">
         <div ref={host} className="machine" aria-hidden="true" />
         <h1>Alliance of Computer<br />Engineering Leaders</h1>
-        {!fallback && <p>Scroll to explore ↓</p>}
+        {!fallback && <p>Choose a number or scroll ↓</p>}
         <nav aria-label="Explore ACEL">
           {parts.map(([part, label, id], i) => (
             <a href={"#" + id} key={id} data-part={i}

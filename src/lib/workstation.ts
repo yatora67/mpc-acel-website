@@ -82,32 +82,32 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
   host.append(canvas);
   canvas.addEventListener("webglcontextlost",fail);
   const gold = getComputedStyle(host).getPropertyValue("--gold").trim();
-  const animateRig=hardware(scene,gold);
+  hardware(scene,gold);
   const {map,film}=displayPanel(scene,gold);
 
-  scene.background=new T.Color(0x040b22);
-  scene.fog=new T.FogExp2(0x040b22,0.018);
+  scene.background=new T.Color(0xeadfce);
+  scene.fog=new T.FogExp2(0xeadfce,0.004);
   const floor=new T.Mesh(new T.PlaneGeometry(120,120),new T.MeshStandardMaterial({
-    color:0x152355,roughness:0.43,metalness:0.28
+    color:0x655143,roughness:0.43,metalness:0.28
   }));
   floor.rotation.x=-Math.PI/2;
-  floor.position.y=-2.26;
+  floor.position.y=-6.8;
   scene.add(floor);
-  const wall=new T.Mesh(new T.PlaneGeometry(90,70),new T.MeshStandardMaterial({color:0x142e92}));
-  wall.position.z=-10;
+  const wall=new T.Mesh(new T.PlaneGeometry(90,70),new T.MeshStandardMaterial({color:0xe3d7c8}));
+  wall.position.z=-2.52;
   scene.add(wall);
 
   // Lighting stays fixed in world space, so the shadow atlas only needs one render.
-  scene.add(new T.HemisphereLight(0xaccdff,0x5965ad,0.75));
-  const key=new T.DirectionalLight(0xffeed8,2.35);
-  key.position.set(-4,8,4);
+  scene.add(new T.HemisphereLight(0xfffaf5,0xe1d3c7,1.63));
+  const key=new T.DirectionalLight(0xfff6ef,1.46);
+  key.position.set(-4,6,9);
   key.castShadow=true;
   key.shadow.mapSize.set(1536,1536);
   Object.assign(key.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:0.1,far:26});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias=0.009;
   key.shadow.bias=-0.0003;
-  key.shadow.radius=3;
+  key.shadow.radius=6;
   scene.add(key);
   scene.traverse(o=>{
     if(o instanceof T.Mesh && o.material.isMeshStandardMaterial) {
@@ -119,31 +119,23 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
   renderer.shadowMap.type=T.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
-  const rim=new T.PointLight(0x547eff,125);
-  rim.position.set(3,2.6,-3.4);
-  const back=new T.PointLight(0x327dff,260);
-  back.position.set(-4,0,-7.5);
-  const bounce=new T.PointLight(0x679aff,2);
-  bounce.position.set(0,-1.3,1.12);
-  scene.add(rim,back,bounce);
-
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const links = Array.from(station.querySelectorAll<HTMLElement>("[data-part]"));
   const anchors = [
-    new T.Vector3(-2.12, 0.84, 0.13), new T.Vector3(4.25, 0.42, 0.4),
+    new T.Vector3(-2.12, 0.84, 0.13), new T.Vector3(3.67,-1.21,0.3),
     new T.Vector3(-0.56,-1.9,1.6), new T.Vector3(2.18,-1.9,1.5)
   ];
   // Project the hardware bounds too, so taps anywhere on a part follow its link.
   const bounds = [
     [-2.91,-1.3,-0.11,2.91,1.52,0.12],
-    [3.45,-2.22,-2.81,5.28,1.89,0.44],
+    [3.2,-2.26,-0.94,4.14,-0.64,0.29],
     [-2.46,-2.26,0.92,1.66,-1.91,2.32],
     [1.85,-2.26,0.97,2.51,-1.9,2.01]
   ].map(([x,y,z,X,Y,Z])=>new T.Box3(new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)));
   const projection = new T.Matrix4();
   const hit = new T.Box3();
   const screen = new T.Vector3();
-  const light = new T.PointLight(gold, 2, 2.8);
+  const light = new T.PointLight(gold, 0.6, 2.8);
   scene.add(light);
   let distance=13, progress=0, target=0, frame=0, previous=0;
   let horizontal=0, vertical=0, dx=0, dy=0, visible=true;
@@ -158,11 +150,11 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     light.position.z+=0.4;
     const seconds=reduced.matches ? 0 : now/1000;
     film.uniforms.time.value=seconds;
-    animateRig(seconds,t);
-    const yaw=0.47*Math.cos(t*Math.PI*1.45)+horizontal;
-    const pitch=0.32+0.36*T.MathUtils.smoothstep(t,0.28,0.88)+vertical;
-    const radius=distance*(1-0.075*Math.sin(t*Math.PI));
-    focus.set(1.35,-0.35-0.25*t,0);
+
+    const yaw=0.19*Math.sin(t*Math.PI*2)+horizontal;
+    const pitch=0.19+0.23*T.MathUtils.smoothstep(t,0.28,0.88)+vertical;
+    const radius=distance*(1-0.135*t);
+    focus.set(0,-0.52-0.68*t,0);
     camera.position.setFromSphericalCoords(radius,Math.PI/2-pitch,yaw).add(focus);
     camera.lookAt(focus);
     renderer.render(scene,camera);
@@ -221,7 +213,7 @@ export function mountMonitor(host: HTMLElement, station: HTMLElement, fail: () =
     if(!w || !h) return;
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
-    distance=Math.max(h<540 ? 16.2 : 15.7,16.4/camera.aspect+1);
+    distance=Math.max(h<540 ? 18.7 : 16.4,17.3/camera.aspect);
     renderer.setSize(w,h,false);
     scrub();
   });
