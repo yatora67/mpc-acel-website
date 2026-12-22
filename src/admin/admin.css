@@ -35,6 +35,10 @@ legend { margin-bottom: 0.35rem; font-weight: 600; }
 .list { list-style: none; padding: 0; }
 .list li { display: grid; grid-template-columns: 1fr 1fr 5rem; align-items: center; gap: 1rem; min-height: 3.2rem; border-top: 1px solid; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
+  main { padding-block: 2.5rem 4rem; overflow-wrap: anywhere; }
+  .list li { grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding-block: 0.75rem; }
+  .list button { grid-column: 2; grid-row: 1 / span 2; }
+  .list span { grid-column: 1; }
   section { grid-template-columns: 1fr; }
   section > :not(h1, h2) { grid-column: 1; }
   section > h1, section > h2 { grid-row: auto; }

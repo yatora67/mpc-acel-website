@@ -163,6 +163,8 @@ export function mountChip(holder: HTMLElement, section: HTMLElement) {
     const w = holder.clientWidth, h = holder.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // Keep the chip and its pins inside narrow portrait screens.
+    camera.zoom = Math.min(1, 1.6 * w / h);
     const far = w < h ? 20 : 14.5;
     fog.near = far;
     fog.far = far * 1.8;
