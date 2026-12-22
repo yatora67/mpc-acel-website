@@ -59,6 +59,7 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
               <h3>{who}</h3>
               {o.line && <p className="line">{o.line}</p>}
             </div>
+            {!more && <span className="blank" aria-hidden="true" />}
             {more && <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
               <span aria-hidden="true">Details</span>
             </button>}

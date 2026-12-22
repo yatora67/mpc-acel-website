@@ -11,7 +11,7 @@ const SHOWS: Record<string, Range> = { top: [0, 0.16], inside: [2, 2] };
  */
 export function navigate(onMove: (part: string, step: number) => void) {
   const root = document.documentElement;
-  const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-part]"));
+  let sections = Array.from(document.querySelectorAll<HTMLElement>("[data-part]"));
   root.classList.add("travel");
   let trip: gsap.core.Tween | undefined, heading: HTMLElement | undefined, idle = 0, landing = 0, touching = false, before = scrollY, way = 1, set = scrollY;
   // Opened with an address such as /#files: start at that part, also when late fonts or lists change the distances.
@@ -35,6 +35,11 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   /** Lists longer than their panel move inside it, so the section needs that much more distance. */
   function measure() {
+    if (sections.some((s) => !s.isConnected)) { // the officers' section is built again when their list changes
+      const old = sections; sections = Array.from(document.querySelectorAll<HTMLElement>("[data-part]"));
+      const same = (el?: HTMLElement) => el && sections[old.indexOf(el)];
+      start = same(start); heading = same(heading); if (spot) spot.el = same(spot.el) ?? spot.el;
+    }
     for (const el of sections) {
       const reel = el.querySelector<HTMLElement>(".reel");
       if (reel) el.style.setProperty("--reel", `${Math.max(0, reel.scrollHeight - reel.clientHeight)}px`);

@@ -332,7 +332,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     for (const w of wires) w.setAttribute("d", d);
     dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1));
   }
-  let mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
+  let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 };
   const desktop = document.querySelector<HTMLElement>(".desktop");
@@ -420,8 +420,8 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
     held = mouse && !menu && !hop ? find(...mouse) : undefined;
-    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; lamp.position.copy(held.at); } }
-    if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - 230)}px ${mouse[1] + 20}px`;
+    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); } }
+    if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - hintWidth - 12)}px ${mouse[1] > innerHeight - 64 ? mouse[1] - 48 : mouse[1] + 20}px`;
     point(y, dt);
     paintScreens();
     if (drive && rest) {

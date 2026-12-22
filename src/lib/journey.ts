@@ -44,7 +44,7 @@ export const shots = {
 /** The exact point on each part that labels are wired to. */
 export const spot: Record<string, Vector3> = {
   about: shots.monitor.at, officers: inTower(-0.88, -0.27, 3.62), work: inTower(0.1, -0.05, 4.15), announcements: inTower(-1.05, 0.22, 2.93),
-  files: inTower(-1.26, 0.25, 1.75), join: inTower(1.98, 0.05, 5.16),
+  files: inTower(-1.17, 0.25, 1.68), join: inTower(1.98, 0.05, 5.16),
 };
 
 export type Name = keyof typeof shots;

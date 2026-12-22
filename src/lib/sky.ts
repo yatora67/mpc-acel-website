@@ -61,10 +61,5 @@ export function useSky() {
     document.addEventListener("visibilitychange", tick);
     return () => { gone = true; clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, []);
-  const dark = sky.night > 0.5;
-  useEffect(() => {
-    document.documentElement.dataset.mode = dark ? "night" : "day";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#14205c" : "#eff3ff");
-  }, [dark]);
   return sky;
 }
