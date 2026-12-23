@@ -35,7 +35,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
-- Keep it light: `draw` in `src/lib/machine.ts` runs on every frame. Use `tell` to set styles there. The blurred room (`backdrop`) is made in pieces over several frames and moved with the camera on every frame: never draw it less often to save time, that shows as stutter.
+- Keep it light: `draw` in `src/lib/machine.ts` runs on every frame. Use `tell` to set styles there. Draw the blurred room (`backdrop`) completely on every frame: redrawing it less often, or in pieces, was tried and shows as stutter and flicker as soon as the camera moves. The dark areas behind text are separate layers (`.shade`) that fade; never move one layer from side to side.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
 - Keep keyboard use working: Tab reaches each card and its Details key. Pressing a card selects and enlarges it; only Details turns it, and Escape goes back one step at a time. Every card works, also when its details are still to be announced.
 

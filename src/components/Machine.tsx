@@ -47,5 +47,5 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
   useEffect(() => { void machine.current?.setSky(sky).catch(console.error); }, [sky]);
   useEffect(() => { machine.current?.setOverview(overview, (spots) => place.current?.(spots)); }, [overview, place]);
 
-  return <div ref={host} className="machine" aria-hidden="true" />;
+  return <div ref={host} className="machine" aria-hidden="true"><i className="shade left" /><i className="shade right" /><i className="shade half" /><i className="shade low" /></div>;
 }
