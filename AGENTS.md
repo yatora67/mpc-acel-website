@@ -31,6 +31,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - Connect with us shows only the organization's own pages and email (`connect` in `src/lib/content.ts`), never an officer's personal profile.
 - The shop is a pre-launch showroom at `/shop`, entered through the graphics card with "Shop Now". Keep "Coming Soon" on that page only. No products, prices, dates, payments or sign-up forms, and no invented print on the shirt, until the owner approves them.
 - Between the graphics card and the showroom one set of lines (`src/lib/circuit.ts`) is drawn by both scenes. Change it there, or the hand-over shows a cut. Only one of the two scenes may run at a time.
+- The classroom is decorated for holidays and school days by the date in Marikina (`src/lib/holidays.ts`). Preview one with `?theme=christmas`. Decorations use the same blues and whites and the warm light of the desk lamp, never a new colour for the page. They load after the first picture.
 - The ACEL name appears once on the computer. Do not add more.
 - Use the color variables at the top of `src/styles.css`.
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.

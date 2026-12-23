@@ -9,6 +9,8 @@ import type { Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
 import { circuit, DARK } from "./circuit";
+import type { Decor } from "./decor";
+import { holidayNow } from "./holidays";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
 
 /** What the parts react to. */
@@ -171,6 +173,31 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   };
   const cache = new Map<string, T.Material>();
   const once = (key: string, make: () => T.Material) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key)!; };
+  /** The lampshade, and paper lanterns: painted in daylight; at night warm light through it, hottest near the bulb. */
+  const lampshade = (m: T.MeshBasicMaterial) => {
+    m.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { night, sun, shade });
+      shader.vertexShader = `varying vec3 way;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nway = mat3(modelMatrix) * normal;");
+      shader.fragmentShader = `uniform float night; uniform vec3 sun, shade; varying vec3 way;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `
+        vec3 w = normalize(way);
+        vec3 paint = vec3(0.62, 0.7, 0.92) * (0.42 + 0.7 * max(0.0, dot(w, normalize(vec3(0.7, 0.75, 0.1)))) + 0.12 * max(0.0, -w.x)) * min(vec3(1.25), mix(shade, sun, 0.5));
+        vec3 warm = mix(vec3(1.5, 0.66, 0.17), vec3(0.72, 0.24, 0.045), smoothstep(-0.1, 0.95, w.y)) * (0.72 + 0.28 * abs(w.z));
+        diffuseColor.rgb = mix(paint, warm, night);`);
+    };
+    return m;
+  };
+  /** Parts that are not baked take the colour of the daylight here. */
+  const free = (finish: string) => once(`free:${finish}`, () => { const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white); const m = new T.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.75 });
+      m.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, { night, sun, shade });
+        shader.vertexShader = `varying vec3 blade;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nblade = position * length(modelMatrix[0].xyz);");
+        shader.fragmentShader = `uniform float night; uniform vec3 sun, shade; varying vec3 blade;\n${shader.fragmentShader}`
+          .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nvec3 light = mix(vec3(1.0), min(vec3(1.25), mix(shade, sun, 0.5)), 1.0 - night); reflectedLight.indirectDiffuse *= light; reflectedLight.indirectSpecular *= light;")
+          // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
+          .replace("#include <color_fragment>", finish === "smoke" ? "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));" : "#include <color_fragment>");
+      };
+      m.customProgramCacheKey = () => `free-${finish === "smoke"}`;
+      return m; });
   const glows: { name: string; m: T.MeshBasicMaterial; color: T.Color }[] = [];
   const spin: { o: T.Object3D; speed: number }[] = [];
   const screens: Record<string, T.MeshBasicMaterial> = {};
@@ -189,16 +216,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const g = o.geometry as T.BufferGeometry;
     if (finish.startsWith("glow")) {
       const m = new T.MeshBasicMaterial(); glows.push({ name: finish === "glow_lamp" ? "lamp" : group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
-      // The lampshade: painted metal in daylight; at night warm light through it, hottest near the bulb.
-      if (finish === "glow_lamp") m.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, { night, sun, shade });
-        shader.vertexShader = `varying vec3 way;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nway = mat3(modelMatrix) * normal;");
-        shader.fragmentShader = `uniform float night; uniform vec3 sun, shade; varying vec3 way;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `
-          vec3 w = normalize(way);
-          vec3 paint = vec3(0.62, 0.7, 0.92) * (0.42 + 0.7 * max(0.0, dot(w, normalize(vec3(0.7, 0.75, 0.1)))) + 0.12 * max(0.0, -w.x)) * min(vec3(1.25), mix(shade, sun, 0.5));
-          vec3 warm = mix(vec3(1.5, 0.66, 0.17), vec3(0.72, 0.24, 0.045), smoothstep(-0.1, 0.95, w.y)) * (0.72 + 0.28 * abs(w.z));
-          diffuseColor.rgb = mix(paint, warm, night);`);
-      };
+      if (finish === "glow_lamp") lampshade(m);
     } else if (finish === "sky") {
       o.material = outdoors.pane;
     } else if (finish === "screen") {
@@ -209,18 +227,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       if (m.lightMap && g.attributes.uv1) maps[names.indexOf(group)].channel = 1;
       o.material = m;
     } else {
-      // Parts that are not baked take the colour of the daylight here.
-      o.material = once(`free:${finish}`, () => { const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white); const m = new T.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.75 });
-        m.onBeforeCompile = (shader) => {
-          Object.assign(shader.uniforms, { night, sun, shade });
-          shader.vertexShader = `varying vec3 blade;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nblade = position * length(modelMatrix[0].xyz);");
-          shader.fragmentShader = `uniform float night; uniform vec3 sun, shade; varying vec3 blade;\n${shader.fragmentShader}`
-            .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nvec3 light = mix(vec3(1.0), min(vec3(1.25), mix(shade, sun, 0.5)), 1.0 - night); reflectedLight.indirectDiffuse *= light; reflectedLight.indirectSpecular *= light;")
-            // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
-            .replace("#include <color_fragment>", finish === "smoke" ? "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));" : "#include <color_fragment>");
-        };
-        m.customProgramCacheKey = () => `free-${finish === "smoke"}`;
-        return m; });
+      o.material = free(finish);
     }
   });
 
@@ -579,14 +586,21 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       corner.set(q.x + 2.92, q.y - 1.6425, q.z).project(camera);
       tell(bar, "--logo", (((corner.x + 1) / 2 - l) * W * 0.25 / 68).toFixed(2));
     }
-    air.update(still.matches ? 20 : clock, H * ratio);
+    air.update(still.matches ? 20 : clock, H * ratio); decor?.update(still.matches ? 20 : clock, T.MathUtils.lerp(Math.min(1, (shade.value.r + shade.value.g + shade.value.b) / 3), 0.3, night.value));
     // Blur grows as the camera moves close to a part.
     const focus = camera.position.distanceTo(look);
     behind.draw(scene, camera, clamp(0.42 * (1 / focus - 1 / (focus + 9)), 0.002, 0.045), W / H);
     renderer.render(scene, camera);
     if (dive) { renderer.autoClear = false; renderer.render(tunnel, camera); renderer.autoClear = true; }
   }
-  let opening = true, dragging = 0;
+  let opening = true, dragging = 0, decor: Decor | undefined;
+  /** Decorations for a holiday, when there is one. */
+  async function celebrate() {
+    const id = holidayNow(); if (!id) return;
+    const { decorate } = await import("./decor"), d = await decorate(scene, id, { small, night, paint: free, lantern: once("lantern", () => lampshade(new T.MeshBasicMaterial({ side: T.DoubleSide }))) });
+    if (dead) return d.dispose();
+    decor = d; wake();
+  }
   /** What the first view did not need. */
   async function later() {
     logo.src = "/logo.webp";
@@ -595,7 +609,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (dead) return lights.forEach((t) => t.dispose());
     lights.forEach((t, i) => { t.channel = maps[i].channel; maps[i].dispose(); maps[i] = t; }); litUp = true;
     scene.traverse((o) => { const m = (o as T.Mesh).material as T.MeshStandardMaterial | undefined; if (m?.userData?.group !== undefined) m.lightMap = maps[m.userData.group]; });
-    wake();
+    wake(); void celebrate().catch(console.error); // without decorations nothing is missing
   }
   function tick(t: number) {
     frame = 0;
@@ -691,7 +705,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       aim.night = sky.night; wake();
     },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "finale");
       removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize);

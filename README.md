@@ -50,6 +50,8 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `model/outline.mjs`: makes those lines (`node model/outline.mjs`). Run it again when the opening view or the size of the computer changes
 - `src/lib/plain.ts`: the ordinary scrolling page, used with reduced motion and without 3D
 - `src/lib/sky.ts`: the real time and weather in Marikina, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key)
+- `src/lib/holidays.ts`: when each decoration is up, and the days the calendar on the monitor names. Change a date here
+- `src/lib/decor.ts`: puts the decorations into the classroom
 - `src/lib/machine.ts`: loads the computer, moves the camera, runs the screens and lights
 - `model/`: the scripts that build and light the computer and the classroom
 - `.claude/skills/impeccable`: a design review skill for Claude Code (Apache 2.0)
@@ -78,3 +80,10 @@ The showroom is a separate, smaller model. `shirt.py` drapes a blank T-shirt ove
     python pack_shop.py out
 
 The first takes about half an hour; the second renders the still picture for visitors without 3D.
+
+The holiday decorations take a minute:
+
+    python holidays.py out
+    python pack_holidays.py out
+
+To add one, write a function in `holidays.py`, add its name to `THEMES` and `pack_holidays.py`, and give it dates in `src/lib/holidays.ts`.

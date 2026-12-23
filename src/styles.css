@@ -157,6 +157,9 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .calendar ol { display: grid; grid-template-columns: repeat(7, 1fr); margin: 1.2cqw 0 0; padding: 0; list-style: none; text-align: center; font-variant-numeric: tabular-nums; }
 .calendar li { display: grid; place-items: center; height: 3.6cqw; }
 .calendar .name { font-weight: 650; }
+.calendar h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 1cqw; }
+.calendar h3 span { font: 600 1.45cqw/1 "Sofia Sans Variable", system-ui, sans-serif; letter-spacing: 0; color: var(--royal); }
+.calendar .feast:not([aria-current]) { width: 3.4cqw; height: 3.4cqw; place-self: center; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--royal); font-weight: 650; }
 .calendar [aria-current] { width: 3.4cqw; height: 3.4cqw; place-self: center; border-radius: 50%; background: var(--royal); color: var(--white); font-weight: 650; }
 .gates { display: flex; gap: 0.5cqw; }
 .gates button { flex: 1; padding: 0.55cqw 0; border-radius: 0.4cqw; background: var(--pale); font-weight: 600; }

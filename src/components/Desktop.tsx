@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { Sky } from "../lib/sky";
 import { about } from "../lib/content";
+import { dayName } from "../lib/holidays";
 import { sections } from "../lib/sections";
 
 /** The programs on the desktop. Opening one travels to the part that runs it. */
@@ -23,13 +24,14 @@ const weather = (s: Sky) => s.storm ? "Thunderstorm" : s.rain > 0.5 ? "Rain" : s
 function Calendar() {
   const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date()).split("-").map(Number);
   const first = new Date(Date.UTC(year, month - 1, 1)), days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const next = Array.from({ length: days - day + 1 }, (_, i) => day + i).find((d) => dayName(month, d)); // the coming holiday of this month
   return (
     <>
-      <h3>{first.toLocaleDateString("en", { timeZone: "UTC", month: "long", year: "numeric" })}</h3>
+      <h3>{first.toLocaleDateString("en", { timeZone: "UTC", month: "long", year: "numeric" })}{next && <span>{dayName(month, next)}{next === day ? "" : `, ${next}`}</span>}</h3>
       <ol>
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <li key={`d${i}`} className="name" aria-hidden="true">{d}</li>)}
         {Array.from({ length: days }, (_, i) => (
-          <li key={i} style={i ? undefined : { gridColumnStart: first.getUTCDay() + 1 }} aria-current={i + 1 === day ? "date" : undefined}>{i + 1}</li>
+          <li key={i} style={i ? undefined : { gridColumnStart: first.getUTCDay() + 1 }} aria-current={i + 1 === day ? "date" : undefined} className={dayName(month, i + 1) && "feast"} title={dayName(month, i + 1)}>{i + 1}</li>
         ))}
       </ol>
     </>
