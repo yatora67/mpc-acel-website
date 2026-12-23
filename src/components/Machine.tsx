@@ -35,7 +35,7 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
     }
     return end;
   }, []);
-  useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers, facts.net]);
+  useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers, facts.net, facts.picks]);
   useEffect(() => { void machine.current?.setSky(sky).catch(console.error); }, [sky]);
   useEffect(() => { machine.current?.setOverview(overview, (spots) => place.current?.(spots)); }, [overview, place]);
 

@@ -71,9 +71,9 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .parts > svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .parts > svg path { fill: none; stroke: var(--white); stroke-width: 1.5; stroke-dasharray: 1; }
 .parts circle { fill: var(--white); }
-.parts nav { position: absolute; right: var(--margin); top: 0; bottom: 0; width: calc(var(--col) * 3.1); display: flex; flex-direction: column; justify-content: center; gap: 3svh; }
+.parts nav { position: absolute; right: var(--margin); top: 0; bottom: 0; width: calc(var(--col) * 3.1); display: flex; flex-direction: column; justify-content: center; gap: 1.9svh; }
 .parts nav a { display: block; text-decoration: none; }
-.parts b { display: block; font: 700 min(3.5rem, 8svh) / 1 "Sofia Sans Semi Condensed Variable", system-ui, sans-serif; letter-spacing: -0.02em; }
+.parts b { display: block; font: 700 min(3.25rem, 6.6svh) / 1 "Sofia Sans Semi Condensed Variable", system-ui, sans-serif; letter-spacing: -0.02em; }
 .parts nav span { color: var(--sky); font-weight: 500; }
 .parts nav a:hover b, .parts [aria-current] b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.14em; }
 .parts [data-part-link="about"] { position: fixed; left: var(--x, 20vw); top: var(--y, 50vh); translate: -50% -50%; text-align: center; }
@@ -93,8 +93,9 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 [data-machine="ready"] .machine canvas { opacity: 1; }
 /* The room darkens behind the text, so it needs no box. */
 .machine::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgb(13 22 64 / 0.94) 12%, rgb(13 22 64 / 0.84) 34%, rgb(13 22 64 / 0.64) 45%, rgb(13 22 64 / 0.24) 58%, rgb(13 22 64 / 0) 74%); opacity: 0; transition: opacity 0.6s; }
-:is([data-here="work"], [data-here="files"], [data-here="join"], [data-here="announcements"]) .machine::before { opacity: 1; }
-[data-here="announcements"] .machine::before { transform: scaleX(-1); }
+:is([data-here="work"], [data-here="files"], [data-here="join"], [data-here="announcements"], [data-here="shop"]) .machine::before { opacity: 1; }
+:is([data-here="announcements"], [data-here="shop"]) .machine::before { transform: scaleX(-1); }
+[data-here="shop"] .machine::before { background: linear-gradient(90deg, rgb(13 22 64 / 0.95) 20%, rgb(13 22 64 / 0.9) 48%, rgb(13 22 64 / 0.5) 56%, rgb(13 22 64 / 0) 70%); }
 .machine::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: var(--dim, 0); }
 .hold { position: relative; min-height: 100svh; padding: var(--bar) var(--margin) 0; }
 /* Traveling: content is fixed in place and shows when the camera reaches its part (src/lib/navigate.ts) */
@@ -135,7 +136,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .desktop button:active, .desktop a:active svg { filter: brightness(0.86); }
 .window { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.8cqw; background: var(--white); color: var(--navy); box-shadow: 0 1.2cqw 3cqw rgb(4 8 30 / 0.45); }
 .window > header { display: flex; align-items: center; gap: 0.6em; height: 3.3cqw; padding-left: 1.1cqw; background: var(--pale); font-weight: 600; touch-action: none; }
-.apps { left: 5cqw; top: 30.2cqw; z-index: 0; display: grid; grid-template-columns: repeat(2, 9.6cqw); gap: 0.6cqw; }
+.apps { left: 4.4cqw; top: 30.2cqw; z-index: 0; display: grid; grid-template-columns: repeat(3, 7.2cqw); gap: 0.6cqw 0; }
 .apps a { display: grid; justify-items: center; gap: 0.5cqw; padding: 0.8cqw 0.2cqw 0.7cqw; border-radius: 0.6cqw; font-size: 1.3cqw; font-weight: 550; text-decoration: none; }
 .apps a:hover { background: rgb(239 243 255 / 0.18); }
 .desktop .apps svg { width: 4.4cqw; height: 4.4cqw; padding: 0.9cqw; border-radius: 1cqw; background: var(--white); color: var(--royal); }
@@ -240,6 +241,24 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .sheet li :is(time, span) { font-weight: 600; color: var(--sky); }
 .sheet li p { white-space: pre-line; }
 
+/* Graphics card */
+.shop .panel { width: calc(var(--col) * 6); }
+.shop .reel > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
+.shop li { display: flex; flex-direction: column; gap: 0.75rem; }
+.shop img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: var(--navy); }
+.shop .facts { display: grid; justify-items: start; gap: 0.6rem; }
+.sheet.shop li h3 { margin: 0; font-size: 1.35rem; }
+.shop .facts p { display: flex; flex-wrap: wrap; gap: 0 0.75rem; line-height: 1.3; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pictures .choices { margin-top: 0.35rem; }
+.reel .choices button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 0.6rem; border: 1.5px solid var(--soft); font-size: 1rem; font-weight: 600; text-decoration: none; }
+.reel .choices button:hover:enabled { background: rgb(239 243 255 / 0.14); }
+.reel .choices button[aria-pressed="true"] { background: var(--white); border-color: var(--white); color: var(--navy); }
+.reel .choices button:disabled { border-style: dashed; color: var(--soft); text-decoration: line-through; cursor: default; }
+.order { display: grid; place-items: center; min-height: 44px; padding: 0 1.25rem; background: var(--white); color: var(--navy); font-weight: 650; text-decoration: none; }
+.order:hover { background: var(--sky); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* USB port */
 .join { height: 280vh; height: 280svh; }
 .finale .machine::before { background: linear-gradient(0deg, rgb(13 22 64 / 0.95) 26%, rgb(13 22 64 / 0.72) 42%, rgb(13 22 64 / 0) 62%); }
@@ -328,11 +347,11 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .window.info { left: 4cqw; top: 4.500cqw; width: 92cqw; }
   .window.info > header { height: 6.6cqw; padding-left: 3cqw; cursor: default; }
   .window.info > header button { display: none; }
-  .window.info > div { padding: 3.4cqw 4cqw 4cqw; }
-  .window h2 { font-size: 5.2cqw; }
-  .apps { left: 4cqw; right: 4cqw; top: 35.5cqw; grid-template-columns: repeat(4, 1fr); gap: 0; }
-  .apps a { padding: 0; gap: 0; font-size: 3.4cqw; min-height: 11.8cqw; align-content: center; }
-  .desktop .apps svg { width: 6.8cqw; height: 6.8cqw; padding: 1.2cqw; border-radius: 1.6cqw; }
+  .window.info > div { padding: 2.4cqw 4cqw 2.8cqw; }
+  .window h2 { font-size: 4.9cqw; }
+  .apps { left: 4cqw; right: 2cqw; top: 31cqw; grid-template-columns: 31cqw 34cqw 1fr; gap: 0; }
+  .apps a { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 1.6cqw; padding: 0; font-size: 3.5cqw; height: 8.8cqw; }
+  .desktop .apps svg { width: 6.4cqw; height: 6.4cqw; padding: 1.1cqw; border-radius: 1.5cqw; }
   .taskbar { height: 7.6cqw; }
   .desktop .taskbar .start-key { width: 7.6cqw; height: 7.6cqw; }
   .taskbar img { width: 6cqw; height: 6cqw; }
@@ -347,11 +366,11 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .parts > svg { display: none; }
   .cue { bottom: 13svh; }
   .cue svg { animation-name: cue-up; }
-  .parts nav { left: var(--margin); top: auto; bottom: 5.5rem; width: auto; display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; }
+  .parts nav { left: var(--margin); top: auto; bottom: 5.5rem; width: auto; display: grid; grid-template-columns: auto 1fr; gap: min(1.25rem, 2svh) 1.5rem; }
   .parts [data-part-link="about"] { position: static; translate: none; text-align: left; }
   .parts b { font-size: min(10vw, 5svh); white-space: nowrap; }
   .parts .ends { right: auto; left: var(--margin); }
-  .machine::before { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 30%, rgb(13 22 64 / 0.8) 46%, rgb(13 22 64 / 0) 64%); }
+  .machine::before, [data-here="shop"] .machine::before { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 30%, rgb(13 22 64 / 0.8) 46%, rgb(13 22 64 / 0) 64%); }
   [data-here="top"] .machine::before { opacity: 1; background: linear-gradient(180deg, rgb(13 22 64 / 0.92), rgb(13 22 64 / 0.75) 22%, rgb(13 22 64 / 0) 50%); }
 
   :root { --edge: 14vw; --display: min(17vw, 11svh); --title: min(12vw, 6svh); }
@@ -360,8 +379,10 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .work ul { width: 100%; gap: clamp(0.6rem, 2svh, 1.4rem); }
   .work p { margin-top: 0.35rem; max-width: none; }
   .sheet .hold { align-items: end; padding-inline: 0; }
-  .panel { width: 100%; padding: 1.25rem var(--margin) 2.5rem; }
+  .panel, .shop .panel { width: 100%; padding: 1.25rem var(--margin) 2.5rem; }
   .travel .panel { max-height: 52svh; }
+  .shop .reel > ul { grid-template-columns: 1fr; }
+  .shop li:has(.pictures) { display: grid; grid-template-columns: 36vw 1fr; gap: 1rem; }
   .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem var(--margin) 2.5rem; }
   .join p { margin-top: 1rem; }
   .sideways .officer { width: min(40vh, 68vw); }
@@ -376,8 +397,9 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .booting .mark { translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 22px) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 0.6rem - 22px); scale: calc(var(--logo, 1) * 1.545); }
   .start h1 { padding-top: 0.2em; }
   :root { --bar: 3rem; }
-  .parts nav { bottom: 3.4rem; top: 3.4rem; gap: 1.4svh; }
-  .parts b { font-size: 6.8svh; }
+  .parts nav { bottom: 3rem; top: 1.5rem; gap: 1.6svh; }
+  .parts nav a:not([data-part-link="about"]) { display: flex; align-items: baseline; gap: 0.7rem; }
+  .parts b { font-size: 6.6svh; }
   .parts nav span { font-size: 0.8rem; line-height: 1.1; }
   .parts .ends { bottom: 0.5rem; }
   .travel .cue { left: auto; right: max(0.75rem, env(safe-area-inset-right)); bottom: 0.75rem; translate: none; width: 8.4rem; padding: 0.5rem 0.75rem; font-size: 0.95rem; line-height: 1.2; white-space: normal; }
@@ -424,5 +446,5 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 @media (orientation: portrait) {
   /* The words move over the picture here, so all of it is darkened */
-  .plain:is([data-here="work"], [data-here="files"], [data-here="announcements"]) .machine::before { background: rgb(13 22 64 / 0.86); }
+  .plain:is([data-here="work"], [data-here="files"], [data-here="announcements"], [data-here="shop"]) .machine::before { background: rgb(13 22 64 / 0.86); }
 }

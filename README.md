@@ -34,6 +34,8 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 
 - `src/lib/content.ts`: the fixed wording and contact links
 - `src/App.tsx`: the page and its sections
+- `src/lib/sections.ts`: the list of sections in travel order, and the part each one lives in
+- `src/lib/shop.ts`: the merch in the Shop. Add approved items here, with pictures in `public/shop`
 - `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
 - `src/components/Desktop.tsx`: the windows and programs on the monitor. Each program opens the part that runs it
 - `src/lib/parts.ts`: the clickable parts and the lights that run along the board. Move a part in `model/computer.py` and its box here must move too

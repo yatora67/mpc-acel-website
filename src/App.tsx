@@ -6,6 +6,7 @@ import PartsMenu, { type Spots } from "./components/PartsMenu";
 import Cue from "./components/Cue";
 import Desktop from "./components/Desktop";
 import Officers from "./components/Officers";
+import Shop from "./components/Shop";
 import { useSky } from "./lib/sky";
 import { navigate } from "./lib/navigate";
 import { left, usePlain } from "./lib/plain";
@@ -52,6 +53,7 @@ export default function App() {
   // Arriving at the network card asks again.
   useEffect(() => { if (here === "announcements" && Date.now() - asked.current > 20000) askNews(); }, [here]);
   const [step, setStep] = useState(0);
+  const [picks, setPicks] = useState(0);
   useEffect(() => {
     // If this fails the page keeps showing the seats without names.
     loadOfficers().then((list) => { if (list.length) setOfficers(list); }).catch(console.error);
@@ -101,7 +103,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} />
+      <Machine facts={{ officers: officers.length, net, picks }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -165,6 +167,8 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        <Shop picked={() => setPicks((n) => n + 1)} changed={() => { journey.current?.measure(); ScrollTrigger.refresh(); }} />
 
         <section id="files" data-part="files" className="sheet" aria-label="Files" tabIndex={-1}>
           <div className="hold">

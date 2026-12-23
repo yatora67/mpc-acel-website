@@ -4,12 +4,14 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { dataFlow, traveller, finder } from "./parts";
 import { work } from "./content";
+import { route, type SectionId } from "./sections";
 import type { Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
 
-export type Facts = { officers: number; net: "ask" | "ok" | "fail" };
+/** What the parts react to. `picks` counts the pictures and variants chosen in the Shop. */
+export type Facts = { officers: number; net: "ask" | "ok" | "fail"; picks: number };
 const FOV = 30, V = Math.tan(T.MathUtils.degToRad(FOV / 2));
 const clamp = T.MathUtils.clamp, ease = (t: number) => T.MathUtils.smoothstep(t, 0, 1);
 
@@ -204,7 +206,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   };
   const big = display(small ? 1280 : 1920, small ? 720 : 1080, "screen_monitor"), dial = display(256, 256, "screen_pump");
   const font = (px: number, weight = 650) => `${weight} ${px}px "Sofia Sans Semi Condensed Variable", sans-serif`;
-  let facts: Facts = { officers: 17, net: "ask" }, drawn = "", dialState = "";
+  let facts: Facts = { officers: 17, net: "ask", picks: 0 }, drawn = "", dialState = "";
   // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
   const BOOT = 3, CLOSE = 2.8, HANDOVER = 2.6, logo = new Image();
   let boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
@@ -314,46 +316,46 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   });
   // A live wire from the part to its words on the page.
   const line = document.createElement("div"); line.className = "wire"; line.setAttribute("aria-hidden", "true"); line.innerHTML = '<svg><path pathLength="1" /><path pathLength="1" /><circle r="5" /></svg>'; document.body.append(line);
-  const wires = line.querySelectorAll("path"), dot = line.querySelector("circle")!, order = ["about", "officers", "work", "announcements", "files", "join"], range = document.createRange();
+  const wires = line.querySelectorAll("path"), dot = line.querySelector("circle")!, range = document.createRange();
   const stick = drive && new T.Box3().setFromObject(drive).getCenter(new T.Vector3()); // the USB stick, before it is plugged in
   let idx = 0, wired = "", before = 0;
   // Parts idle until the visitor reaches them, then keep running. `filled` is the last memory stick written, `seated` the stick in the port.
-  const awake = new Set<number>(), level = new Map<string, number>();
-  let filled = -1, seated = false, ask = 0, read = 0, row: HTMLElement | undefined;
+  const awake = new Set<SectionId>(), level = new Map<string, number>();
+  let filled = -1, seated = false, ask = 0, read = 0, picked = 0, row: HTMLElement | undefined;
   function point(y: number, dt: number) {
-    let target = 0, strength = 0, on = -1;
-    order.forEach((id, i) => {
+    let target = 0, strength = 0, on: (typeof route)[number] | undefined;
+    route.forEach((id, i) => {
       const [a, b] = marks[id] ?? [0, 1];
       if (y < a - 2) return;
-      target = i; on = y <= b + 2 ? i : -1;
-      if (on < 0 && i < 5) { const f = clamp((y - b) / (marks[order[i + 1]][0] - b), 0, 1); target = i + ease(clamp(f * 1.2, 0, 1)); strength = Math.min(1, Math.sin(f * Math.PI) * 2); }
+      target = i; on = y <= b + 2 ? id : undefined;
+      if (!on && i < route.length - 1) { const f = clamp((y - b) / (marks[route[i + 1]][0] - b), 0, 1); target = i + ease(clamp(f * 1.2, 0, 1)); strength = Math.min(1, Math.sin(f * Math.PI) * 2); }
     });
     const step = clamp(Math.floor(through("work", y) * 3), 0, 2);
-    if (!hop && !far && !still.matches) order.forEach((id, i) => { // everything passed since the last frame counts
+    if (!hop && !far && !still.matches) route.forEach((id) => { // everything passed since the last frame counts
       const [a, b] = marks[id] ?? [0, 1];
       if (Math.max(before, y) < a - 2 || Math.min(before, y) > b + 2) return;
-      if (!awake.has(i)) { awake.add(i); if (i === 4) read = 1; }
-      if (i === 2) filled = Math.max(filled, step);
+      if (!awake.has(id)) { awake.add(id); if (id === "files") read = 1; if (id === "shop") picked = 1; }
+      if (id === "work") filled = Math.max(filled, step);
     });
     before = y;
     idx = still.matches || !strength ? target : idx + (target - idx) * (1 - Math.exp(-dt * 14));
     thought.update(idx, still.matches || hop || far ? 0 : strength, camera.position.distanceTo(look));
-    const show = on > 1 && !hop && !far && !still.matches && !(on === 5 && through("join", y) > 0.52), id = show ? `${on}${on === 2 ? step : ""}` : "";
-    if (id !== wired) { wired = id; line.classList.toggle("show", show); line.classList.toggle("in", on === 5); for (const w of wires) { w.style.animation = "none"; void w.getBoundingClientRect(); w.style.animation = ""; } }
-    if (!show) return;
-    const from = on === 2 ? sticks[step] : spot[order[on]];
+    const show = !!on && on !== "about" && on !== "officers" && !hop && !far && !still.matches && !(on === "join" && through("join", y) > 0.52), id = show ? `${on}${on === "work" ? step : ""}` : "";
+    if (id !== wired) { wired = id; line.classList.toggle("show", show); line.classList.toggle("in", on === "join"); for (const w of wires) { w.style.animation = "none"; void w.getBoundingClientRect(); w.style.animation = ""; } }
+    if (!show || !on) return;
+    const from = on === "work" ? sticks[step] : spot[on];
     if (!held) lamp.position.copy(from).addScaledVector(front, 0.9);
-    corner.copy(from); if (on === 5 && stick && drive && rest) corner.copy(stick).add(drive.position).sub(rest);
+    corner.copy(from); if (on === "join" && stick && drive && rest) corner.copy(stick).add(drive.position).sub(rest);
     camera.updateMatrixWorld(); corner.project(camera);
-    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, own = on === 4 && !tall && row?.isConnected ? row.querySelector("h3") : null, view = own?.closest(".reel")?.getBoundingClientRect(), place = own?.getBoundingClientRect();
-    const words = own && view && place && place.top >= view.top && place.bottom <= view.bottom ? own : document.getElementById(order[on])?.querySelectorAll(on === 2 ? "h3" : "h2")[on === 2 ? step : 0];
+    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, own = on === "files" && !tall && row?.isConnected ? row.querySelector("h3") : null, view = own?.closest(".reel")?.getBoundingClientRect(), place = own?.getBoundingClientRect();
+    const words = own && view && place && place.top >= view.top && place.bottom <= view.bottom ? own : document.getElementById(on)?.querySelectorAll(on === "work" ? "h3" : "h2")[on === "work" ? step : 0];
     if (!words) return;
     range.selectNodeContents(words); const r = range.getBoundingClientRect(), ly = r.top + r.height * 0.55, side = r.left > px ? r.left - 16 : r.right + 16, way = Math.sign(side - px), dx = Math.abs(side - px), dy = Math.abs(ly - py), k = Math.min(dy, Math.max(0, dx - 24));
     // Straight, then a 45 degree bend like a track on a board, then straight into the words.
     let under = 0; // memory's wire runs below the processor's display
-    if (on === 2 && !tall) { corner.copy(beside).project(camera); under = Math.max((words.parentElement?.querySelector("p")?.getBoundingClientRect().right ?? side) + 20, (corner.x + 1) / 2 * W - 24); }
+    if (on === "work" && !tall) { corner.copy(beside).project(camera); under = Math.max((words.parentElement?.querySelector("p")?.getBoundingClientRect().right ?? side) + 20, (corner.x + 1) / 2 * W - 24); }
     const turn = Math.min(dy, 22), above = (words.closest("ul")?.getBoundingClientRect().top ?? 0) - 26; // on a phone it ends above the list, and the lit word shows which one
-    const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === 2 ? `M${px} ${py}V${above}` : tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
+    const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === "work" ? `M${px} ${py}V${above}` : tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
     for (const w of wires) w.setAttribute("d", d);
     dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1));
   }
@@ -427,17 +429,18 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     // Memory is written stick by stick and holds, the network card reports the real request, the drive lights when it is read.
     const writing = through("work", y) > -0.05 && through("work", y) < 1.05 ? clamp(Math.floor(through("work", y) * 3), 0, 2) : -1;
     const idle = Math.max(0.12 + 0.08 * night.value, 0.3 * far), glide = still.matches ? 1 : 1 - Math.exp(-dt * 7);
-    ask = Math.max(0, ask - dt / 0.6); read = Math.max(0, read - dt / 1.1);
+    ask = Math.max(0, ask - dt / 0.6); read = Math.max(0, read - dt / 1.1); picked = Math.max(0, picked - dt / 0.8);
     const working = (name: string, n: number) => {
       if (still.matches) return 1;
       if (name.startsWith("glow_ram")) return n === 3 ? (seated ? 1 : idle) : n > filled ? idle : writing < 0 || seated ? 0.85 : n === writing ? 1 : 0.42;
-      if (name === "glow_net0") return awake.has(3) && facts.net === "ok" ? 1 : idle;
-      if (name === "glow_net1") return Math.max(idle, awake.has(3) ? Math.sin(ask * Math.PI) : 0);
-      if (name === "glow_ssd") return awake.has(4) ? 0.35 + 0.65 * Math.min(1, read * 2) * (0.5 + 0.5 * Math.sin(clock * 26)) : idle;
+      if (name === "glow_net0") return awake.has("announcements") && facts.net === "ok" ? 1 : idle;
+      if (name === "glow_net1") return Math.max(idle, awake.has("announcements") ? Math.sin(ask * Math.PI) : 0);
+      if (name === "glow_gpu") return awake.has("shop") ? 0.6 + 0.9 * Math.sin(picked * Math.PI) : idle;
+      if (name === "glow_ssd") return awake.has("files") ? 0.35 + 0.65 * Math.min(1, read * 2) * (0.5 + 0.5 * Math.sin(clock * 26)) : idle;
       return 1;
     };
-    const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" ? 1 : glide); level.set(name, next); return next; };
-    screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has(1) || far > 0.5 ? 1 : 0.4) : 1);
+    const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" || name === "glow_gpu" ? 1 : glide); level.set(name, next); return next; };
+    screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") || far > 0.5 ? 1 : 0.4) : 1);
     for (const g of glows) {
       const n = +g.name.slice(-1);
       const k = on * ease2(g.name, working(g.name, n));
@@ -459,7 +462,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     paintScreens();
     if (drive && rest) {
       const plug = still.matches ? 1 : ease(clamp((through("join", y) - 0.08) / 0.34, 0, 1));
-      if (plug === 1 && on && !seated && !still.matches) { seated = true; filled = 2; for (let i = 0; i < 6; i++) awake.add(i); rush = 1; } // the whole computer answers, once
+      if (plug === 1 && on && !seated && !still.matches) { seated = true; filled = 2; for (const id of route) awake.add(id); rush = 1; } // the whole computer answers, once
       drive.position.copy(rest).addScaledVector(way, -0.5 - 0.88 * plug);
       drive.visible = through("join", y) > -0.55;
     }
@@ -554,7 +557,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       if (Math.abs(through("about", scrollY) - 0.5) > 0.6) document.querySelector<HTMLAnchorElement>('[data-part-link="about"]')?.click();
       wake(); return true;
     },
-    setFacts(f: Facts) { if (f.net === "ask" && facts.net !== "ask") ask = 1; facts = f; wake(); },
+    setFacts(f: Facts) { if (f.net === "ask" && facts.net !== "ask") ask = 1; if (f.picks > facts.picks) picked = 1; facts = f; wake(); },
     /** Pulls back to the whole computer and reports where each part is on screen. */
     setOverview(show: boolean, report: typeof spots) { menu = show; spots = report; wake(); },
     /** Moves the room to another time or weather. Dawn and dusk mix both sets of light. */

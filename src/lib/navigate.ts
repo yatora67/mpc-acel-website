@@ -98,7 +98,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
     const to = link && document.getElementById(link.hash.slice(1));
     if (!to || e.metaKey || e.ctrlKey) return;
-    e.preventDefault(); history.replaceState(null, "", link.hash);
+    e.preventDefault(); if (link.hash !== location.hash) history.pushState(null, "", link.hash);
     const y = place(to)[0];
     if (!link.dataset.slow) { // the camera flies straight there; the text waits until it lands
       stop(); clearTimeout(landing);
@@ -106,6 +106,15 @@ export function navigate(onMove: (part: string, step: number) => void) {
       scrollTo(0, y); arrive(to); return;
     }
     go(y, 4, to); arrive(to);
+  };
+  // Back and forward: the browser returns to the old place on the page. An address with a part goes to that part.
+  const back = () => {
+    stop(); clearTimeout(idle);
+    setTimeout(() => {
+      const to = sections.find((s) => s.id && `#${s.id}` === location.hash), now = sections.find((s) => { const [a, b] = place(s); return scrollY >= a - 2 && scrollY <= b + 2; });
+      if (to && now !== to) scrollTo(0, place(to)[0]);
+      update(); later();
+    }, 60);
   };
   // Tabbing into a part that is not on screen brings the camera there.
   const focus = (e: FocusEvent) => {
@@ -120,14 +129,14 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   addEventListener("scroll", scroll, { passive: true }); addEventListener("wheel", wheel, { passive: true });
   addEventListener("touchstart", down, { passive: true }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
-  addEventListener("keydown", wheel); document.addEventListener("click", click); document.addEventListener("focusin", focus);
+  addEventListener("popstate", back); addEventListener("keydown", wheel); document.addEventListener("click", click); document.addEventListener("focusin", focus);
   const ro = new ResizeObserver(measure); ro.observe(document.body); document.querySelectorAll(".reel, .reel > *").forEach((el) => ro.observe(el));
   addEventListener("resize", measure); measure();
   return {
     measure,
     end() {
       stop(); clearTimeout(idle); ro.disconnect(); removeEventListener("resize", measure); root.classList.remove("travel", "flying"); clearTimeout(landing);
-      removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", wheel); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
+      removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", wheel); removeEventListener("popstate", back); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       document.removeEventListener("click", click); document.removeEventListener("focusin", focus);
       sections.forEach((el) => { el.classList.remove("live"); el.style.removeProperty("--reel"); });
     },
