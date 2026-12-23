@@ -2,6 +2,18 @@
 <html lang="en" data-machine="loading">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // A file of the page itself did not arrive, such as in the seconds after a new version was published: load the page again, twice at most.
+      addEventListener("error", (e) => {
+        const file = e.target?.href || e.target?.src, root = document.documentElement;
+        if (!/\/assets\/[^/]+\.(js|css)$/.test(file ?? "") || root.dataset.machine === "ready" || root.dataset.again) return;
+        try {
+          const [tries, since] = (sessionStorage.getItem("again") ?? "0 0").split(" ").map(Number), fresh = Date.now() - since > 60000, now = fresh ? 1 : tries + 1;
+          if (now > 2) return;
+          sessionStorage.setItem("again", `${now} ${fresh ? Date.now() : since}`); root.dataset.again = "true"; setTimeout(() => location.reload(), now * 1500);
+        } catch { /* nothing can be remembered, so it could go on forever */ }
+      }, true);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d1640" />
     <meta name="description" content="The Alliance of Computer Engineering Leaders at Marikina Polytechnic College. Meet the officers and see what we do." />
