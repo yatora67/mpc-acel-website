@@ -255,7 +255,8 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   // `switched`: the power is on, because it was pressed or because the visitor travelled past the button. It stays on until it is turned off.
   // `pressed`: it was, so it starts at once and nothing waits for the camera. `ran`: its desktop has started. `glow`: how far its lights have come on.
   // `stay`: it is being turned off where the visitor is, without going to the monitor.
-  let ran = false, switched = false, pressed = false, stay = false, glow = 0, top = 0, arrived = 0;
+  // `direct`: it is on, so the way between the first screen and the monitor no longer stops at the button.
+  let direct = false, ran = false, switched = false, pressed = false, stay = false, glow = 0, top = 0, arrived = 0;
   function ring(since: number, y: number) { // the dots chase each other: quick over the top, slow at the bottom
     const { c } = big; c.fillStyle = "#eff3ff";
     for (let i = 0; i < 6; i++) {
@@ -392,7 +393,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       marks[el.dataset.part!] = [top, Math.max(top + 1, top + box.height - innerHeight)];
     }
     end = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    keys = stops.map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at + (s.onward ? innerHeight * 0.5 : 0)), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest }; });
+    keys = stops.filter((s) => !(direct && s.shot === "power")).map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at + (s.onward ? innerHeight * 0.5 : 0)), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest }; });
     for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1);
     const [, , rw, rh] = tall ? shots.monitor.tall : shots.monitor.wide;
     deskWidth = Math.round(Math.min(W * rw, H * rh * 1.775)); document.documentElement.style.setProperty("--dw", `${deskWidth}px`);
@@ -568,6 +569,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     // Looking at the power button does not press it: the computer comes on when it is pressed, or once the camera heads for the monitor.
     if (!closing && top > 0.74) switched = true;
     const powered = still.matches || switched;
+    if (switched && arrived > -0.04 && !hop) pressed = true; // it has begun to start: going back now does not stop it
+    // Only changed where both ways lie on top of each other, so the camera never jumps.
+    if (direct !== switched && (top < 0.02 || arrived > -0.04) && !closing) { direct = switched; document.documentElement.classList.toggle("direct", direct); measure(); }
     glow = near(glow, +powered, 2.4);
     const on = Math.max(away, ease(glow));
     // Not pressed, it waits for the camera to face the screen. It is done once you have moved past it.
@@ -857,7 +861,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     dispose() {
       dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); lamps.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
-      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "finale");
+      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "direct", "finale");
       removeEventListener("scroll", scrolled); removeEventListener("pointerdown", down, { capture: true }); for (const t of touches) removeEventListener(t, fingers); lock(false, false); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);
       scene.traverse((o) => { if (o instanceof T.Mesh || o instanceof T.Points) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
       [...air.textures, art, ...maps, big.map, dial.map, blank, ...Object.values(hours).flatMap((h) => [h.reflections, ...h.maps])].forEach((t) => t.dispose());

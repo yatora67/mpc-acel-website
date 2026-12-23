@@ -47,7 +47,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - `src/lib/opening.ts` alone decides the first view, for the 3D scene and for the loading lines in `index.html`; do not position either of them anywhere else. The parts of `index.html` between markers are written by `node model/outline.mjs`: run it after changing `opening.ts` or the first words in `src/App.tsx`. Then load the page slowly and check that nothing jumps when the 3D appears, also after turning a phone.
 - The calendar marks the date of every post in News. A post about an event gets the date of the event.
 - Ones and zeros run down the monitor, and only the monitor, when it starts and when it shuts down (`binary` in `src/lib/machine.ts`).
-- Power on and Turn off work where the visitor is; the camera does not move for them. The computer stays on, also back at the first screen, until it is turned off. Travelling past the power button turns it on too.
+- Power on and Turn off work where the visitor is; the camera does not move for them. The computer stays on, also back at the first screen, until it is turned off. Travelling past the power button turns it on too. The camera only stops at that button while the computer is off (`direct`).
 - The title stands one word above the other on every screen, so the coloured letters read ACEL downwards.
 - While a window is dragged the camera holds still (`dragging`); otherwise the text on the monitor shimmers.
 - Nothing on the monitor opens over the page: a day of the calendar, or "More", makes its window fill the monitor (`full` in `src/components/Desktop.tsx`). Texts about the organization come from `src/lib/content.ts`; add a history or a mission only when the owner gives the words.
