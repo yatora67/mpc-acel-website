@@ -166,6 +166,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .desktop button { border: 0; padding: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
 .window { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.9cqw; background: var(--win); color: var(--white); box-shadow: 0 1.2cqw 3cqw rgb(4 8 30 / 0.45); cursor: grab; }
 .window:active { cursor: grabbing; }
+.window.held { will-change: translate; transition: none; } /* a layer of its own while it moves */
 .window.info { left: 3.5cqw; top: 3.5cqw; width: 46cqw; height: 20.5cqw; }
 .window.calendar { left: 51.5cqw; top: 3.5cqw; width: 45cqw; height: 43cqw; }
 .window.logic { left: 25.5cqw; top: 26cqw; width: 24cqw; height: 20.5cqw; }

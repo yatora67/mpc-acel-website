@@ -507,7 +507,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const way3 = new T.Vector3();
-  const nudge = { x: 0, y: 0, tx: 0, ty: 0 }; let loose = 0;
+  const nudge = { x: 0, y: 0, tx: 0, ty: 0 }, sway = { x: 0, y: 0 }; let loose = 0;
   const desktop = document.querySelector<HTMLElement>(".desktop"); let locked = "", kept: HTMLElement | undefined, landing = 0;
   /** What is not showing on the monitor cannot be pressed or reached with Tab, and nothing else opens while it shuts down. */
   function lock(dark: boolean, all: boolean) {
@@ -604,7 +604,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const drift = still.matches ? 0 : d * 0.006 * loose, pull = ease(clamp(clock - 1.2, 0, 1)); // the pointer waits until the outline has gone
     const reach = T.MathUtils.lerp(0.4, 1, T.MathUtils.smoothstep(d, 5, 16)); // wide views swing around the desk, close ones only lean
     const free = (1 - dive) ** 2; // no swaying while it aims
-    camera.position.x += (nudge.x * d * reach * pull + Math.sin(clock * 0.45) * drift) * free; camera.position.y += (nudge.y * d * reach * pull + Math.sin(clock * 0.6 + 1) * drift) * free; camera.position.setLength(d).add(look);
+    // While a window on the monitor is dragged the camera holds still, or everything on the screen would shimmer.
+    const loosely = document.documentElement.classList.contains("dragging") ? 0 : Math.min(1, dt * 14);
+    sway.x += (nudge.x * d * reach * pull + Math.sin(clock * 0.45) * drift - sway.x) * loosely; sway.y += (nudge.y * d * reach * pull + Math.sin(clock * 0.6 + 1) * drift - sway.y) * loosely;
+    camera.position.x += sway.x * free; camera.position.y += sway.y * free; camera.position.setLength(d).add(look);
     camera.lookAt(look);
     camera.near = clamp(d * 0.03, 0.05, 1); // from far away the screen and its frame need the finer depth
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);

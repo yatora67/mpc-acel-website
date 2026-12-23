@@ -121,7 +121,9 @@ export default function Desktop({ sky, events, failed, here, asked, openMenu, tu
   // Only a text longer than its window scrolls: phones draw what can scroll less sharply.
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { const text = box.current!.querySelector<HTMLElement>(".scroll"); if (!text) return; text.style.overflowY = "hidden"; if (text.scrollHeight > text.clientHeight + 1) text.style.overflowY = "auto"; });
-  const drag = useRef<{ id: Id; x: number; y: number; from: [number, number] }>(null);
+  const drag = useRef<{ id: Id; x: number; y: number; from: [number, number]; to?: [number, number] }>(null);
+  /** Ends a drag. Until then only the window itself was moved, so nothing else on the screen was drawn again. */
+  const drop = (el: HTMLElement) => { const d = drag.current; drag.current = null; el.classList.remove("held"); document.documentElement.classList.remove("dragging"); if (d?.to) setMoved((m) => ({ ...m, [d.id]: d.to })); };
   const front = (id: Id) => setOrder((o) => [...o.filter((k) => k !== id), id]);
   const toggle = (id: Id) => {
     if (full && full !== id) setFull(undefined);
@@ -144,12 +146,14 @@ export default function Desktop({ sky, events, failed, here, asked, openMenu, tu
         const d = drag.current, el = e.currentTarget, room = el.offsetParent as HTMLElement;
         if (!d || d.id !== id) return;
         const unit = room.clientWidth / 100, keep = (v: number, start: number, size: number, all: number) => Math.min((all - size - start) / unit, Math.max(-start / unit, v));
-        setMoved((m) => ({ ...m, [id]: [
+        if (!d.to) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return; el.classList.add("held"); document.documentElement.classList.add("dragging"); } // the camera holds still meanwhile (src/lib/machine.ts)
+        d.to = [
           keep(d.from[0] + (e.clientX - d.x) / unit, el.offsetLeft, el.offsetWidth, room.clientWidth),
           keep(d.from[1] + (e.clientY - d.y) / unit, el.offsetTop, el.offsetHeight, room.clientHeight * 0.889),
-        ] }));
+        ];
+        el.style.translate = d.to.map((v) => `${v}cqw`).join(" ");
       }}
-      onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+      onPointerUp={(e) => drop(e.currentTarget)} onPointerCancel={(e) => drop(e.currentTarget)}
     >
       <header>
         <Icon d={icons[id]} /><span>{titles[id]}</span>
