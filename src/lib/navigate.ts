@@ -9,6 +9,8 @@ const restsOf = (el: HTMLElement): Range[] => {
   const reel = el.querySelector<HTMLElement>(".reel");
   if (reel && reel.scrollHeight > reel.clientHeight + 24) return [[0, 1]];
   const own = el.dataset.rests?.split(" ").map(Number);
+  // Once the computer is on there is nothing to do at its power button, so the camera goes straight on (src/lib/machine.ts).
+  if (el.dataset.part === "top" && document.documentElement.classList.contains("direct")) return [[0, 0]];
   return (own ?? RESTS[el.dataset.part!] ?? [0]).map((f) => [f, f]);
 };
 /** Where a section's content shows. Everywhere else it is the whole section. */
