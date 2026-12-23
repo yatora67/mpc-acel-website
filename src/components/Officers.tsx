@@ -1,7 +1,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Officer } from "../lib/content";
 import OfficerCard from "./OfficerCard";
 
@@ -15,7 +15,38 @@ ScrollTrigger.config({ ignoreMobileResize: true });
  */
 export default function Officers({ officers, plain }: { officers: Officer[]; plain: boolean }) {
   const root = useRef<HTMLElement>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
+  // One officer at a time: first selected and enlarged, then turned with the Details key.
+  const [pick, setPick] = useState<{ id: number; open: boolean } | null>(null);
+  const picked = pick?.id;
+  useLayoutEffect(() => {
+    const card = root.current!.querySelector<HTMLElement>(`[data-id="${picked}"]`), box = card?.querySelector<HTMLElement>(".package");
+    if (!card || !box) return;
+    const quick = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480, before = box.getBoundingClientRect();
+    const place = () => { // in the middle of the screen, as large as fits, while its place in the row stays free
+      const li = card.getBoundingClientRect(), tall = innerWidth < innerHeight, w = Math.min(innerWidth * (tall ? 0.88 : 0.6), innerHeight * (tall ? 0.7 : 0.86) * (832 / 960), 680), h = w * (960 / 832);
+      Object.assign(box.style, { position: "absolute", width: `${w}px`, left: `${(innerWidth - w) / 2 - li.left}px`, top: `${(innerHeight - h) / 2 + (tall ? innerHeight * 0.03 : 0) - li.top}px` });
+    };
+    /** Grows or shrinks from where the card just was. */
+    const move = (from: DOMRect) => {
+      const to = box.getBoundingClientRect();
+      box.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: quick, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    };
+    card.style.height = `${card.offsetHeight}px`; place(); move(before);
+    const drop = () => setPick(null);
+    // The row may still be gliding to its place, so only the visitor's own move puts the card back.
+    const scrolled = () => { const r = root.current!.getBoundingClientRect(); if (r.bottom < innerHeight * 0.5 || r.top > innerHeight * 0.5) drop(); else place(); };
+    const travel = (e: Event) => { if (!(e.target as HTMLElement).closest?.(".picked .details")) drop(); };
+    const key = (e: KeyboardEvent) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) travel(e); };
+    // A press beside the card only puts it back; it does not also press what lies behind it.
+    const outside = (e: MouseEvent) => { const on = e.target as HTMLElement; if (card.contains(on)) return; if (!on.closest("a, button")) { e.stopPropagation(); e.preventDefault(); } drop(); };
+    addEventListener("scroll", scrolled, { passive: true }); addEventListener("wheel", travel, { passive: true }); addEventListener("touchmove", travel, { passive: true }); addEventListener("keydown", key); addEventListener("resize", drop); document.addEventListener("click", outside, true);
+    return () => {
+      removeEventListener("scroll", scrolled); removeEventListener("wheel", travel); removeEventListener("touchmove", travel); removeEventListener("keydown", key); removeEventListener("resize", drop); document.removeEventListener("click", outside, true);
+      const now = box.getBoundingClientRect();
+      card.style.height = ""; box.removeAttribute("style"); move(now);
+      card.animate([{ zIndex: 3 }, { zIndex: 3 }], { duration: quick }); // stays on top until it is back in the row
+    };
+  }, [picked]);
 
   useGSAP(() => {
     const section = root.current!;
@@ -26,12 +57,13 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     if (!plain) {
       section.classList.add("sideways");
       const HOLD = 0.95; // the last 5% lets the signal turn back down
-      let pace = 1, lead = 0, drop = 0, total = 0, travel = 0;
+      let group = 1, reach = 0, pace = 1, lead = 0, drop = 0, total = 0, travel = 0;
       let stops: number[] = [];
 
       const measure = () => {
         // As many officers as fit side by side; the first group stands in the middle on arrival.
-        const step = cards[1].offsetLeft - cards[0].offsetLeft, wide = cards[0].offsetWidth, group = innerWidth < innerHeight ? 1 : Math.max(1, Math.floor((innerWidth * 0.94 - wide) / step) + 1);
+        const step = cards[1].offsetLeft - cards[0].offsetLeft, wide = cards[0].offsetWidth;
+        group = innerWidth < innerHeight ? 1 : Math.max(1, Math.floor((innerWidth * 0.94 - wide) / step) + 1);
         track.style.paddingInline = `${(innerWidth - wide - step * (group - 1)) / 2}px`;
         const W = track.scrollWidth, H = track.clientHeight, V = innerWidth;
         travel = W - V; pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
@@ -78,12 +110,13 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
           }
           return lo;
         });
+        reach = stops[group - 1] - stops[0] + 2; // the signal runs on through the whole group in view
       };
 
       const show = (length: number) => {
         live.style.strokeDashoffset = `${total - length}`;
         const now = stops.filter((s) => length >= s).length - 1; // one at a time, in order, like the queue of a processor
-        cards.forEach((card, i) => { card.classList.toggle("on", i <= now); card.classList.toggle("now", i === now); });
+        cards.forEach((card, i) => { card.classList.toggle("on", i <= now); card.classList.toggle("now", i <= now && i > now - group); });
       };
 
       const size = () => { measure(); section.style.height = `${travel * pace + innerHeight}px`; };
@@ -91,7 +124,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       ScrollTrigger.addEventListener("refreshInit", size);
       const approach = ScrollTrigger.create({
         trigger: section, start: "top 65%", end: "top top",
-        onUpdate: (s) => show(s.progress * lead),
+        onUpdate: (s) => show(s.progress * (lead + reach)),
       });
       const pin = ScrollTrigger.create({
         trigger: section, start: "top top", end: () => `+=${travel * pace}`,
@@ -102,15 +135,15 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         const run = Math.min(1, s.progress / HOLD);
         const fall = Math.max(0, (s.progress - HOLD) / (1 - HOLD));
         gsap.set(track, { x: -travel * run }); track.style.setProperty("--held", `${travel * run}px`);
-        if (s.progress > 0) show(lead + (total - drop - lead) * run + drop * fall);
-        else show(approach.progress * lead);
+        if (s.progress > 0) show(Math.min(total - drop, lead + reach + (total - drop - lead) * run) + drop * fall);
+        else show(approach.progress * (lead + reach));
       }
 
       // Tabbing to an officer who is off screen scrolls the page until they are centered.
       const follow = (e: FocusEvent) => {
         const el = e.target as HTMLElement;
         const card = el.closest<HTMLElement>(".officer");
-        if (!card || !el.matches(":focus-visible")) return;
+        if (!card || !el.matches(":focus-visible") || section.querySelector(".picked")) return;
         const x = card.offsetLeft + card.offsetWidth / 2 - innerWidth / 2;
         const run = gsap.utils.clamp(0, 1, x / travel);
         scrollTo({ top: pin.start + run * HOLD * (pin.end - pin.start), behavior: "instant" });
@@ -159,8 +192,10 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
             <OfficerCard
               key={o.id}
               officer={o}
-              open={openId === o.id}
-              onToggle={(open) => setOpenId(open ? o.id : null)}
+              picked={picked === o.id}
+              open={picked === o.id && !!pick?.open}
+              onPick={(on) => setPick(on ? { id: o.id, open: false } : null)}
+              onToggle={(open) => setPick({ id: o.id, open })}
             />
           ))}
         </ol>

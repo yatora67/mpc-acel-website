@@ -105,8 +105,8 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .travel .live > .hold { opacity: 1; pointer-events: auto; transition: opacity 0.45s 0.12s; }
 .travel.flying .hold { opacity: 0; transition: opacity 0.2s; }
 /* Text rises into focus, one line after another */
-.travel .hold :is(h1, h2:not(.window h2), .on-button, .work li, .reel > *, .invite p, .invite ul) { translate: 0 0.55em; filter: blur(10px); clip-path: inset(-0.2em -1em 100% -1em); transition: translate 0.9s var(--out), filter 0.7s, clip-path 0.9s var(--out), opacity 0.4s; transition-delay: calc(var(--wait, 0.12s) + var(--i, 0) * 0.11s); }
-.travel:not(.flying) .live > .hold :is(h1, h2:not(.window h2), .on-button, .work li, .reel > *, .invite p, .invite ul) { translate: none; filter: none; clip-path: inset(-0.2em -1em -0.3em -1em); }
+.travel .hold :is(h1, h2:not(.window h2, .sideways h2), .on-button, .work li, .reel > *, .invite p, .invite ul) { translate: 0 0.55em; filter: blur(10px); clip-path: inset(-0.2em -1em 100% -1em); transition: translate 0.9s var(--out), filter 0.7s, clip-path 0.9s var(--out), opacity 0.4s; transition-delay: calc(var(--wait, 0.12s) + var(--i, 0) * 0.11s); }
+.travel:not(.flying) .live > .hold :is(h1, h2:not(.window h2, .sideways h2), .on-button, .work li, .reel > *, .invite p, .invite ul) { translate: none; filter: none; clip-path: inset(-0.2em -1em -0.3em -1em); }
 .on-button, .reel > *, .invite p, .work li:nth-child(2) { --i: 1; }
 .invite ul, .work li:nth-child(3) { --i: 2; }
 .on-part { cursor: pointer; }
@@ -309,13 +309,13 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .track { position: relative; }
 .officers h2 { padding-inline: var(--edge) 6vw; margin-bottom: 3rem; }
 .track > ol { display: flex; gap: 2.5rem; padding-inline: var(--edge); flex-wrap: wrap; }
-.officer { min-width: 0; overflow-wrap: anywhere; flex: 0 0 min(88vw, 24rem); }
+.officer { position: relative; min-width: 0; user-select: none; -webkit-user-select: none; overflow-wrap: anywhere; flex: 0 0 min(88vw, 24rem); }
 /* Each officer is a rendered module (model/officer.py). The numbers place the screen and the key on that picture. */
 .package { position: relative; perspective: 1600px; container-type: inline-size; }
 .flip { position: relative; aspect-ratio: 832 / 960; transform-style: preserve-3d; transition: transform 0.7s var(--out); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .package { transition: translate 0.5s var(--out); }
-  .package:hover { translate: 0 -1.2%; }
+  .officer .package { transition: translate 0.5s var(--out), opacity 0.35s; }
+  .officer:not(.picked) .package:hover { translate: 0 -1.2%; }
 }
 .flip.open { transform: rotateY(180deg); }
 .front, .back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
@@ -330,7 +330,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .front .display > *, .front .display::after { opacity: 0.6; transition: opacity 0.4s; }
 .officer.on .front .display > *, .officer.on .front .display::after { opacity: 1; }
 .officer.on .front .display { background: var(--navy); }
-.sideways .officer.on:not(.now) :is(.front::before, .front .display > *) { opacity: 0.8; }
+.sideways .officer.on:not(.now, .picked) .front::before, .sideways .officer.on:not(.now, .picked) .front .display > * { opacity: 0.8; }
 .vacant { justify-content: flex-end; }
 .officer .vacant h3 { padding-top: 0; font-size: 8.7cqw; }
 .vacant .line { margin: 0; padding: 0 3cqw 1.6cqw; color: var(--sky); font-weight: 600; }
@@ -340,14 +340,24 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .portrait span { font-size: min(38cqw, 78cqh); font-weight: 650; letter-spacing: -0.02em; line-height: 1; }
 .officer h3 { flex: none; padding: 3cqw 3cqw 3.4cqw; font-size: 7.4cqw; letter-spacing: -0.02em; line-height: 0.98; }
 .line { flex: none; margin-top: -1.6cqw; padding: 0 3cqw 3cqw; font-size: max(0.875rem, 3.6cqw); line-height: 1.25; }
-.press { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: var(--white); font: inherit; cursor: pointer; }
-.back .press { inset: 79% 14% 8% 54%; }
-.press span { position: absolute; left: 56.9%; top: 81.67%; width: 23.85%; height: 6.67%; display: grid; place-items: center; font-size: max(0.8rem, 3.6cqw); font-weight: 650; }
-.back .press span { inset: 20.5% auto auto 9%; width: 74.5%; height: 51.3%; }
-.press:hover span { background: var(--sky); color: var(--ink); }
-.press:active span { background: var(--white); }
-.press:focus-visible { outline: none; box-shadow: none; }
-.press:focus-visible span { outline: 4px solid var(--white); box-shadow: 0 0 0 7px var(--ink); }
+.press { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.key { position: absolute; left: 56.9%; top: 81.67%; width: 23.85%; height: 6.67%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--white); font: 650 max(0.8rem, 3.6cqw) / 1 "Sofia Sans Variable", system-ui, sans-serif; cursor: pointer; }
+.key::after { content: ""; position: absolute; inset: -11px -8px; } /* easier to press than it looks */
+.key:hover { background: var(--sky); color: var(--ink); }
+.key:active { background: var(--white); color: var(--ink); }
+.press:focus-visible { outline-offset: -6px; }
+.key:focus-visible { outline: 4px solid var(--white); outline-offset: 0; box-shadow: 0 0 0 7px var(--ink); }
+/* The selected officer stands in front, the others step back */
+.officer.picked { z-index: 3; }
+.officer.picked .front::before, .officer.picked .front .display > *, .officer.picked .front .display::after { opacity: 1; }
+.officer.picked .front .display { background: var(--navy); }
+.officer .package { transition: opacity 0.35s; }
+.track:has(.picked) .officer:not(.picked) .package { opacity: 0.22; }
+.track:has(.picked) .track-trace { opacity: 0.25; }
+.picked .details { padding: 4.5cqw; font-size: max(1.05rem, 3.1cqw); line-height: 1.4; }
+.picked .details h4 ~ h4 { margin-top: 0.9em; padding-top: 0.8em; }
+.picked .position { font-size: max(0.95rem, 3.4cqw); }
+.picked .key { font-size: max(0.8rem, 3cqw); }
 .back .display { background: var(--white); color: var(--ink); }
 .back .position { background: var(--ink); color: var(--white); }
 .details { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; padding: 2.6cqw 3cqw; font-size: max(1rem, 4cqw); line-height: 1.22; }
@@ -362,10 +372,12 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .sideways .hold { padding: 0; overflow: clip; touch-action: pan-y; }
 .sideways .track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; }
 .sideways .track-trace { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-/* The heading stays above the row */
-.sideways h2 { position: absolute; left: var(--margin); top: calc(var(--bar) + 1.5svh); padding: 0; margin: 0; font-size: min(4.4vw, 7.6svh); white-space: nowrap; translate: var(--held, 0); }
+/* The heading stays in place above the row, on the line of the logo */
+.sideways h2 { position: absolute; left: calc(var(--margin) + 68px + 1.25rem); top: calc(1.1rem + 34px); padding: 0; margin: 0; font-size: min(3.6vw, 7svh); line-height: 1; white-space: nowrap; translate: var(--held, 0) -50%; }
 .sideways .hold::before { content: ""; position: absolute; inset: 0 0 auto; height: 34svh; background: linear-gradient(180deg, rgb(13 22 64 / 0.9) 35%, rgb(13 22 64 / 0)); }
 .sideways .track > ol { display: flex; gap: 3vw; padding: 0; overflow: visible; }
+/* The row fades out under the section indicator */
+.sideways .hold::after { content: ""; position: absolute; z-index: 2; inset: 0 0 0 auto; width: calc(var(--margin) * 2.4); background: linear-gradient(270deg, rgb(13 22 64 / 0.94) 45%, rgb(13 22 64 / 0)); pointer-events: none; }
 .sideways .officer { flex: none; width: 46vh; transform: translateY(0); }
 .sideways .officer:nth-child(even) { margin-top: 9vh; margin-bottom: -3vh; }
 .sideways .officer:nth-child(odd) { margin-top: 1vh; }
@@ -433,12 +445,16 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem 42px 2.5rem var(--margin); }
   .join p { margin-top: 1rem; }
   .sideways .officer { width: min(40vh, 68vw); }
+  .sideways .hold::after { width: 56px; opacity: 0.75; }
+  .picked .details { padding: 3.4cqw 4.5cqw; line-height: 1.3; }
+  .picked .details h4 ~ h4 { margin-top: 0.5em; padding-top: 0.5em; }
   .sideways .track > ol { gap: 1vw; }
-  .sideways h2 { top: calc(var(--bar) + 2.5svh); font-size: min(9.6vw, 5svh); }
+  .sideways h2 { left: var(--margin); top: calc(var(--bar) + 2.5svh); font-size: min(9.6vw, 5svh); translate: var(--held, 0); }
 }
 
 @media (max-height: 559.98px) and (orientation: landscape) {
   .bar { padding-top: 0.6rem; }
+  .sideways h2 { left: calc(var(--margin) + 44px + 1rem); top: calc(0.6rem + 22px); }
   .shop .reel > ul { grid-template-columns: 1fr; }
   .shop li:has(.pictures) { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; }
   .trace { display: none; }
@@ -461,6 +477,8 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .join h2 { font-size: 16svh; }
   .join p { margin-top: 0.7rem; font-size: 1.05rem; }
   .sideways .officer { width: 60vh; }
+  .picked .details { padding: 2.6cqw 4.5cqw; font-size: 0.95rem; line-height: 1.2; }
+  .picked .details h4 ~ h4 { margin-top: 0.35em; padding-top: 0.35em; }
   .sideways .officer:nth-child(n) { margin-block: 2.5rem 0; }
   .work p { margin-top: 0.2rem; font-size: 1rem; }
   .work ul { gap: 0.4rem; }
@@ -506,4 +524,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 @media (orientation: portrait) and (max-width: 599.98px) {
   .plain .track > ol { grid-template-columns: 1fr 1fr; gap: 1.25rem 0.75rem; padding-inline: var(--margin); }
+  /* Too small for a word on the key; selected, there is room */
+  .plain .officer:not(.picked) .key span { font-size: 0; }
+  .plain .officer:not(.picked) :is(.line, .position) { font-size: 0.75rem; }
 }

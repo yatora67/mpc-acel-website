@@ -6,7 +6,7 @@ const initials = (name: string) => {
   return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
 };
 
-type Props = { officer: Officer; open: boolean; onToggle: (open: boolean) => void };
+type Props = { officer: Officer; /** Enlarged in the middle of the screen. */ picked: boolean; /** Turned to its back. */ open: boolean; onPick: (picked: boolean) => void; onToggle: (open: boolean) => void };
 
 function Links({ title, links }: { title: string; links: CardLink[] }) {
   return (
@@ -23,8 +23,9 @@ function Links({ title, links }: { title: string; links: CardLink[] }) {
   );
 }
 
-/** A module on the motherboard. Front: photo and name on its screen. Back: contact details, socials and folders. */
-export default function OfficerCard({ officer: o, open, onToggle }: Props) {
+/** A module on the motherboard. Front: photo and name on its screen. Back: contact details, socials and folders.
+ * Pressing it selects and enlarges it; only its Details key turns it. */
+export default function OfficerCard({ officer: o, picked, open, onPick, onToggle }: Props) {
   const front = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -43,7 +44,7 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
   }, [open]);
 
   return (
-    <li className="officer" onKeyDown={(e) => { if (open && e.key === "Escape") onToggle(false); }}>
+    <li className={picked ? "officer picked" : "officer"} data-id={o.id} onKeyDown={(e) => { if (e.key !== "Escape" || !picked) return; if (open) onToggle(false); else onPick(false); }}>
       <div className="package">
         <div className={open ? "flip open" : "flip"}>
           <div className="front" inert={open}>
@@ -55,16 +56,14 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
               <h3>{who}</h3>
               {o.line && <p className="line">{o.line}</p>}
             </div>
-            <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
-              <span aria-hidden="true">Details</span>
-            </button>
+            <button type="button" className="press" aria-pressed={picked} aria-label={picked ? `Put ${who} back` : `Select ${who}`} onClick={() => onPick(!picked)} />
+            <button ref={front} type="button" className="key" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}><span aria-hidden="true">Details</span></button>
           </div>
           <div
             className="back"
             inert={!open}
             role="group"
             aria-label={`Details for ${who}`}
-            onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) onToggle(false); }}
           >
             <div className="display">
               <p className="position">{o.position}</p>
@@ -74,9 +73,7 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
                 <Links title="Folders" links={o.folders} />
               </div>
             </div>
-            <button ref={close} type="button" className="press" aria-label={`Close details for ${who}`} onClick={() => onToggle(false)}>
-              <span aria-hidden="true">Close</span>
-            </button>
+            <button ref={close} type="button" className="key" aria-label={`Close details for ${who}`} onClick={() => onToggle(false)}><span aria-hidden="true">Close</span></button>
           </div>
         </div>
       </div>
