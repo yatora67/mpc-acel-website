@@ -46,12 +46,17 @@
          src/components/Machine.tsx moves it and ends it. The lines come from model/outline.mjs. */
       body { background: #0d1640; } /* on body: a colour on html would hide the 3D behind the page */
       #startup { position: fixed; inset: 0; z-index: 6; color: #c9d3fb; font: 600 1rem/1.3 "Sofia Sans Variable", system-ui, sans-serif; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.7s, visibility 0s 0.7s; }
-      html[data-machine="loading"] #startup.show, #startup.slow { opacity: 1; visibility: visible; transition: none; }
+      html:is(:not([data-machine]), [data-machine="loading"]) #startup, #startup.slow { opacity: 1; visibility: visible; transition: none; }
       html[data-machine="off"] #startup { display: none; }
       /* The same rectangle as the canvas (.machine in src/styles.css), so one pixel here is one pixel there, also behind a browser bar */
       #startup > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; fill: none; stroke: #8e9be0; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
       #startup > svg path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, max(0, (var(--first, 0) + var(--p, 0) * (1 - var(--first, 0))) * (var(--n) + 5) - var(--i)) / 6)); transition: stroke-dashoffset 0.5s linear; }
-      #startup.show { --first: 0.2; } /* the page itself is here, so the monitor is drawn at once */
+      #startup { --first: 0.8; } /* the whole computer is drawn at once, its small parts as the files arrive */
+      #startup > svg path { animation: drawn 0.5s calc(var(--i) * 12ms) both; }
+      @keyframes drawn { from { stroke-dashoffset: 1; } }
+      /* There is nothing to switch on yet. Its place is kept, so nothing moves when it comes */
+      html:is(:not([data-machine]), [data-machine="loading"]) .on-button { visibility: hidden; opacity: 0; }
+      .on-button { transition: opacity 0.6s 0.5s; }
       /* The words stand between the logo and the menu, above the drawing and where no part has its text */
       #startup .words { position: absolute; left: 50%; top: calc(1.1rem + 34px); translate: -50% -50%; width: max-content; max-width: calc(90vw - 112px); display: grid; justify-items: center; gap: 0.35rem; font-size: 0.875rem; text-align: center; }
       #startup .words i { display: block; width: 7rem; height: 3px; background: linear-gradient(#c9d3fb, #c9d3fb) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat rgb(142 155 224 / 0.35); transition: background-size 0.5s linear; }
@@ -67,7 +72,7 @@
       @media (orientation: landscape) and (max-height: 559.98px) { html[data-here="top"] #startup .words { left: calc(5vw + 44px + 1rem); top: calc(0.6rem + 22px); } }
       @media (orientation: landscape) and (max-height: 559.98px) { html[data-here]:not([data-here="top"]) #startup .words { top: calc(0.6rem + 22px); } }
       html:has(dialog[open]) #startup { visibility: hidden !important; }
-      @media (prefers-reduced-motion: reduce) { #startup > svg path, #startup .words i { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #startup > svg path, #startup .words i { transition: none; animation: none; } }
     </style>
   </head>
   <body>
@@ -84,8 +89,8 @@
       (function () {
         var root = document.documentElement, box = document.getElementById("startup"), button = box.querySelector("button");
         var loading = function () { return root.dataset.machine === "loading"; };
-        // A quick start shows nothing. A slow one says so, and later offers the page without 3D.
-        setTimeout(function () { if (loading()) { box.className = "show"; box.querySelector("p").textContent = "Loading computer\u2026"; } }, 350);
+        box.querySelector("p").textContent = "Loading computer\u2026";
+        // A slow start offers the page without 3D.
         setTimeout(function () { if (loading()) button.hidden = false; }, Math.max(0, 8000 - performance.now()));
         button.onclick = function () { root.setAttribute("data-flat", ""); root.dataset.machine = "off"; dispatchEvent(new Event("flat")); };
       })();
