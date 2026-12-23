@@ -3,6 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Machine, { type Mounted } from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
+import Calendar from "./components/Calendar";
 import Connect from "./components/Connect";
 import Cue from "./components/Cue";
 import Desktop from "./components/Desktop";
@@ -46,6 +47,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   };
   const [here, setHere] = useState("top");
   const [menuOpen, setMenuOpen, leaveMenu] = useMenu();
+  const [datesOpen, setDatesOpen] = useMenu();
   const place = useRef<((spots: Spots) => void) | null>(null);
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
   const shutDown = useRef<((done: () => void) => boolean) | null>(null);
@@ -118,7 +120,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
       <main>
         <section id="top" data-part="top" className="start">
           <div className="hold">
-            <h1>Alliance of Computer Engineering Leaders</h1>
+            <h1 aria-label="Alliance of Computer Engineering Leaders"><b>A</b>lliance of <b>C</b>omputer <b>E</b>ngineering <b>L</b>eaders</h1>
             <a href="#about" className="on-button" data-slow="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg>Power on</a>
           </div>
         </section>
@@ -151,10 +153,11 @@ export default function App({ away, dived, portal, enterShop }: Props) {
           <div className="hold">
             <div className="panel">
               <h2>News</h2>
+              <button type="button" className="to-dates" onClick={() => setDatesOpen(true)}>Open the calendar</button>
               <div className="reel">
                 {announcements?.length ? (
                   <ul>
-                    {announcements.map((a) => (
+                    {announcements.slice(0, 12).map((a) => (
                       <li key={a.id}>
                         <time dateTime={a.date}>{showDate(a.date)}</time>
                         <h3>{a.title}</h3>
@@ -212,6 +215,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
           </div>
         </section>
       </main>
+      <Calendar open={datesOpen} close={() => setDatesOpen(false)} events={announcements} failed={failed.news} />
       <Trace here={here} openMenu={() => setMenuOpen(true)} />
     </div>
   );

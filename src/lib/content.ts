@@ -65,5 +65,5 @@ async function read<T>(query: string, again = true): Promise<T[]> {
 }
 
 export const loadOfficers = () => read<Officer>("officers?select=*&order=sort,id");
-export const loadAnnouncements = () => read<Announcement>("announcements?select=*&order=date.desc,id.desc&limit=12");
+export const loadAnnouncements = () => read<Announcement>("announcements?select=*&order=date.desc,id.desc&limit=100");
 export const loadFiles = () => read<SharedFile>("files?select=*&order=added.desc,id.desc&limit=60");

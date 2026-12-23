@@ -33,9 +33,9 @@
       #caret { position: fixed; z-index: 6; left: 0; top: 0; width: 0.09em; height: 0.78em; background: #c9d3fb; pointer-events: none; animation: caret 1s steps(1) infinite; }
       @keyframes caret { 50% { opacity: 0; } }
       html:has(dialog[open]) #caret { visibility: hidden; }
-      /* The logo is drawn in light as well (model/logo.py) and becomes itself together with the computer. It lies where .mark does in src/styles.css */
+      /* The gear and its ring at once, the figures as the files arrive. The logo is drawn in light as well (model/logo.py) and becomes itself together with the computer. It lies where .mark does in src/styles.css */
       #emblem { position: fixed; z-index: 21; left: 5vw; top: 1.1rem; width: 68px; height: 68px; overflow: visible; fill: none; stroke: #c9d3fb; stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; visibility: hidden; opacity: 0; filter: drop-shadow(0 0 3px rgb(142 155 224 / 0.9)); transition: opacity 0.9s 0.15s, visibility 0s 1.05s; }
-      #emblem path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, max(0, (0.12 + 0.88 * var(--p, 0)) * (var(--n) + 5) - var(--i)) / 6)); transition: stroke-dashoffset 0.6s linear; }
+      #emblem path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, max(0, (0.47 + 0.53 * var(--p, 0)) * (var(--n) + 5) - var(--i)) / 6)); transition: stroke-dashoffset 0.6s linear; }
       html:is(:not([data-machine]), [data-machine="loading"]) #emblem { visibility: visible; opacity: 1; transition: none; }
       html[data-machine="loading"] .mark img { opacity: 0; }
       .mark img { transition: opacity 0.9s; }
@@ -53,17 +53,19 @@
       #startup > svg path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, max(0, (var(--first, 0) + var(--p, 0) * (1 - var(--first, 0))) * (var(--n) + 5) - var(--i)) / 6)); transition: stroke-dashoffset 0.5s linear; }
       #startup.show { --first: 0.2; } /* the page itself is here, so the monitor is drawn at once */
       /* The words stand between the logo and the menu, above the drawing and where no part has its text */
-      #startup .words { position: absolute; left: 50%; top: calc(1.1rem + 6px); translate: -50% 0; width: max-content; max-width: calc(90vw - 112px); display: grid; justify-items: center; gap: 0.35rem; font-size: 0.875rem; text-align: center; }
+      #startup .words { position: absolute; left: 50%; top: calc(1.1rem + 34px); translate: -50% -50%; width: max-content; max-width: calc(90vw - 112px); display: grid; justify-items: center; gap: 0.35rem; font-size: 0.875rem; text-align: center; }
       #startup .words i { display: block; width: 7rem; height: 3px; background: linear-gradient(#c9d3fb, #c9d3fb) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat rgb(142 155 224 / 0.35); transition: background-size 0.5s linear; }
       #startup p { margin: 0; }
       #startup button { min-height: 44px; padding: 0; border: 0; background: none; color: #eff3ff; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; pointer-events: auto; }
       #startup button[hidden] { display: none; }
+      #startup .words i + button { margin-block: -9px; } /* a large target, but the words stay level with the logo */
       html[data-here]:not([data-here="top"]) #startup > svg, #startup.slow > svg, #startup.slow i { display: none; }
       html[data-here]:not([data-here="top"]) #startup { z-index: 21; }
-      #startup.slow .words { top: 0.5rem; padding: 0.6rem 0.75rem 0.2rem; background: rgb(13 22 64 / 0.86); }
+      #startup.slow .words { top: 0.5rem; translate: -50% 0; padding: 0.6rem 0.75rem 0.2rem; background: rgb(13 22 64 / 0.86); }
       /* A wide screen has room for them on one line, beside the logo */
       @media (orientation: landscape) { html[data-here="top"] #startup .words { left: calc(5vw + 68px + 1.25rem); top: calc(1.1rem + 34px); translate: 0 -50%; max-width: none; padding-block: 0; grid-auto-flow: column; align-items: center; gap: 1rem; } }
       @media (orientation: landscape) and (max-height: 559.98px) { html[data-here="top"] #startup .words { left: calc(5vw + 44px + 1rem); top: calc(0.6rem + 22px); } }
+      @media (orientation: landscape) and (max-height: 559.98px) { html[data-here]:not([data-here="top"]) #startup .words { top: calc(0.6rem + 22px); } }
       html:has(dialog[open]) #startup { visibility: hidden !important; }
       @media (prefers-reduced-motion: reduce) { #startup > svg path, #startup .words i { transition: none; } }
     </style>
@@ -88,7 +90,7 @@
         button.onclick = function () { root.setAttribute("data-flat", ""); root.dataset.machine = "off"; dispatchEvent(new Event("flat")); };
       })();
     </script>
-    <div id="root"><!-- first screen --><main><section id="top" data-part="top" class="start live"><div class="hold"><h1>Alliance of Computer Engineering Leaders</h1><a href="#about" class="on-button" data-slow="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg>Power on</a></div></section></main><!-- /first screen --></div>
+    <div id="root"><!-- first screen --><main><section id="top" data-part="top" class="start live"><div class="hold"><h1 aria-label="Alliance of Computer Engineering Leaders"><b>A</b>lliance of <b>C</b>omputer <b>E</b>ngineering <b>L</b>eaders</h1><a href="#about" class="on-button" data-slow="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg>Power on</a></div></section></main><!-- /first screen --></div>
     <script>
       (() => {
         /* outline */
@@ -129,13 +131,15 @@
         const caret = document.createElement("i"), rest = document.createRange(), last = document.createRange(), start = performance.now();
         caret.id = "caret"; caret.ariaHidden = "true"; document.body.append(caret); CSS.highlights.set("untyped", new Highlight(rest));
         const end = () => { CSS.highlights.delete("untyped"); caret.remove(); clearInterval(typing); };
+        /** The place of a letter: the letters of ACEL are pieces of their own. */
+        const at = (title, n, after) => { const walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT); let text = walk.nextNode(); while (n > text.length || (after && n === text.length)) { n -= text.length; text = walk.nextNode(); } return [text, n]; };
         const type = () => {
-          const text = document.querySelector("#top h1")?.firstChild; // another one once React has started
-          if (!text || root.dataset.here !== "top" || root.dataset.machine === "off" || scrollY > 4) return end();
-          const count = Math.min(text.length, 1 + Math.floor((performance.now() - start) / 52));
-          if (count === text.length && root.dataset.machine === "ready") return end();
-          rest.setStart(text, count); rest.setEnd(text, text.length); last.setStart(text, count - 1); last.setEnd(text, count);
-          const box = last.getBoundingClientRect(), size = parseFloat(getComputedStyle(text.parentNode).fontSize);
+          const title = document.querySelector("#top h1"), length = title?.textContent.length; // another one once React has started
+          if (!title || root.dataset.here !== "top" || root.dataset.machine === "off" || scrollY > 4) return end();
+          const count = Math.min(length, 1 + Math.floor((performance.now() - start) / 52));
+          if (count === length && root.dataset.machine === "ready") return end();
+          rest.setStart(...at(title, count)); rest.setEnd(title, title.childNodes.length); last.setStart(...at(title, count - 1, true)); last.setEnd(...at(title, count));
+          const box = last.getBoundingClientRect(), size = parseFloat(getComputedStyle(title).fontSize);
           caret.style.fontSize = `${size}px`; caret.style.transform = `translate(${box.right + size * 0.05}px, ${box.top + box.height / 2 - size * 0.4}px)`;
         };
         const typing = setInterval(type, 26); type();

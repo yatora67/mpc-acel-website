@@ -122,6 +122,8 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .hint.show { opacity: 1; }
 
 /* Power */
+/* The letters of ACEL */
+.start h1 b { font-weight: inherit; color: #8fb0ff; }
 .start { height: 270vh; height: 270svh; }
 h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; padding-top: 0.5em; max-width: 11em; }
 .on-button { display: flex; width: fit-content; align-items: center; gap: 0.8rem; margin-top: 1.25rem; font-weight: 600; text-decoration: none; }
@@ -294,6 +296,39 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .shop-now:hover { background: var(--sky); }
 .shop-now:hover span { translate: 2px -2px; }
 .shop-now:active { background: var(--soft); }
+
+/* The calendar, opened from News and from the date on the monitor. A filled square marks a day with something posted, an empty one a holiday */
+.dates { box-sizing: border-box; width: min(100% - 1.5rem, 25rem); max-width: none; max-height: calc(100svh - 1.5rem); margin: auto; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain; background: var(--navy); color: var(--white); }
+.dates::backdrop { background: rgb(13 22 64 / 0.72); }
+:root:has(.dates[open]) { overflow: hidden; }
+.dates > div { padding: 0.9rem; }
+.dates header { display: flex; align-items: center; gap: 0.4rem; }
+.dates h2 { flex: 1; font-size: min(1.5rem, 5.8vw); line-height: 1; text-align: center; white-space: nowrap; }
+.dates header > :last-child { margin-left: 0.6rem; }
+.dates ol { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0.6rem 0 0; padding: 0; list-style: none; text-align: center; font-variant-numeric: tabular-nums; }
+.dates li[aria-hidden] { padding-block: 0.3rem; color: var(--sky); font-size: 0.85rem; font-weight: 600; }
+.dates li button { position: relative; width: 100%; height: clamp(36px, 7.4svh, 46px); padding: 0 0 7px; border: 0; background: none; color: inherit; font: 600 1.05rem/1 "Sofia Sans Variable", system-ui, sans-serif; cursor: pointer; }
+.dates li :is(.event, .feast)::after { content: ""; position: absolute; left: 50%; bottom: 5px; box-sizing: border-box; width: 8px; height: 8px; translate: -50% 0; border: 1.5px solid var(--sky); }
+.dates li .event::after { background: var(--sky); }
+.dates li [aria-current] { box-shadow: inset 0 0 0 1.5px var(--soft); }
+.dates li [aria-pressed="true"] { background: var(--white); color: var(--navy); }
+.dates li [aria-pressed="true"]::after { border-color: var(--royal); }
+.dates li [aria-pressed="true"].event::after { background: var(--royal); }
+.dates section { min-height: 7rem; margin-top: 0.75rem; padding: 0.75rem 0.25rem 0; border-top: 1.5px solid var(--soft); }
+.dates h3 { font-size: 1.25rem; }
+.dates section p { margin: 0.25rem 0 0; line-height: 1.35; overflow-wrap: anywhere; }
+.dates .feast:not(button) { color: var(--sky); font-weight: 600; }
+.dates article { margin-top: 0.7rem; }
+.dates h4 { margin: 0; font: 650 1.1rem/1.2 "Sofia Sans Variable", system-ui, sans-serif; }
+.dates .next, .to-dates { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 1rem/1.25 "Sofia Sans Variable", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.dates .next { margin-top: 0.4rem; }
+@media (hover: hover) { .dates li button:hover:not([aria-pressed="true"]) { background: rgb(239 243 255 / 0.14); } }
+@media (orientation: landscape) and (max-height: 640px), (min-width: 900px) and (orientation: landscape) {
+  .dates { width: min(100% - 1.5rem, 46rem); }
+  .dates > div { display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); column-gap: 1.75rem; }
+  .dates header { grid-column: 1 / 3; } .dates h2 { flex: none; min-width: 11rem; } .dates header > :last-child { margin-left: auto; }
+  .dates section { border: 0; }
+}
 
 /* The shop page, at /shop. While it is open the tour behind it waits, unseen but in its place. */
 [data-page="shop"] { overflow: hidden; }

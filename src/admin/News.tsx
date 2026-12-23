@@ -43,7 +43,7 @@ export default function News() {
         <p>Everyone can see these. The site shows the newest 12.</p>
         <label>Title<input name="title" maxLength={120} pattern=".*\S.*" title="A few words" required /></label>
         <label>Details<textarea name="body" rows={4} maxLength={2000} /></label>
-        <label>Date<input name="date" type="date" defaultValue={today()} required /></label>
+        <label>Date (marked on the calendar)<input name="date" type="date" defaultValue={today()} required /></label>
         <Button job={job}>Post announcement</Button>
         <Note job={job} />
       </form>
