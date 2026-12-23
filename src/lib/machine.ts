@@ -699,7 +699,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (!wait && !still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
     if (!wait) at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
-    const k = 1 - Math.exp(-dt * 3.2); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
+    const k = 1 - Math.exp(-dt * 2.6); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
     // Before the picture is drawn, because a changed canvas is empty. Slow device: first save on the blurred room, where it does not show, and only at the very end on the computer itself.
     if (real < 0.6 && !document.hidden) {
       seen++; slow += real;
@@ -734,7 +734,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (turned) { at = keys[i].y + part * (keys[i + 1].y - keys[i].y); turning = performance.now() + 900; chosen = undefined; }
     return changed;
   }
-  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
+  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.16; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.08; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
   const idle = (e: Event) => asleep || dive > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
