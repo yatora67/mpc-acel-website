@@ -12,11 +12,12 @@ import { circuit, DARK } from "./circuit";
 import type { Decor } from "./decor";
 import { holidayNow } from "./holidays";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
+import { FOV, opening as firstView, readRoom } from "./opening";
 
 /** What the parts react to. */
 export type Facts = { officers: number; net: "ask" | "ok" | "fail" };
 const MODEL = 2_120_000; // unpacked size of computer.glb, only for the loading picture
-const FOV = 30, V = Math.tan(T.MathUtils.degToRad(FOV / 2));
+const V = Math.tan(T.MathUtils.degToRad(FOV / 2));
 const clamp = T.MathUtils.clamp, ease = (t: number) => T.MathUtils.smoothstep(t, 0, 1);
 
 // Same finishes as model/kit.py: colour, metalness, roughness
@@ -337,7 +338,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1);
     const [, , rw, rh] = tall ? shots.monitor.tall : shots.monitor.wide;
     deskWidth = Math.round(Math.min(W * rw, H * rh * 1.775)); document.documentElement.style.setProperty("--dw", `${deskWidth}px`);
-    poses = keys.map((k) => pose(k.shot)); whole = pose(tall ? shots.overviewTall : shots.overview);
+    poses = keys.map((k) => pose(k.shot));
+    // The first screen has its own rule, shared with the loading outline, so the computer appears exactly on its lines.
+    const space = readRoom(), view = space && firstView(space);
+    if (view) poses[0] = [...view.at, ...view.from.map((v) => v * view.distance), view.x / W, view.y / H, 0, 1];
+    whole = pose(tall ? shots.overviewTall : shots.overview);
     slopes = poses.map((p, i) => p.map((_, j) => keys[i].rest || !poses[i - 1] || !poses[i + 1] ? 0 : (poses[i + 1][j] - poses[i - 1][j]) / (keys[i + 1].y - keys[i - 1].y)));
   }
   const through = (part: string, y: number) => { const [a, b] = marks[part] ?? [0, 1]; return (y - a) / (b - a); };
@@ -437,7 +442,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const way3 = new T.Vector3();
-  const nudge = { x: 0, y: 0, tx: 0, ty: 0 };
+  const nudge = { x: 0, y: 0, tx: 0, ty: 0 }; let loose = 0;
   const desktop = document.querySelector<HTMLElement>(".desktop");
   const bar = document.querySelector<HTMLElement>(".bar")!.style, corner = new T.Vector3();
   /** The part whose section is showing needs no label and takes nobody back to its start. The USB stick can still be pushed in. */
@@ -512,10 +517,12 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     look.set(now[0], now[1], now[2]);
     camera.position.set(now[3], now[4], now[5]);
     const d = camera.position.length();
-    const drift = still.matches ? 0 : d * 0.006; // the camera is never quite still
+    // The first view holds still, so nothing slides off the outline. Once they travel on, the camera is never quite still.
+    loose += (Math.max(away, ease(clamp(through("top", y) * 2, 0, 1))) - loose) * (1 - Math.exp(-dt * 3));
+    const drift = still.matches ? 0 : d * 0.006 * loose, pull = ease(clamp(clock - 1.2, 0, 1)); // the pointer waits until the outline has gone
     const reach = T.MathUtils.lerp(0.4, 1, T.MathUtils.smoothstep(d, 5, 16)); // wide views swing around the desk, close ones only lean
     const free = (1 - dive) ** 2; // no swaying while it aims
-    camera.position.x += (nudge.x * d * reach + Math.sin(clock * 0.45) * drift) * free; camera.position.y += (nudge.y * d * reach + Math.sin(clock * 0.6 + 1) * drift) * free; camera.position.setLength(d).add(look);
+    camera.position.x += (nudge.x * d * reach * pull + Math.sin(clock * 0.45) * drift) * free; camera.position.y += (nudge.y * d * reach * pull + Math.sin(clock * 0.6 + 1) * drift) * free; camera.position.setLength(d).add(look);
     camera.lookAt(look);
     camera.near = clamp(d * 0.03, 0.05, 1); // from far away the screen and its frame need the finer depth
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);
@@ -637,13 +644,17 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   }
   function wake() { if (!frame && !dead && !asleep && !document.hidden) frame = requestAnimationFrame(tick); }
   const sizeRoom = () => { const soft = [0.5, 0.4, 0.3, 0.3, 0.3][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); };
+  let fitted = "";
+  /** Says whether the canvas changed: then it is empty until it is drawn again. */
   function resize() {
     W = host.clientWidth; H = host.clientHeight; tall = W / H < 1;
-    if (!W || !H) return;
+    if (!W || !H) return false;
     // Sharp up to about four million points; a 4K screen gets no more, it would only be slower.
     if (!saving) ratio = Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt(4e6 / (W * H))));
-    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio);
+    const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted; fitted = fit;
+    if (changed) { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio); }
     measure(); wake();
+    return changed;
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
@@ -667,7 +678,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const shown = () => { last = 0; wake(); };
   addEventListener("scroll", wake, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", shown); still.addEventListener("change", resize);
-  const ro = new ResizeObserver(resize); ro.observe(host); ro.observe(document.body);
+  // Drawn again at once, so turning the phone never shows an empty picture. The heading counts too: the first view makes room for it.
+  const ro = new ResizeObserver(() => { if (resize() && !opening && !asleep) draw(0); }), title = document.querySelector("#top h1");
+  ro.observe(host); ro.observe(document.body); if (title) ro.observe(title);
+  document.fonts.addEventListener("loadingdone", resize); // another font can change its width without changing its box
   void document.fonts.ready.then(() => { drawn = dialState = ""; if (!dead) wake(); });
   if (host.isConnected) host.append(canvas);
   resize();
@@ -708,7 +722,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "finale");
-      removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize);
+      removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);
       scene.traverse((o) => { if (o instanceof T.Mesh || o instanceof T.Points) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
       [...air.textures, art, ...maps, big.map, dial.map, blank, ...Object.values(hours).flatMap((h) => [h.reflections, ...h.maps])].forEach((t) => t.dispose());
       behind.dispose(); canvas.remove(); renderer.dispose();

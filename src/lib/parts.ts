@@ -27,7 +27,8 @@ export function finder(camera: T.PerspectiveCamera) {
   const tower = basis(inTower), desk = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
   const toTower = tower.clone().invert(), toDesk = desk.clone().invert(), caster = new T.Raycaster(), ray = new T.Ray(), hit = new T.Vector3(), mouse = new T.Vector2();
   return (clientX: number, clientY: number) => {
-    caster.setFromCamera(mouse.set((clientX / innerWidth) * 2 - 1, 1 - (clientY / innerHeight) * 2), camera);
+    const { fullWidth: w, fullHeight: h } = camera.view!; // the picture, which reaches behind the bars of a phone browser
+    caster.setFromCamera(mouse.set((clientX / w) * 2 - 1, 1 - (clientY / h) * 2), camera);
     let best: Part | undefined, near = Infinity;
     const check = (p: Part) => {
       ray.copy(caster.ray).applyMatrix4(p.desk ? toDesk : toTower);

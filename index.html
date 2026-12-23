@@ -14,44 +14,49 @@
     <meta property="og:image:alt" content="MPC - ACEL logo" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
     <title>MPC - ACEL | Alliance of Computer Engineering Leaders</title>
+    <script>
+      // Where the visit begins: the address may name another part, and after a reload it is the one they were at (src/lib/navigate.ts)
+      (function () {
+        var part = location.hash.slice(1), visit = performance.getEntriesByType("navigation")[0];
+        if (!part && visit && visit.type !== "navigate") part = (sessionStorage.getItem("part") || "").split(" ")[0];
+        document.documentElement.dataset.here = part || "top";
+      })();
+    </script>
     <style>
-      /* The loading screen: the computer is drawn in lines where the real one appears, as far as its files have arrived (--p).
+      /* The first words are here already, and React puts the same ones in their place. A visit that begins at another part does not show them. */
+      html[data-here]:not([data-here="top"]) #root > main { display: none; }
+      #root > main .start { height: auto; }
+      /* The loading screen: the computer is drawn in lines exactly where the real one appears, as far as its files have arrived (--p).
          src/components/Machine.tsx moves it and ends it. The lines come from model/outline.mjs. */
       body { background: #0d1640; } /* on body: a colour on html would hide the 3D behind the page */
-      #startup { position: fixed; inset: 0; z-index: 6; color: #c9d3fb; font: 600 1rem/1.3 "Sofia Sans Variable", system-ui, sans-serif; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.7s 0.35s, visibility 0s 1.1s; }
+      #startup { position: fixed; inset: 0; z-index: 6; color: #c9d3fb; font: 600 1rem/1.3 "Sofia Sans Variable", system-ui, sans-serif; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.7s, visibility 0s 0.7s; }
       html[data-machine="loading"] #startup.show, #startup.slow { opacity: 1; visibility: visible; transition: none; }
       html[data-machine="off"] #startup { display: none; }
-      #startup > svg { position: absolute; left: 4%; top: 37%; width: 92%; height: 53%; overflow: visible; fill: none; stroke: #8e9be0; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-      #startup > svg path { vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, max(0, var(--p, 0) * (var(--n) + 5) - var(--i)) / 6)); transition: stroke-dashoffset 0.5s linear; }
-      #startup > .tall { display: none; }
-      #startup .words { position: absolute; left: 5vw; bottom: max(5svh, env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 0.5rem; }
-      #startup .words i { display: block; width: 11rem; height: 3px; background: linear-gradient(#c9d3fb, #c9d3fb) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat rgb(142 155 224 / 0.35); transition: background-size 0.5s linear; }
+      /* The same rectangle as the canvas (.machine in src/styles.css), so one pixel here is one pixel there, also behind a browser bar */
+      #startup > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; fill: none; stroke: #8e9be0; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+      #startup > svg path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, max(0, (var(--first, 0) + var(--p, 0) * (1 - var(--first, 0))) * (var(--n) + 5) - var(--i)) / 6)); transition: stroke-dashoffset 0.5s linear; }
+      #startup.show { --first: 0.2; } /* the page itself is here, so the monitor is drawn at once */
+      /* The words stand between the logo and the menu, above the drawing and where no part has its text */
+      #startup .words { position: absolute; left: 50%; top: calc(1.1rem + 6px); translate: -50% 0; width: max-content; max-width: calc(90vw - 112px); display: grid; justify-items: center; gap: 0.35rem; font-size: 0.875rem; text-align: center; }
+      #startup .words i { display: block; width: 7rem; height: 3px; background: linear-gradient(#c9d3fb, #c9d3fb) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat rgb(142 155 224 / 0.35); transition: background-size 0.5s linear; }
       #startup p { margin: 0; }
       #startup button { min-height: 44px; padding: 0; border: 0; background: none; color: #eff3ff; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; pointer-events: auto; }
       #startup button[hidden] { display: none; }
-      /* Away from the first screen only the words stay, between the logo and the menu, where no part has its text */
       html[data-here]:not([data-here="top"]) #startup > svg, #startup.slow > svg, #startup.slow i { display: none; }
       html[data-here]:not([data-here="top"]) #startup { z-index: 21; }
-      html[data-here]:not([data-here="top"]) #startup .words { left: 50%; top: calc(1.1rem + 6px); bottom: auto; translate: -50% 0; gap: 0.35rem; justify-items: center; font-size: 0.875rem; text-align: center; }
-      html[data-here]:not([data-here="top"]) #startup .words i { width: 7rem; }
-      #startup.slow .words { padding: 0.6rem 1rem 0.2rem; background: rgb(13 22 64 / 0.86); }
+      #startup.slow .words { top: 0.5rem; padding: 0.6rem 0.75rem 0.2rem; background: rgb(13 22 64 / 0.86); }
+      /* A wide screen has room for them on one line, beside the logo */
+      @media (orientation: landscape) { html[data-here="top"] #startup .words { left: calc(5vw + 68px + 1.25rem); top: calc(1.1rem + 34px); translate: 0 -50%; max-width: none; padding-block: 0; grid-auto-flow: column; align-items: center; gap: 1rem; } }
+      @media (orientation: landscape) and (max-height: 559.98px) { html[data-here="top"] #startup .words { left: calc(5vw + 44px + 1rem); top: calc(0.6rem + 22px); } }
       html:has(dialog[open]) #startup { visibility: hidden !important; }
-      @media (orientation: landscape) { html[data-here="top"] #startup .words { grid-template-columns: auto auto; column-gap: 1.75rem; align-items: center; } html[data-here="top"] #startup button { grid-area: 1 / 2 / 3 / 3; } }
-      @media (orientation: portrait) {
-        #startup > .wide { display: none; }
-        #startup > .tall { display: block; left: 3%; top: 53%; width: 94%; height: 40%; }
-        #startup .words { bottom: max(3svh, env(safe-area-inset-bottom)); }
-      }
       @media (prefers-reduced-motion: reduce) { #startup > svg path, #startup .words i { transition: none; } }
     </style>
   </head>
   <body>
     <div id="startup">
-      <!-- outline -->
-      <svg class="wide" aria-hidden="true" style="--n:26" viewBox="-620 -280 1240 560"><path pathLength="1" style="--i:0" d="M-596 129L-8 123L-8 -208L-600 -212Z"/><path pathLength="1" style="--i:1" d="M-588 121L-16 115L-16 -200L-592 -203Z"/><path pathLength="1" style="--i:2" d="M-326 124L-325 217"/><path pathLength="1" style="--i:3" d="M-268 124L-267 216"/><path pathLength="1" style="--i:4" d="M-405 231L-195 228L-195 210L-393 213Z"/><path pathLength="1" style="--i:5" d="M-596 268L-91 259L-100 221L-563 228Z"/><path pathLength="1" style="--i:6" d="M-584 253L-94 245"/><path pathLength="1" style="--i:7" d="M-574 240L-97 233"/><path pathLength="1" style="--i:8" d="M71 211L521 227L527 -292L72 -281Z"/><path pathLength="1" style="--i:9" d="M521 227L517 195L523 -270L527 -292"/><path pathLength="1" style="--i:10" d="M72 -281L113 -262L523 -270"/><path pathLength="1" style="--i:11" d="M81 90L512 99"/><path pathLength="1" style="--i:12" d="M81 196L511 211L516 -281L82 -271Z"/><path pathLength="1" style="--i:13" d="M496 -188L495 -200L491 -211L485 -221L476 -229L466 -236L455 -239L442 -240L430 -239L419 -235L409 -228L400 -220L394 -210L390 -198L388 -187L389 -175L393 -164L399 -154L408 -146L418 -139L429 -136L441 -134L453 -136L465 -140L475 -146L484 -155L491 -165L495 -176Z"/><path pathLength="1" style="--i:14" d="M495 -72L494 -84L490 -95L484 -105L475 -113L465 -120L453 -124L441 -125L429 -124L418 -120L408 -113L399 -105L393 -95L389 -84L387 -72L388 -61L392 -49L398 -39L407 -31L417 -25L428 -21L440 -19L452 -21L464 -24L474 -31L483 -39L489 -49L494 -60Z"/><path pathLength="1" style="--i:15" d="M494 43L493 32L489 20L482 10L474 2L464 -5L452 -9L440 -10L428 -9L417 -5L407 1L398 9L392 19L388 30L386 42L387 53L391 64L397 74L406 83L416 89L427 93L439 95L451 94L463 90L473 84L482 76L488 66L492 55Z"/><path pathLength="1" style="--i:16" d="M458 -187L457 -194L452 -200L446 -203L438 -203L432 -200L427 -194L426 -187L427 -180L432 -175L438 -172L445 -172L452 -175L457 -180Z"/><path pathLength="1" style="--i:17" d="M457 -72L456 -79L451 -85L445 -88L437 -88L431 -85L426 -79L424 -72L426 -65L430 -60L437 -56L444 -56L451 -60L455 -65Z"/><path pathLength="1" style="--i:18" d="M456 43L454 36L450 30L443 27L436 27L430 30L425 35L423 42L425 49L429 55L436 58L443 58L450 55L454 50Z"/><path pathLength="1" style="--i:19" d="M263 -125L262 -134L259 -142L254 -150L248 -157L240 -161L231 -164L222 -165L213 -164L205 -161L197 -156L190 -150L186 -142L183 -133L181 -124L182 -115L185 -107L190 -99L197 -92L204 -88L213 -84L222 -83L231 -84L240 -87L247 -92L254 -99L259 -107L262 -115Z"/><path pathLength="1" style="--i:20" d="M94 16L385 20L385 -8L94 -11Z"/><path pathLength="1" style="--i:21" d="M290 -62L291 -185"/><path pathLength="1" style="--i:22" d="M305 -62L306 -185"/><path pathLength="1" style="--i:23" d="M320 -62L321 -185"/><path pathLength="1" style="--i:24" d="M336 -62L337 -185"/><path pathLength="1" style="--i:25" d="M88 -197L83 -203L65 -385"/></svg>
-      <svg class="tall" aria-hidden="true" style="--n:26" viewBox="-550 -280 1100 560"><path pathLength="1" style="--i:0" d="M-528 156L20 124L20 -216L-531 -206Z"/><path pathLength="1" style="--i:1" d="M-520 146L13 116L13 -207L-523 -196Z"/><path pathLength="1" style="--i:2" d="M-282 139L-281 237"/><path pathLength="1" style="--i:3" d="M-227 136L-227 233"/><path pathLength="1" style="--i:4" d="M-320 252L-128 238L-182 225L-371 238Z"/><path pathLength="1" style="--i:5" d="M-317 279L96 249L19 221L-385 249Z"/><path pathLength="1" style="--i:6" d="M-340 268L70 239"/><path pathLength="1" style="--i:7" d="M-362 258L44 230"/><path pathLength="1" style="--i:8" d="M105 209L532 201L536 -288L106 -287Z"/><path pathLength="1" style="--i:9" d="M532 201L474 175L478 -292L536 -288"/><path pathLength="1" style="--i:10" d="M106 -287L66 -291L478 -292"/><path pathLength="1" style="--i:11" d="M115 86L524 80"/><path pathLength="1" style="--i:12" d="M115 193L523 185L527 -278L116 -277Z"/><path pathLength="1" style="--i:13" d="M470 -204L469 -216L465 -227L459 -237L451 -245L441 -251L430 -255L419 -257L407 -255L397 -251L387 -245L379 -236L372 -226L368 -215L367 -203L368 -192L372 -180L378 -170L386 -162L396 -156L407 -152L418 -151L430 -152L440 -156L450 -163L458 -171L465 -181L468 -192Z"/><path pathLength="1" style="--i:14" d="M469 -89L468 -101L464 -112L458 -122L450 -130L440 -136L429 -140L418 -141L407 -140L396 -136L386 -130L378 -121L372 -111L368 -100L366 -88L368 -77L371 -66L377 -56L385 -47L395 -41L406 -37L417 -36L429 -38L440 -42L449 -48L457 -56L464 -67L468 -78Z"/><path pathLength="1" style="--i:15" d="M468 25L467 13L463 2L457 -8L449 -16L439 -22L429 -26L417 -27L406 -25L395 -21L385 -15L377 -7L371 3L367 15L366 26L367 38L371 49L377 59L385 67L394 73L405 77L417 78L428 76L439 72L448 66L457 58L463 48L467 37Z"/><path pathLength="1" style="--i:16" d="M434 -204L433 -211L428 -216L422 -219L415 -219L409 -216L405 -211L403 -204L404 -197L409 -191L415 -188L422 -188L428 -191L433 -197Z"/><path pathLength="1" style="--i:17" d="M433 -89L432 -96L428 -101L421 -104L414 -104L408 -101L404 -96L402 -89L404 -82L408 -76L414 -73L421 -73L427 -76L432 -82Z"/><path pathLength="1" style="--i:18" d="M432 25L431 18L427 13L420 10L414 10L407 13L403 19L401 26L403 33L407 38L413 41L420 41L427 38L431 32Z"/><path pathLength="1" style="--i:19" d="M252 -139L251 -148L248 -157L243 -165L236 -172L228 -177L220 -180L211 -181L202 -180L193 -176L185 -171L178 -165L173 -157L170 -148L169 -138L170 -129L173 -120L178 -112L185 -106L193 -101L201 -98L210 -97L220 -98L228 -101L236 -106L243 -113L247 -121L251 -130Z"/><path pathLength="1" style="--i:20" d="M113 11L397 7L397 -20L113 -16Z"/><path pathLength="1" style="--i:21" d="M284 -74L285 -198"/><path pathLength="1" style="--i:22" d="M299 -75L300 -199"/><path pathLength="1" style="--i:23" d="M314 -75L315 -199"/><path pathLength="1" style="--i:24" d="M329 -75L330 -199"/><path pathLength="1" style="--i:25" d="M64 -216L60 -223L40 -414"/></svg>
-      <!-- /outline -->
+      <svg aria-hidden="true"></svg>
       <div class="words">
         <p role="status"></p>
         <i></i>
@@ -68,7 +73,39 @@
         button.onclick = function () { root.setAttribute("data-flat", ""); root.dataset.machine = "off"; dispatchEvent(new Event("flat")); };
       })();
     </script>
-    <div id="root"></div>
+    <div id="root"><!-- first screen --><main><section id="top" data-part="top" class="start live"><div class="hold"><h1>Alliance of Computer Engineering Leaders</h1><a href="#about" class="on-button" data-slow="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg>Power on</a></div></section></main><!-- /first screen --></div>
+    <script>
+      (() => {
+        /* outline */
+        const FOV = 30, PIECES = {"monitor":[[-6.75,1.02,-0.28],[-0.75,1.02,-0.28],[-0.75,4.55,-0.28],[-6.75,4.55,-0.28],[-4.8,0,0.22],[-2.7,0,0.22]],"tower":[[0.045,0,0.084],[4.288,0,1.584],[5.055,0,-0.584],[0.812,0,-2.085],[0.045,5.25,0.084],[4.288,5.25,1.584],[5.055,5.25,-0.584],[0.812,5.25,-2.085],[0.183,6.5,-1.533]],"front":[[-6.1,0.1,3.12],[-1.8,0.1,3.12],[-6.1,0.3,1.58],[-0.75,0.1,2.95]],"edge":[[-6.1,-0.3,4.3],[2,-0.3,4.3]]};
+        function project(points, view, height) { const f = view.from, n = Math.hypot(f[2], f[0]), rx = f[2] / n, rz = -f[0] / n; const ux = f[1] * rz, uy = f[2] * rx - f[0] * rz, uz = -f[1] * rx, zoom = height / 2 / Math.tan((FOV * Math.PI) / 360); return points.map((p) => { const a = p[0] - view.at[0], b = p[1] - view.at[1], c = p[2] - view.at[2], k = zoom / (view.distance - (a * f[0] + b * f[1] + c * f[2])); return [(a * rx + c * rz) * k, -(a * ux + b * uy + c * uz) * k]; }); }
+        function opening(room) { const { width, height, seen, bar, textRight, titleBottom, buttonRight, textBottom, safe } = room; const smooth = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; const wide = smooth(width / seen, 0.8, 1.5), aside = -0.56 + 0.3 * wide, up = 0.1 + 0.03 * wide, long = Math.hypot(aside, up, 1); const at = [-1.1, 2.3, 0.3], from = [aside / long, up / long, 1 / long]; const gap = Math.max(14, seen * 0.03), side = width * (width < seen ? 0.035 : 0.04), track = width < seen ? 42 : Math.max(44, width * 0.05); const area = { left: side, right: width - track, top: bar, bottom: seen - Math.max(safe, seen * 0.025) }; const bound = (points, distance) => { const flat = project(points, { at, from, distance }, height), xs = flat.map((q) => q[0]), ys = flat.map((q) => q[1]); return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }; }; const place = (distance, beside, edge) => { const pieces = [PIECES.monitor, PIECES.tower, PIECES.front].map((q) => bound(q, distance)), low = edge ? bound(PIECES.edge, distance).bottom : 0; const left = Math.min(...pieces.map((b) => b.left)), right = Math.max(...pieces.map((b) => b.right)), top = Math.min(...pieces.map((b) => b.top)), bottom = Math.max(low, ...pieces.map((b) => b.bottom)); const from_ = beside ? Math.max(area.left, textRight + gap) : area.left, spare = area.right - from_ - (right - left); if (spare < 0) return; const x = from_ - left + spare * (0.5 + 0.1 * wide); const highest = Math.max(area.top - top, ...(beside ? [] : pieces.filter((b) => b.left + x < textRight + gap).map((b) => (b === pieces[1] && b.left + x > buttonRight + gap ? titleBottom : textBottom) + gap - b.top))), lowest = area.bottom - bottom; if (highest > lowest) return; return { x, y: highest + (lowest - highest) * (0.08 + 0.52 * wide) }; }; const nearest = (beside, edge) => { let near = 9, far = 600; if (!place(far, beside, edge)) return far; for (let i = 0; i < 30; i++) { const mid = Math.sqrt(near * far); if (place(mid, beside, edge)) far = mid; else near = mid; } return far; }; const best = (beside) => { const whole = nearest(beside, false); return Math.max(whole, Math.min(nearest(beside, true), whole * 1.2)); }; const under = best(false), next = best(true), beside = next < under * 0.94, distance = beside ? next : under; const spot = place(distance, beside, true) ?? place(distance, beside, false) ?? { x: 0, y: seen * 0.7 }; return { at, from, distance, x: spot.x - width / 2, y: spot.y - height / 2 }; }
+        function readRoom() { const title = document.querySelector ("#top h1"), button = document.querySelector ("#top .on-button"), hold = document.querySelector ("#top .hold"); if (!title || !hold) return; const probe = document.createElement("div"); probe.style.cssText = "position:fixed;top:0;left:0;right:0;visibility:hidden;pointer-events:none;height:100vh;height:100lvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box"; document.body.append(probe); const width = probe.clientWidth, height = probe.offsetHeight, safe = parseFloat(getComputedStyle(probe).paddingBottom) || 0; probe.style.height = "100svh"; const seen = probe.offsetHeight; probe.remove(); const lines = document.createRange(); lines.selectNodeContents(title); const textRight = title.offsetLeft + Math.max(lines.getBoundingClientRect().width, button?.offsetWidth ?? 0), last = button?.offsetHeight ? button : title, end = (el) => el.offsetTop + el.offsetHeight; return { width, height, seen, bar: parseFloat(getComputedStyle(hold).paddingTop) || 0, textRight, titleBottom: end(title), buttonRight: last.offsetLeft + (last === button ? last.offsetWidth : 0), textBottom: end(last), safe }; }
+        const ACROSS = [0.943, 0.333], round = (x, y, z, r) => Array.from({ length: 29 }, (_, i) => { const a = (i / 14) * Math.PI, b = r * Math.cos(a); return [x + b * ACROSS[0], y + r * Math.sin(a), z + b * ACROSS[1]]; });
+        const lines = [[[-6.75,1.02,-0.28],[-0.75,1.02,-0.28],[-0.75,4.48,-0.28],[-6.75,4.48,-0.28],[-6.75,1.02,-0.28]],[[-6.67,1.11,-0.28],[-0.83,1.11,-0.28],[-0.83,4.39,-0.28],[-6.67,4.39,-0.28],[-6.67,1.11,-0.28]],[[-4.05,1.02,-0.48],[-4.05,0.05,-0.48]],[[-3.45,1.02,-0.48],[-3.45,0.05,-0.48]],[[-4.8,0.03,0.22],[-2.7,0.03,0.22],[-2.7,0.03,-0.98],[-4.8,0.03,-0.98],[-4.8,0.03,0.22]],[[-6.1,0.2,3.1],[-1.8,0.2,3.1],[-1.8,0.3,1.6],[-6.1,0.3,1.6],[-6.1,0.2,3.1]],[[-6.1,0.24,2.6],[-1.8,0.24,2.6]],[[-6.1,0.27,2.1],[-1.8,0.27,2.1]],[[0.045,0.14,0.084],[4.288,0.14,1.585],[4.288,5.2,1.585],[0.045,5.2,0.084],[0.045,0.14,0.084]],[[4.288,0.14,1.585],[5.055,0.14,-0.584],[5.055,5.2,-0.584],[4.288,5.2,1.585]],[[0.045,5.2,0.084],[0.812,5.2,-2.085],[5.055,5.2,-0.584]],[[0.14,1.4,0.117],[4.193,1.4,1.551]],[[0.14,0.3,0.117],[4.193,0.3,1.551],[4.193,5.1,1.551],[0.14,5.1,0.117],[0.14,0.3,0.117]],round(4.035,4.28,-0.191,0.56),round(4.035,3.06,-0.191,0.56),round(4.035,1.84,-0.191,0.56),round(4.035,4.28,-0.191,0.17),round(4.035,3.06,-0.191,0.17),round(4.035,1.84,-0.191,0.17),round(1.787,3.62,-0.732,0.44),[[0.32,2.14,-0.243],[3.148,2.14,0.757],[3.148,2.42,0.757],[0.32,2.42,-0.243],[0.32,2.14,-0.243]],[[2.427,2.95,-0.293],[2.427,4.25,-0.293]],[[2.578,2.95,-0.24],[2.578,4.25,-0.24]],[[2.729,2.95,-0.187],[2.729,4.25,-0.187]],[[2.88,2.95,-0.133],[2.88,4.25,-0.133]],[[0.427,4.43,-1.446],[0.38,4.5,-1.463],[0.182,6.5,-1.533]]];
+        /* /outline */
+        const root = document.documentElement, page = document.getElementById("root"), svg = document.querySelector("#startup > svg");
+        svg.style.setProperty("--n", lines.length); svg.innerHTML = lines.map((_, i) => `<path pathLength="1" style="--i:${i}"/>`).join("");
+        let last = "";
+        const draw = () => {
+          const room = readRoom(), now = JSON.stringify(room);
+          if (!room?.textBottom || now === last) return; // no first screen, or only a browser bar that moved
+          last = now;
+          const view = opening(room), x = room.width / 2 + view.x, y = room.height / 2 + view.y;
+          lines.forEach((line, i) => svg.children[i].setAttribute("d", `M${project(line, view, room.height).map((p) => `${(x + p[0]).toFixed(1)} ${(y + p[1]).toFixed(1)}`).join("L")}`));
+        };
+        // Drawn again when the screen, the words or their font change, until the lines have made way for the computer
+        const sizes = new ResizeObserver(draw), words = () => { sizes.disconnect(); page.querySelectorAll("#top h1, #top .on-button").forEach((el) => sizes.observe(el)); draw(); };
+        const started = new MutationObserver(words), ended = new MutationObserver(() => {
+          if (root.dataset.machine === "loading") return;
+          ended.disconnect();
+          setTimeout(() => { sizes.disconnect(); started.disconnect(); removeEventListener("resize", draw); document.fonts.removeEventListener("loadingdone", draw); }, 1000);
+        });
+        started.observe(page, { childList: true }); ended.observe(root, { attributes: true, attributeFilter: ["data-machine"] });
+        addEventListener("resize", draw); document.fonts.addEventListener("loadingdone", draw);
+        words();
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

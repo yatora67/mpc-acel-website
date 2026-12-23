@@ -29,13 +29,16 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - Colors: the blues of the logo and a blue-tinted white. No pure white, green or gold.
 - The computer stands in a classroom in Marikina and shows the real time and weather there (`src/lib/sky.ts`). Preview any moment with `?time=17:45&weather=61`.
 - Connect with us shows only the organization's own pages and email (`connect` in `src/lib/content.ts`), never an officer's personal profile.
-- The shop is a pre-launch showroom at `/shop`, entered through the graphics card with "Shop Now". Keep "Coming Soon" on that page only. No products, prices, dates, payments or sign-up forms, and no invented print on the shirt, until the owner approves them.
+- The shop is a showroom at `/shop`, entered through the graphics card with "Shop Now". Its items are in `src/lib/shop.ts`; the owner has approved an org shirt and a lanyard, both still "soon". No other items, and no prices, pictures, dates, order links or prints on the models until the owner gives them. Keep "Coming Soon" on that page only.
+- Arrows, not a row of names, change what stands on the display. Try the shop with 1, 2 and 24 made-up items (`npm run dev`, then `/shop?shop=24`); the made-up ones must never reach the real site.
+- On phones the visible screen is smaller than the 3D picture, which reaches behind the browser bars. Place things by what is visible (`100svh`), never by a percentage of the picture.
 - Between the graphics card and the showroom one set of lines (`src/lib/circuit.ts`) is drawn by both scenes. Change it there, or the hand-over shows a cut. Only one of the two scenes may run at a time.
 - The classroom is decorated for holidays and school days by the date in Marikina (`src/lib/holidays.ts`). Preview one with `?theme=christmas`. Decorations use the same blues and whites and the warm light of the desk lamp, never a new colour for the page. They load after the first picture.
 - The ACEL name appears once on the computer. Do not add more.
 - Use the color variables at the top of `src/styles.css`.
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
+- `src/lib/opening.ts` alone decides the first view, for the 3D scene and for the loading lines in `index.html`; do not position either of them anywhere else. The parts of `index.html` between markers are written by `node model/outline.mjs`: run it after changing `opening.ts` or the first words in `src/App.tsx`. Then load the page slowly and check that nothing jumps when the 3D appears, also after turning a phone.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
 - Keep it light: `draw` in `src/lib/machine.ts` runs on every frame. Use `tell` to set styles there. Draw the blurred room (`backdrop`) completely on every frame: redrawing it less often, or in pieces, was tried and shows as stutter and flicker as soon as the camera moves. The dark areas behind text are separate layers (`.shade`) that fade; never move one layer from side to side.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).

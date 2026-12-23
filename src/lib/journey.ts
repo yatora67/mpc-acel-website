@@ -17,6 +17,7 @@ const FULL: Region = [0, 0, 1, 1], UPPER: Region = [0, 0, 1, 0.6], LEFT: Region 
 const shot = (at: Vector3, from: Vector3, size: [number, number], wide = FULL, tall = TOP, dim = 0, light = 1): Shot => ({ at, from: from.normalize(), size, wide, tall, dim, light });
 
 export const shots = {
+  // The first screen follows opening.ts. `desk` and `deskTall` only stand in when it cannot be measured
   desk: shot(swap(-0.75, -0.6, 2.35), swap(-0.1, -1, 0.045), [12.4, 5.6], [0.04, 0.37, 0.92, 0.53]),
   // A phone sees the desk from the side, so the monitor and the system unit fit next to each other
   deskTall: shot(swap(-1.3, -0.3, 2.35), swap(-0.55, -1, 0.09), [11, 5.6], FULL, [0.03, 0.53, 0.94, 0.4]),

@@ -6,6 +6,6 @@ src = sys.argv[1] if len(sys.argv) > 1 else "out"; to = os.path.join(os.path.dir
 for n in ("room", "floor"):
     im = Image.open(os.path.join(src, f"shop-{n}.png")).convert("RGB")
     im.save(os.path.join(to, f"{n}.webp"), quality=88, method=6); im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(to, f"{n}-small.webp"), quality=86, method=6)
-shutil.copy(os.path.join(src, "showroom.glb"), to)
-for n in ("wide", "tall"):
-    if os.path.exists(p := os.path.join(src, f"picture-{n}.png")): Image.open(p).convert("RGB").save(os.path.join(to, f"picture-{n}.webp"), quality=82, method=6)
+for n in ("showroom", "lanyard"):
+    if os.path.exists(p := os.path.join(src, n + ".glb")): shutil.copy(p, to)
+if os.path.exists(p := os.path.join(src, "picture-wide.png")): Image.open(p).convert("RGB").save(os.path.join(to, "picture-wide.webp"), quality=82, method=6)
