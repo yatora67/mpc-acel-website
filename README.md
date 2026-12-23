@@ -86,6 +86,10 @@ The showroom is a separate, smaller model. `shirt.py` drapes a blank T-shirt ove
 
 The first takes about half an hour; `--picture` renders the still picture for visitors without 3D.
 
+After changing the logo, draw its lines for the loading screen again (needs numpy, pillow and contourpy):
+
+    python logo.py
+
 The holiday decorations take a minute:
 
     python holidays.py out

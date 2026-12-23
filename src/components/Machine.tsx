@@ -19,7 +19,7 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
     if (!root.dataset.machine) root.dataset.machine = "loading";
     // No 3D: the visitor chose so, it could not start, or the graphics were lost. The page goes on without it.
     const off = () => { if (stop.signal.aborted) return; end(); root.dataset.machine = "off"; goFlat(); portal(null); };
-    const box = document.getElementById("startup"), load = (part: number) => box?.style.setProperty("--p", part.toFixed(3)); // the shop page has no loading screen of its own
+    const box = document.getElementById("startup"), load = (part: number) => { for (const el of [box, document.getElementById("emblem")]) el?.style.setProperty("--p", part.toFixed(3)); }; // the shop page has no loading screen of its own
     // Some devices cannot keep up even with the least detail. Say so once, with a way out, and step aside again.
     const slow = () => {
       if (!box) return;
