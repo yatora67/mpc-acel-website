@@ -58,7 +58,14 @@ export default function Guide({ here, plain, away, menuOpen, closeMenu, toldMove
   }, [closeMenu]);
   useEffect(() => { if (step === "move") toldMove(); }, [step, toldMove]);
   const open = !!step;
-  useEffect(() => { if (open && asked.current) next.current?.focus({ preventScroll: true }); }, [open]);
+  // Closing the menu is a step back in the browser's history, and that moves the focus to the part in the address. So once more after it.
+  useEffect(() => {
+    if (!open || !asked.current) return;
+    let timer = 0;
+    const focus = () => next.current?.focus({ preventScroll: true }), again = () => { timer = window.setTimeout(focus, 60); };
+    focus(); addEventListener("popstate", again, { once: true });
+    return () => { clearTimeout(timer); removeEventListener("popstate", again); };
+  }, [open]);
   // They went on by themselves.
   useEffect(() => { if (away || menuOpen) setSteps([]); }, [away, menuOpen]);
   useEffect(() => {

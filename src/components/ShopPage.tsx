@@ -67,7 +67,7 @@ export default function ShopPage({ inside, leaving, back, covered, left }: Props
   return (
     <div onKeyDown={(e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target as Element).closest(".collection")) { e.preventDefault(); turn(by); } }}
       onTouchStart={(e) => { swipe.current = e.touches.length === 1 && !(e.target as Element).closest(".collection") ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }}
-      onTouchEnd={(e) => { const from = swipe.current; swipe.current = null; if (!from) return; const x = e.changedTouches[0].clientX - from.x, y = e.changedTouches[0].clientY - from.y; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) turn(x < 0 ? 1 : -1); }}
+      onTouchMove={(e) => { const from = swipe.current; if (!from) return; const x = e.touches[0].clientX - from.x, y = e.touches[0].clientY - from.y; if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.5) { swipe.current = null; turn(x < 0 ? 1 : -1); } }}
       onScroll={(e) => room.current?.rest(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.95)} className={`shop-page ${state}${inside && !leaving ? " in" : ""}`}>
       <div ref={host} className="showroom" aria-hidden="true" />
       <main inert={leaving || !inside}>

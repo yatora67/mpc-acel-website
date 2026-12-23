@@ -34,6 +34,8 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - On phones the visible screen is smaller than the 3D picture, which reaches behind the browser bars. Place things by what is visible (`100svh`), never by a percentage of the picture.
 - Between the graphics card and the showroom one set of lines (`src/lib/circuit.ts`) is drawn by both scenes. Change it there, or the hand-over shows a cut. Only one of the two scenes may run at a time.
 - The classroom is decorated for holidays and school days by the date in Marikina (`src/lib/holidays.ts`). Preview one with `?theme=christmas`. Decorations use the same blues and whites and the warm light of the desk lamp, never a new colour for the page. They load after the first picture.
+- The guide (`src/components/Guide.tsx`) shows once, on the first screen of a first visit, and again from "Guide" in the menu. At most three steps of a few words, each beside the real thing; it never blocks. How to move is told on the monitor (`Cue.tsx`), so never tell it twice. To see it again: `localStorage.removeItem("guide")`.
+- On a touch screen `:hover` sticks to what was tapped last: put hover styles in `@media (hover: hover)` and give everything that can be pressed an `:active` style.
 - The ACEL name appears once on the computer. Do not add more.
 - Use the color variables at the top of `src/styles.css`.
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
