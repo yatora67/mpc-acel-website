@@ -151,14 +151,8 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       };
       section.addEventListener("focusin", follow);
 
-      // The row lies sideways, so a trackpad can push it sideways too. A finger: src/lib/navigate.ts
-      const push = (dx: number) => scrollBy({ top: dx * pace / HOLD, behavior: "instant" });
-      const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); push(e.deltaX); } };
-      section.addEventListener("wheel", wheel, { passive: false });
-
       return () => {
         section.removeEventListener("focusin", follow); delete section.dataset.rests; delete section.dataset.pace; track.style.paddingInline = "";
-        section.removeEventListener("wheel", wheel);
         approach.kill();
         pin.kill();
         ScrollTrigger.removeEventListener("refreshInit", size);

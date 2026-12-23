@@ -47,7 +47,8 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/machine.ts`, `paintScreens`: the startup on the monitor (logo, turning dots, desktop)
 - `src/components/Officers.tsx` and `OfficerCard.tsx`: the sideways officers and their flipping cards
 - `src/lib/journey.ts`: where the camera stops for each section
-- `src/lib/navigate.ts`: turns scrolling into travel between the parts
+- `src/lib/navigate.ts`: turns scrolling into travel between the parts, one stop for each push, swipe or key press
+- `src/lib/push.ts`: tells one push of a mouse wheel or touchpad from the next
 - `src/lib/opening.ts`: where the camera stands on the first screen, worked out from the real size of the screen and the words. The 3D scene and the loading screen both use it, so the lines lie exactly where the computer appears
 - `index.html`: the first words of the page and the loading screen, which draws the computer in lines as its files arrive, and "Continue without 3D" after 8 seconds
 - `model/outline.mjs`: puts those words (from `src/App.tsx`), the lines and a copy of `opening.ts` into `index.html`. Run `node model/outline.mjs` when one of them or the size of the computer changes; `npm run build` stops when it was forgotten
