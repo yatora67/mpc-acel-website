@@ -10,6 +10,10 @@ export type Sky = {
   cloud: number; rain: number; storm: boolean;
   known: boolean; // false while there is no weather report
 };
+/** How the taskbar on the monitor writes it. */
+export const clockText = ({ minute }: Sky) => `${Math.floor(minute / 60) % 12 || 12}:${String(minute % 60).padStart(2, "0")} ${minute < 720 ? "AM" : "PM"}`;
+export const dayText = () => new Date().toLocaleDateString("en", { timeZone: "Asia/Manila", weekday: "short", day: "numeric", month: "short" });
+export const weatherText = (s: Sky) => s.storm ? "Thunderstorm" : s.rain > 0.5 ? "Rain" : s.rain ? "Light rain" : s.cloud > 0.6 ? "Cloudy" : s.night > 0.5 ? "Clear night" : "Sunny";
 type Weather = { code: number; cloud: number; rise: number; set: number };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const minutes = (t: string) => { const [h, m] = t.slice(-5).split(":").map(Number); return h * 60 + m; };

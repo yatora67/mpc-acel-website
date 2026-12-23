@@ -62,7 +62,7 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .mark { position: relative; }
 [data-machine="ready"] .mark::after { content: ""; position: absolute; inset: 0; background: url("/logo.webp") center / contain no-repeat; opacity: 0; transition: opacity 0.15s 1.05s; }
 .booting .mark.mark::after { opacity: 1; transition: none; }
-.booting .mark { opacity: 0; pointer-events: none; translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 34px) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 1.1rem - 34px); scale: var(--logo, 1); transition: opacity 0.3s, translate 0s 0.3s, scale 0s 0.3s; }
+.booting .mark { opacity: 0; visibility: hidden; pointer-events: none; translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 34px) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 1.1rem - 34px); scale: var(--logo, 1); transition: opacity 0.3s, visibility 0s 0.3s, translate 0s 0.3s, scale 0s 0.3s; }
 .round, .on-button svg { width: 44px; height: 44px; border-radius: 50%; transition: background 0.25s, color 0.25s; }
 .round { display: grid; place-items: center; padding: 0; border: 1.5px solid rgb(239 243 255 / 0.55); background: rgb(13 22 64 / 0.72); color: var(--white); cursor: pointer; }
 .round svg { width: 20px; height: 20px; }
@@ -87,7 +87,7 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .parts [data-part-link="about"] { position: fixed; left: var(--x, 20vw); top: var(--y, 50vh); translate: -50% -50%; text-align: center; }
 .parts .ends { position: fixed; right: var(--margin); bottom: 1.25rem; display: flex; gap: 1.75rem; }
 .parts .ends > * { padding: 0.6rem 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
-[data-here="top"] .parts [data-off] { display: none; }
+[data-here="top"]:not(.powered) .parts [data-off] { display: none; }
 .parts[open] > svg path { animation: wire 0.7s 0.55s var(--out) both; }
 .parts[open] :is(nav a, circle) { animation: label 0.4s 0.5s both; }
 @keyframes wire { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -129,6 +129,10 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .on-part { cursor: pointer; }
 .hint { position: fixed; z-index: 15; left: 0; top: 0; padding: 0.3rem 0.7rem; background: var(--white); color: var(--navy); font-size: 1rem; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .hint.show { opacity: 1; }
+/* Next to a part a finger has selected, and on the power button: here the label can be pressed too */
+.hint.pick { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding-inline: 0.9rem; }
+.hint.pick::after { content: ""; width: 0.55em; height: 0.55em; border: solid; border-width: 2px 2px 0 0; rotate: 45deg; }
+.hint.pick.show { pointer-events: auto; cursor: pointer; }
 
 /* Power */
 /* The letters of ACEL */
@@ -143,72 +147,41 @@ h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; paddin
 
 /* Monitor: the text sits inside the screen */
 .about { height: 125vh; height: 125svh; }
-/* The desktop on the monitor. Sizes are parts of the screen's width (cqw), so it scales with the monitor. */
-.desktop { position: relative; width: min(100%, 60rem); aspect-ratio: 16 / 9; margin: 6svh auto; overflow: hidden; container-type: size; background: linear-gradient(120deg, #2340a4, #111b52); color: var(--white); user-select: none; -webkit-user-select: none; }
+/* The desktop on the monitor: one design for every screen. Every size is a part of the monitor's width (cqw), so it only scales.
+   A phone's monitor is about 340 px wide: nothing smaller than 3.7cqw can be read there. */
+.desktop { position: relative; width: min(100%, 60rem); aspect-ratio: 16 / 9; margin: 6svh auto; container-type: size; background: linear-gradient(120deg, #2340a4, #111b52); color: var(--white); user-select: none; -webkit-user-select: none; }
 .travel .desktop { position: absolute; left: 0; top: 0; width: var(--dw, min(90vw, 146svh)); margin: 0; transform-origin: 0 0; transform: var(--tilt, translate(5vw, 12svh)); background: none; }
 html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: linear-gradient(120deg, #2340a4, #111b52); }
-.desktop > * { position: absolute; margin: 0; font-size: 1.45cqw; line-height: 1.35; }
-.desktop svg { flex: none; width: 1.45em; height: 1.45em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.desktop button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.desktop > * { position: absolute; margin: 0; font-size: 3.7cqw; line-height: 1.2; }
+.desktop svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .desktop :focus-visible { outline-width: 2px; outline-offset: 1px; box-shadow: none; }
-.window :focus-visible { outline-color: var(--royal); }
 .desktop button:active, .desktop a:active svg { filter: brightness(0.86); }
-.window { display: flex; flex-direction: column; overflow: hidden; border-radius: 0.8cqw; background: var(--white); color: var(--navy); box-shadow: 0 1.2cqw 3cqw rgb(4 8 30 / 0.45); }
-.window > header { display: flex; align-items: center; gap: 0.6em; height: 3.3cqw; padding-left: 1.1cqw; background: var(--pale); font-weight: 600; touch-action: none; }
-.apps { left: 4.4cqw; top: 30.2cqw; z-index: 0; display: grid; grid-template-columns: repeat(3, 7.2cqw); gap: 0.6cqw 0; }
-.apps a { display: grid; justify-items: center; gap: 0.5cqw; padding: 0.8cqw 0.2cqw 0.7cqw; border-radius: 0.6cqw; font-size: 1.3cqw; font-weight: 550; text-decoration: none; }
-.apps a:hover { background: rgb(239 243 255 / 0.18); }
-.desktop .apps svg { width: 4.4cqw; height: 4.4cqw; padding: 0.9cqw; border-radius: 1cqw; background: var(--white); color: var(--royal); }
-.window { cursor: grab; }
-.window:active { cursor: grabbing; }
-.window > header button { display: grid; place-items: center; width: 4cqw; height: 100%; margin-left: auto; }
-.window > header button:hover { background: var(--royal); color: var(--white); }
-.window > div { padding: 1.6cqw 1.8cqw 1.8cqw; }
-.window h2 { font-size: 3.5cqw; line-height: 1.06; }
-/* 5 from every edge, 2 between windows */
-.window.info { left: 5cqw; top: 5cqw; width: 50cqw; }
-.window.info > div { padding: 2.6cqw 2.8cqw 3.2cqw; }
-.window.calendar { left: 57cqw; top: 5cqw; width: 38cqw; }
-.window.logic { left: 27cqw; top: 31cqw; width: 28cqw; }
-.window h3 { font-size: 2cqw; }
-.calendar ol { display: grid; grid-template-columns: repeat(7, 1fr); margin: 1.2cqw 0 0; padding: 0; list-style: none; text-align: center; font-variant-numeric: tabular-nums; }
-.calendar li { display: grid; place-items: center; height: 3.6cqw; }
-.calendar .name { font-weight: 650; }
-.calendar h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 1cqw; }
-.calendar h3 span { font: 600 1.45cqw/1 "Sofia Sans Variable", system-ui, sans-serif; letter-spacing: 0; color: var(--royal); }
-.calendar .feast:not([aria-current]) { width: 3.4cqw; height: 3.4cqw; place-self: center; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--royal); font-weight: 650; }
-.calendar [aria-current] { width: 3.4cqw; height: 3.4cqw; place-self: center; border-radius: 50%; background: var(--royal); color: var(--white); font-weight: 650; }
-.gates { display: flex; gap: 0.5cqw; }
-.gates button { flex: 1; padding: 0.55cqw 0; border-radius: 0.4cqw; background: var(--pale); font-weight: 600; }
-.desktop .gates button:not([aria-pressed="true"]):hover { background: var(--sky); }
-.desktop .gates [aria-pressed="true"] { background: var(--navy); color: var(--white); }
-.circuit { display: grid; grid-template: repeat(2, 3cqw) / 5.6cqw 1fr 3.4cqw; align-items: center; row-gap: 1.6cqw; margin-top: 1.5cqw; }
-.circuit button { grid-column: 1; height: 100%; border: 1.5px solid var(--navy); border-radius: 0.4cqw; font-weight: 550; }
-.desktop .circuit button[aria-pressed="true"] { background: var(--royal); border-color: var(--royal); color: var(--white); }
-.desktop .circuit svg { grid-area: 1 / 2 / 3 / 3; width: 100%; height: 100%; }
-.circuit path { stroke: var(--soft); stroke-width: 2.5; transition: stroke 0.25s; }
-.circuit path.hot { stroke: var(--royal); }
-.circuit path.body { fill: var(--pale); stroke: var(--navy); stroke-width: 2; }
-.circuit path.arc { fill: none; }
-.circuit output { grid-area: 1 / 3 / 3 / 4; display: grid; place-items: center; height: 3.4cqw; border: 1.5px solid var(--navy); border-radius: 50%; font-weight: 650; transition: background 0.25s; }
-.circuit output.hot { background: var(--royal); border-color: var(--royal); color: var(--white); box-shadow: 0 0 1.4cqw var(--soft); }
-.taskbar { inset: auto 0 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 0.5cqw; height: 5cqw; background: rgb(13 22 64 / 0.82); }
-.desktop .taskbar button { display: grid; place-items: center; width: 4cqw; height: 4cqw; border-radius: 0.5cqw; }
-.desktop .taskbar button:hover { background: rgb(239 243 255 / 0.18); }
-.taskbar img { width: 3.2cqw; height: 3.2cqw; }
-.task { position: relative; }
-.task svg { width: 2cqw; height: 2cqw; }
-.task[aria-pressed="true"]::after { content: ""; position: absolute; bottom: 0.3cqw; left: 35%; right: 35%; height: 2px; background: var(--sky); }
-.desktop .taskbar .off { position: absolute; left: 0.8cqw; }
-.off svg { width: 2cqw; height: 2cqw; }
-.taskbar p { position: absolute; right: 1.6cqw; display: flex; gap: 1.4cqw; margin: 0; font-weight: 550; font-variant-numeric: tabular-nums; }
-/* Windows open one after another once the startup is over */
+.window { left: 4cqw; right: 4cqw; top: 2.4cqw; height: 23.8cqw; overflow: hidden; border-radius: 1cqw; background: var(--white); color: var(--navy); box-shadow: 0 1cqw 2.6cqw rgb(4 8 30 / 0.4); }
+.window .title { display: flex; align-items: center; gap: 1.6cqw; height: 5.4cqw; padding-left: 3cqw; background: var(--pale); font-weight: 600; }
+.title svg { width: 4.2cqw; height: 4.2cqw; }
+.window h2 { box-sizing: content-box; width: 80cqw; padding: 0.9cqw 3cqw 0; text-wrap: wrap; font-size: 5.4cqw; line-height: 1.02; letter-spacing: -0.01em; }
+.apps { z-index: 1; left: 4cqw; right: 0; top: 26.4cqw; display: grid; grid-template-columns: 31cqw 36cqw 1fr; grid-auto-rows: 10.9cqw; }
+.apps a { position: relative; display: flex; align-items: center; gap: 1.9cqw; font-weight: 550; text-decoration: none; white-space: nowrap; }
+.desktop .apps svg { width: 7.4cqw; height: 7.4cqw; padding: 1.35cqw; border-radius: 1.7cqw; background: var(--white); color: var(--royal); transition: background 0.2s; }
+.desktop .apps a:hover svg { background: var(--sky); }
+.taskbar { inset: auto 0 0; z-index: 2; display: flex; height: 7.8cqw; background: rgb(13 22 64 / 0.82); pointer-events: none; }
+.taskbar button { position: relative; display: grid; place-items: center; width: 13cqw; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
+.taskbar button:hover { background: rgb(239 243 255 / 0.18); }
+.off svg { width: 5cqw; height: 5cqw; }
+.taskbar img { width: 6.2cqw; height: 6.2cqw; }
+.taskbar .now { display: flex; align-items: center; gap: 3cqw; width: auto; margin: 0 0 0 auto; padding: 0 4cqw 0 3cqw; font: inherit; font-weight: 550; white-space: nowrap; }
+/* On a small monitor a finger needs more than what is drawn: the programs above also take the edge of the window,
+   the ones below the empty taskbar, and the taskbar's buttons the frame under them. On a large one this adds nothing. */
+.apps a::before, .taskbar button::before { content: ""; position: absolute; inset: 0; }
+.apps a:nth-child(-n + 3)::before { top: min(0px, 10.9cqw - 44px); }
+.apps a:nth-child(n + 4)::before { bottom: min(0px, 10.9cqw - 44px); }
+.taskbar button::before { bottom: min(0px, 7.8cqw - 44px); }
+/* It opens piece by piece once the startup is over */
 .travel .desktop > * { transition: opacity 0.35s, scale 0.6s var(--out); }
 .travel:is(.booting, .closing) .desktop > *, .travel .about:not(.live) .desktop > * { opacity: 0; scale: 0.92; transition: none; }
 .travel .taskbar { transform-origin: 50% 100%; }
-.travel .window.info { transition-delay: 0.16s; }
-.travel .window.calendar { transition-delay: 0.3s; }
-.travel .window.logic { transition-delay: 0.42s; }
+.travel .window { transition-delay: 0.16s; }
+.travel .apps { transition-delay: 0.3s; }
 /* The way on, below the monitor */
 .cue { position: absolute; left: 50%; bottom: max(3.5svh, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 1rem; background: rgb(13 22 64 / 0.86); color: var(--white); font-size: 1rem; font-weight: 600; white-space: nowrap; text-decoration: none; animation: label 0.5s both; }
 @media (hover: hover) { .cue:hover { background: var(--white); color: var(--navy); } .cue:hover svg { stroke: currentColor; } }
@@ -537,27 +510,6 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 @media (max-width: 899.98px), (orientation: portrait) {
   .back a, .join li a { display: inline-flex; align-items: center; min-height: 44px; }
-}
-
-@media (orientation: portrait), (max-height: 559.98px) {
-  /* A phone has room for one window */
-  .desktop > * { font-size: 3.5cqw; }
-  .window:is(.calendar, .logic), .task { display: none !important; }
-  .window.info { left: 4cqw; top: 3cqw; width: 92cqw; }
-  .window.info > header { height: 5.4cqw; padding-left: 3cqw; cursor: default; }
-  .window.info > header button { display: none; }
-  .window.info > div { padding: 1.6cqw 4cqw 1.9cqw; }
-  .window h2 { font-size: 4.6cqw; }
-  .apps { left: 4cqw; right: 2cqw; top: 28cqw; grid-template-columns: 31cqw 34cqw 1fr; gap: 0; }
-  .apps a { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 1.6cqw; padding: 0; font-size: 3.6cqw; height: 10.6cqw; }
-  .desktop .apps svg { width: 6.4cqw; height: 6.4cqw; padding: 1.1cqw; border-radius: 1.5cqw; }
-  .taskbar { height: 6.8cqw; }
-  .desktop .taskbar .start-key { width: 7.6cqw; height: 6.8cqw; }
-  .taskbar img { width: 5.6cqw; height: 5.6cqw; }
-  .desktop .taskbar .off { left: 2cqw; width: 8cqw; height: 6.8cqw; }
-  .off svg { width: 4.6cqw; height: 4.6cqw; }
-  .taskbar p { right: 3cqw; gap: 3cqw; }
-  .taskbar .now { display: none; }
 }
 
 @media (orientation: portrait) {

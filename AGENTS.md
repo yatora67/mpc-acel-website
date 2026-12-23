@@ -39,6 +39,9 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - The ACEL name appears once on the computer. Do not add more.
 - Use the color variables at the top of `src/styles.css`.
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
+- The desktop on the monitor is one design on every screen, only scaled (`cqw` in `src/styles.css`). Do not hide or move things on phones: what a phone cannot show readably stays off the computer too. `paintDesktop` in `src/lib/machine.ts` is a painted copy; change both.
+- On and off is a real state (`ran` in `src/lib/machine.ts`), not a place on the page: the power button says what it will do. While the computer starts, shuts down or flies, `busy` and `lock` keep everything on it from being pressed or reached with Tab.
+- Outside the menu a press on a part of the computer first shows where it leads and only the next one goes there. The power button acts at once.
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
 - `src/lib/opening.ts` alone decides the first view, for the 3D scene and for the loading lines in `index.html`; do not position either of them anywhere else. The parts of `index.html` between markers are written by `node model/outline.mjs`: run it after changing `opening.ts` or the first words in `src/App.tsx`. Then load the page slowly and check that nothing jumps when the 3D appears, also after turning a phone.
 - The calendar (`src/components/Calendar.tsx`) marks the date of every post in News. A post about an event gets the date of the event.

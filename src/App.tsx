@@ -130,7 +130,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
         </section>
 
         <section id="about" data-part="about" className="about" aria-label="About">
-          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
+          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} openCalendar={() => setDatesOpen(true)} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
         </section>
 
         <div data-part="inside" className="inside" />
