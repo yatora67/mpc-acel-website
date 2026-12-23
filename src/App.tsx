@@ -3,6 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Machine, { type Mounted } from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
+import About from "./components/About";
 import Calendar from "./components/Calendar";
 import Connect from "./components/Connect";
 import Cue from "./components/Cue";
@@ -48,7 +49,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   };
   const [here, setHere] = useState("top");
   const [menuOpen, setMenuOpen, leaveMenu] = useMenu();
-  const [datesOpen, setDatesOpen] = useMenu();
+  const [datesOpen, setDatesOpen] = useMenu(), [aboutOpen, setAboutOpen] = useMenu();
   const place = useRef<((spots: Spots) => void) | null>(null);
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
   const shutDown = useRef<((done: () => void) => boolean) | null>(null);
@@ -130,7 +131,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
         </section>
 
         <section id="about" data-part="about" className="about" aria-label="About">
-          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} openCalendar={() => setDatesOpen(true)} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
+          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} openCalendar={() => setDatesOpen(true)} openAbout={() => setAboutOpen(true)} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
         </section>
 
         <div data-part="inside" className="inside" />
@@ -219,6 +220,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
           </div>
         </section>
       </main>
+      <About open={aboutOpen} close={() => setAboutOpen(false)} />
       <Calendar open={datesOpen} close={() => setDatesOpen(false)} events={announcements} failed={failed.news} />
       <Trace here={here} openMenu={() => setMenuOpen(true)} />
     </div>

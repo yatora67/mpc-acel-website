@@ -71,7 +71,7 @@ export default function Guide({ here, plain, away, menuOpen, closeMenu, toldMove
   useEffect(() => {
     if (!step) return;
     let from = scrollY;
-    const timer = setTimeout(() => { from = scrollY; }, 300); // closing the menu may have put the page back
+    const timer = asked.current ? setTimeout(() => { from = scrollY; }, 300) : 0; // closing the menu may have put the page back
     const scroll = () => { if (Math.abs(scrollY - from) > 40) close(); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     const press = (e: MouseEvent) => {

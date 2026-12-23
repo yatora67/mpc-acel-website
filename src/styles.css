@@ -159,6 +159,8 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .window { left: 4cqw; right: 4cqw; top: 2.4cqw; height: 23.8cqw; overflow: hidden; border-radius: 1cqw; background: var(--white); color: var(--navy); box-shadow: 0 1cqw 2.6cqw rgb(4 8 30 / 0.4); }
 .window .title { display: flex; align-items: center; gap: 1.6cqw; height: 5.4cqw; padding-left: 3cqw; background: var(--pale); font-weight: 600; }
 .title svg { width: 4.2cqw; height: 4.2cqw; }
+.window .to-more { position: relative; margin-left: auto; padding: 0 3cqw; border: 0; background: none; color: inherit; font: inherit; line-height: 5.4cqw; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.to-more::before { content: ""; position: absolute; inset: 0 0 min(0px, 5.4cqw - 44px); }
 .window h2 { box-sizing: content-box; width: 80cqw; padding: 0.9cqw 3cqw 0; text-wrap: wrap; font-size: 5.4cqw; line-height: 1.02; letter-spacing: -0.01em; }
 .apps { z-index: 1; left: 4cqw; right: 0; top: 26.4cqw; display: grid; grid-template-columns: 31cqw 36cqw 1fr; grid-auto-rows: 10.9cqw; }
 .apps a { position: relative; display: flex; align-items: center; gap: 1.9cqw; font-weight: 550; text-decoration: none; white-space: nowrap; }
@@ -323,6 +325,17 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .dates h4 { margin: 0; font: 650 1.1rem/1.2 "Sofia Sans Variable", system-ui, sans-serif; }
 .dates .next, .to-dates { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 1rem/1.25 "Sofia Sans Variable", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .dates .next { margin-top: 0.4rem; }
+/* More about the organization, from the monitor */
+.about-more header { align-items: flex-start; }
+.about-more h2 { font-size: min(1.75rem, 7vw); text-align: left; white-space: normal; text-wrap: balance; }
+.about-more > div { padding: 1.1rem; }
+.about-more p { line-height: 1.4; }
+.about-more > div > p { margin: 0.9rem 0 0; font-size: 1.1rem; }
+.about-more ul { display: grid; gap: 0.9rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1.5px solid var(--soft); list-style: none; }
+.about-more li h3 { font-size: 1.25rem; }
+.about-more nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 0.75rem; }
+.about-more nav a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.binary { position: fixed; z-index: 19; left: 0; top: 0; pointer-events: none; }
 @media (hover: hover) { .dates li button:hover:not([aria-pressed="true"]) { background: rgb(239 243 255 / 0.14); } }
 @media (orientation: landscape) and (max-height: 640px), (min-width: 900px) and (orientation: landscape) {
   .dates { width: min(100% - 1.5rem, 46rem); }
@@ -330,6 +343,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .dates header { grid-column: 1 / 3; } .dates h2 { flex: none; min-width: 11rem; } .dates header > :last-child { margin-left: auto; }
   .dates section { border: 0; }
 }
+@media (orientation: landscape) { .about-more { width: min(100% - 1.5rem, 40rem); } .about-more > div { display: block; } .about-more ul { grid-template-columns: repeat(3, 1fr); } }
 
 /* The shop page, at /shop. While it is open the tour behind it waits, unseen but in its place. */
 [data-page="shop"] { overflow: hidden; }

@@ -266,7 +266,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const icon = (path: string, x: number, y: number, size: number, colour: string) => { c.save(); c.translate(x, y); c.scale(size / 20, size / 20); c.strokeStyle = colour; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(path)); c.restore(); };
     c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle"; c.textAlign = "left";
     c.shadowColor = "rgba(4,8,30,0.4)"; c.shadowBlur = 50; c.shadowOffsetY = 19; block(4, 2.4, 92, 23.8, "#eff3ff", 1); c.shadowColor = "transparent"; block(4, 2.4, 92, 5.4, "#dfe6fb", [1, 1, 0, 0]);
-    icon("M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.5M10 6.4v.2", 7, 3, 4.2, "#17246b"); c.fillStyle = "#17246b"; face(3.7, 600); c.fillText("About ACEL", 12.8, 5.3);
+    icon("M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.5M10 6.4v.2", 7, 3, 4.2, "#17246b"); c.fillStyle = "#17246b"; face(3.7, 600); c.fillText("About ACEL", 12.8, 5.3); c.textAlign = "right"; c.fillText("More", 93, 5.3); c.fillRect(93 - wide("More"), 7.1, wide("More"), 0.3); c.textAlign = "left";
     face(5.4, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.05px";
     about.split(" ").reduce<string[]>((lines, word) => { const line = `${lines.at(-1)} ${word}`.trim(); if (wide(line) > 80) lines.push(word); else lines[lines.length - 1] = line; return lines; }, [""])
       .forEach((line, i) => c.fillText(line, 7, 11.6 + i * 5.508)); c.letterSpacing = "0px";

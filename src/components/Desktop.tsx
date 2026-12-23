@@ -9,12 +9,12 @@ const apps = sections.filter((s) => "icon" in s);
  * What the monitor shows once it has started. One design for every screen, scaled with the monitor, so it holds
  * only what a phone can show readably. `paintDesktop` in src/lib/machine.ts draws the same picture.
  */
-export default function Desktop({ sky, openMenu, turnOff, openCalendar }: { sky: Sky; openMenu: () => void; turnOff: () => void; /** With it, the date and time can be pressed. */ openCalendar?: () => void }) {
+export default function Desktop({ sky, openMenu, turnOff, openAbout, openCalendar }: { sky: Sky; openMenu: () => void; turnOff: () => void; openAbout: () => void; /** With it, the date and time can be pressed. */ openCalendar?: () => void }) {
   const now = <>{sky.known && <span>{weatherText(sky)}</span>}<span>{dayText()}</span><time>{clockText(sky)}</time></>;
   return (
     <div className="desktop" onDragStart={(e) => e.preventDefault()}>
       <section className="window" aria-label="About ACEL">
-        <p className="title"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.500M10 6.400v.2" /></svg>About ACEL</p>
+        <p className="title"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.500M10 6.400v.2" /></svg>About ACEL<button type="button" className="to-more" aria-label="More about ACEL" onClick={openAbout}>More</button></p>
         <h2>{about}</h2>
       </section>
       <nav className="apps" aria-label="Open">
