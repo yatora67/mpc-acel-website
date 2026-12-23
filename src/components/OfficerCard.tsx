@@ -9,17 +9,16 @@ const initials = (name: string) => {
 type Props = { officer: Officer; open: boolean; onToggle: (open: boolean) => void };
 
 function Links({ title, links }: { title: string; links: CardLink[] }) {
-  if (!links.length) return null;
   return (
     <>
       <h4>{title}</h4>
-      <ul>
+      {links.length ? <ul>
         {links.map((l) => (
           <li key={l.href}>
             <a href={l.href} {...(l.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}>{l.label}</a>
           </li>
         ))}
-      </ul>
+      </ul> : <p>To be announced</p>}
     </>
   );
 }
@@ -34,9 +33,6 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
   const contact: CardLink[] = [];
   if (o.email) contact.push({ label: o.email, href: `mailto:${o.email}` });
   if (o.phone) contact.push({ label: o.phone, href: `tel:${o.phone.replace(/[^+\d]/g, "")}` });
-
-  // A card only turns when there is something on its back.
-  const more = contact.length + o.socials.length + o.folders.length > 0;
 
   // Keep keyboard focus on the side that is showing.
   useEffect(() => {
@@ -59,12 +55,11 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
               <h3>{who}</h3>
               {o.line && <p className="line">{o.line}</p>}
             </div>
-            {!more && <span className="blank" aria-hidden="true" />}
-            {more && <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
+            <button ref={front} type="button" className="press" aria-label={`Show details for ${who}`} onClick={() => onToggle(true)}>
               <span aria-hidden="true">Details</span>
-            </button>}
+            </button>
           </div>
-          {more && <div
+          <div
             className="back"
             inert={!open}
             role="group"
@@ -82,7 +77,7 @@ export default function OfficerCard({ officer: o, open, onToggle }: Props) {
             <button ref={close} type="button" className="press" aria-label={`Close details for ${who}`} onClick={() => onToggle(false)}>
               <span aria-hidden="true">Close</span>
             </button>
-          </div>}
+          </div>
         </div>
       </div>
     </li>

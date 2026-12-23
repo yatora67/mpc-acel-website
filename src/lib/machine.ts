@@ -353,6 +353,8 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 };
   const desktop = document.querySelector<HTMLElement>(".desktop");
   const root = document.documentElement.style, corner = new T.Vector3();
+  /** The part whose section is showing needs no label and takes nobody back to its start. The USB stick can still be pushed in. */
+  const already = (part: { id: string; go?: string }) => part.id !== "port" && part.go === document.documentElement.dataset.here;
   function draw(dt: number) {
     let y = at;
     if (still.matches) { // No travel: cut to the part whose section is on screen.
@@ -382,6 +384,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     }
     document.documentElement.classList.toggle("closing", closing > 0);
     document.documentElement.classList.toggle("booting", boot > 0 && boot < HANDOVER && !still.matches);
+    const inside = ease(clamp((through("inside", y) - 0.1) / 0.5, 0, 1)) * (1 - ease(clamp((through("join", y) + 0.31) / 0.27, 0, 1)));
     const near = (v: number, to: number, speed: number) => (still.matches ? to : v + clamp(to - v, -dt * speed, dt * speed));
     night.value = near(night.value, aim.night, 0.6);
     const lit = night.value > 0.5 ? hours.night : hours.day;
@@ -389,7 +392,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     // Far lightning: a soft glow now and then, never a strobe, and none with reduced motion.
     if (sky.storm && !still.matches && clock > strike) { flash = 1; strike = clock + 14 + Math.random() * 18; }
     flash = Math.max(0, flash - dt * 0.9);
-    outdoors.update(sky, still.matches ? 20 : clock, still.matches ? 1 : 1 - Math.exp(-dt * 1.5), flash, night.value, behind.texture, W / H);
+    outdoors.update(sky, still.matches ? 20 : clock, still.matches ? 1 : 1 - Math.exp(-dt * 1.5), flash, night.value, behind.texture, W / H, 1 - inside * (1 - away));
     scene.environmentIntensity = T.MathUtils.lerp(0.25 + 0.75 * Math.min(1.1, (shade.value.r + shade.value.g + shade.value.b) / 2.4), 1, night.value);
     air.weather(night.value, outdoors.look.beam, outdoors.look.sun);
     power.value = on; renderer.toneMappingExposure = (outdoors.look.exposure + 0.22 * flash) * T.MathUtils.lerp(now[9], 1, night.value * 0.5);
@@ -437,6 +440,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
     held = mouse && !menu && !hop ? find(...mouse) : undefined;
+    if (held && already(held)) held = undefined;
     if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); } }
     if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - hintWidth - 12)}px ${mouse[1] > innerHeight - 64 ? mouse[1] - 48 : mouse[1] + 20}px`;
     point(y, dt);
@@ -447,7 +451,6 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
       drive.position.copy(rest).addScaledVector(way, -0.5 - 0.88 * plug);
       drive.visible = through("join", y) > -0.55;
     }
-    const inside = ease(clamp((through("inside", y) - 0.1) / 0.5, 0, 1)) * (1 - ease(clamp((through("join", y) + 0.31) / 0.27, 0, 1)));
     (glass.material as T.MeshStandardMaterial).opacity = 0.2 * (1 - inside); glass.visible = inside < 0.99;
 
     // The page sets its About text inside the monitor, so it needs the monitor's place on screen.
@@ -497,7 +500,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const press = (e: MouseEvent) => {
     if (idle(e) || getSelection()?.toString()) return;
     const part = find(e.clientX, e.clientY);
-    if (!part) return;
+    if (!part || already(part)) return;
     lamp.position.copy(part.at); beat = 1; wake();
     if (!part.go) { rush = 1; return; }
     if (part.id === "port" && Math.abs(through("join", at) - 0.25) < 0.3) { scrollTo({ top: marks.join[1], behavior: "smooth" }); return; } // already there: push it in

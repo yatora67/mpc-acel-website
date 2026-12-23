@@ -34,6 +34,6 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
-- Keep keyboard use working: Tab reaches each card that has details, Enter flips it, Escape flips it back. Cards without details do not turn.
+- Keep keyboard use working: Tab reaches each card, Enter flips it, Escape flips it back. Every card turns, also when its details are still to be announced.
 
 `README.md` explains how to run the project, where files are and how to give someone access.
