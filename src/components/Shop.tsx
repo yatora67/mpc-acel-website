@@ -7,7 +7,7 @@ const stock = { available: "Available", preorder: "Pre-order", soldout: "Sold ou
 function Item({ product: p, picked }: { product: Product; picked: () => void }) {
   const [shown, setShown] = useState(0);
   const [option, setOption] = useState<string | null>(null);
-  const picture = p.pictures[shown];
+  const picture = p.pictures[shown], sends = p.order?.includes("{option}");
   return (
     <li>
       {picture && <div className="pictures">
@@ -19,12 +19,13 @@ function Item({ product: p, picked }: { product: Product; picked: () => void }) 
       <div className="facts">
         <h3>{p.name}</h3>
         <p><b>{peso(p.price)}</b> <span>{stock[p.stock]}</span></p>
-        {p.variants && <div className="choices" role="group" aria-label={`${p.variants.name} of ${p.name}`}>
+        {p.variants && !sends && <p>{p.variants.name}: {p.variants.options.map((o) => (o.soldOut ? `${o.label} (sold out)` : o.label)).join(", ")}</p>}
+        {p.variants && sends && <div className="choices" role="group" aria-label={`${p.variants.name} of ${p.name}`}>
           {p.variants.options.map((o) => (
             <button key={o.label} type="button" aria-pressed={option === o.label} disabled={o.soldOut || p.stock === "soldout"} aria-label={o.soldOut ? `${o.label}, sold out` : undefined} onClick={() => { setOption(o.label); picked(); }}>{o.label}</button>
           ))}
         </div>}
-        {p.order && p.stock !== "soldout" && <a className="order" href={p.order} target="_blank" rel="noreferrer">Order<span className="unseen"> {p.name}, opens the order form</span></a>}
+        {p.order && p.stock !== "soldout" && <a className="order" href={p.order.replace("{option}", encodeURIComponent(option ?? ""))} target="_blank" rel="noreferrer">Order<span className="unseen"> {p.name}, opens the order form</span></a>}
       </div>
     </li>
   );

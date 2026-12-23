@@ -240,7 +240,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     c.textAlign = "left";
   }
   function paintScreens() {
-    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", away = state === "on" && !menu && Math.abs(through("about", at) - 0.5) > 1.4, key = `${state}${facts.officers}${away ? sky.minute : ""}`;
+    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", away = state === "on" && !menu && document.documentElement.dataset.here !== "connect" && Math.abs(through("about", at) - 0.5) > 1.4, key = `${state}${facts.officers}${away ? sky.minute : ""}`;
     if (state === "boot" || state === "closing" ? clock - painted < 1 / 30 : key === drawn) return paintDial(state, key);
     painted = clock; drawn = key;
     const { c } = big, W = c.canvas.width, u = W / 1920;

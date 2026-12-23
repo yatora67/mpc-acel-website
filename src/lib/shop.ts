@@ -9,7 +9,10 @@ export type Product = {
   /** For example { name: "Size", options: [{ label: "S" }, { label: "M", soldOut: true }] } */
   variants?: { name: string; options: Variant[] };
   stock: "available" | "preorder" | "soldout";
-  /** The approved order form or shop page. Without it the item is shown but cannot be ordered. */
+  /**
+   * The approved order form or shop page. Without it the item is shown but cannot be ordered.
+   * If the form can receive the chosen size, write {option} where it goes, and the sizes become buttons. Otherwise they are listed as text.
+   */
   order?: string;
 };
 

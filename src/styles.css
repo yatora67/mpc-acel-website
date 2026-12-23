@@ -99,7 +99,7 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .machine::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: var(--dim, 0); }
 .hold { position: relative; min-height: 100svh; padding: var(--bar) var(--margin) 0; }
 /* Traveling: content is fixed in place and shows when the camera reaches its part (src/lib/navigate.ts) */
-.travel { scrollbar-width: none; }
+.travel { scrollbar-width: none; overscroll-behavior: none; }
 .travel::-webkit-scrollbar { display: none; }
 .travel .hold { position: fixed; z-index: 5; inset: 0; height: 100svh; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
 .travel .live > .hold { opacity: 1; pointer-events: auto; transition: opacity 0.45s 0.12s; }
@@ -360,11 +360,12 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 /* Officers: sideways while scrolling */
 .officers.sideways { padding: 0; }
 .sideways .hold { padding: 0; overflow: clip; touch-action: pan-y; }
-.sideways .track { display: flex; align-items: center; width: max-content; height: 100%; padding-inline: var(--edge) 16vw; will-change: transform; }
+.sideways .track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; }
 .sideways .track-trace { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-.sideways h2 { position: relative; width: 4.6em; padding: 0 2rem 0 0; margin: 0 5vw 0 0; align-self: flex-end; padding-bottom: 6vh; }
-.sideways .track::before { content: ""; position: absolute; z-index: -1; left: -30vw; bottom: -45vh; width: 90vw; height: 110vh; background: radial-gradient(closest-side, rgb(13 22 64 / 0.85) 25%, rgb(13 22 64 / 0)); }
-.sideways .track > ol { display: flex; gap: 2vw; padding: 0; overflow: visible; }
+/* The heading stays above the row */
+.sideways h2 { position: absolute; left: var(--margin); top: calc(var(--bar) + 1.5svh); padding: 0; margin: 0; font-size: min(4.4vw, 7.6svh); white-space: nowrap; translate: var(--held, 0); }
+.sideways .hold::before { content: ""; position: absolute; inset: 0 0 auto; height: 34svh; background: linear-gradient(180deg, rgb(13 22 64 / 0.9) 35%, rgb(13 22 64 / 0)); }
+.sideways .track > ol { display: flex; gap: 3vw; padding: 0; overflow: visible; }
 .sideways .officer { flex: none; width: 46vh; transform: translateY(0); }
 .sideways .officer:nth-child(even) { margin-top: 9vh; margin-bottom: -3vh; }
 .sideways .officer:nth-child(odd) { margin-top: 1vh; }
@@ -377,18 +378,18 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   /* A phone has room for one window */
   .desktop > * { font-size: 3.5cqw; }
   .window:is(.calendar, .logic), .task { display: none !important; }
-  .window.info { left: 4cqw; top: 4.500cqw; width: 92cqw; }
-  .window.info > header { height: 6.6cqw; padding-left: 3cqw; cursor: default; }
+  .window.info { left: 4cqw; top: 3cqw; width: 92cqw; }
+  .window.info > header { height: 5.4cqw; padding-left: 3cqw; cursor: default; }
   .window.info > header button { display: none; }
-  .window.info > div { padding: 2.4cqw 4cqw 2.8cqw; }
-  .window h2 { font-size: 4.9cqw; }
-  .apps { left: 4cqw; right: 2cqw; top: 31cqw; grid-template-columns: 31cqw 34cqw 1fr; gap: 0; }
-  .apps a { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 1.6cqw; padding: 0; font-size: 3.5cqw; height: 8.8cqw; }
+  .window.info > div { padding: 1.6cqw 4cqw 1.9cqw; }
+  .window h2 { font-size: 4.6cqw; }
+  .apps { left: 4cqw; right: 2cqw; top: 28cqw; grid-template-columns: 31cqw 34cqw 1fr; gap: 0; }
+  .apps a { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 1.6cqw; padding: 0; font-size: 3.6cqw; height: 10.6cqw; }
   .desktop .apps svg { width: 6.4cqw; height: 6.4cqw; padding: 1.1cqw; border-radius: 1.5cqw; }
-  .taskbar { height: 7.6cqw; }
-  .desktop .taskbar .start-key { width: 7.6cqw; height: 7.6cqw; }
-  .taskbar img { width: 6cqw; height: 6cqw; }
-  .desktop .taskbar .off { left: 2cqw; width: 8cqw; height: 7.6cqw; }
+  .taskbar { height: 6.8cqw; }
+  .desktop .taskbar .start-key { width: 7.6cqw; height: 6.8cqw; }
+  .taskbar img { width: 5.6cqw; height: 5.6cqw; }
+  .desktop .taskbar .off { left: 2cqw; width: 8cqw; height: 6.8cqw; }
   .off svg { width: 4.6cqw; height: 4.6cqw; }
   .taskbar p { right: 3cqw; gap: 3cqw; }
   .taskbar .now { display: none; }
@@ -415,28 +416,31 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .panel, .shop .panel { width: 100%; padding: 1.25rem var(--margin) 2.5rem; }
   .travel .panel { max-height: 52svh; }
   .shop .reel > ul { grid-template-columns: 1fr; }
+  [data-here="shop"]:has(#shop .reel ul) .machine::before { background: linear-gradient(0deg, rgb(13 22 64 / 0.97) 50%, rgb(13 22 64 / 0.85) 58%, rgb(13 22 64 / 0) 72%); }
   .shop li:has(.pictures) { display: grid; grid-template-columns: 36vw 1fr; gap: 1rem; }
   /* Room for the section indicator */
-  .trace { --strip: calc(44px + env(safe-area-inset-right)); }
+  .trace { --strip: calc(38px + env(safe-area-inset-right)); opacity: 0.45; transition: opacity 0.6s; }
+  .trace.moving, .trace:focus-within { opacity: 1; transition: opacity 0.15s; }
   .trace a { height: clamp(38px, 5.6svh, 48px); }
-  .trace a::before { width: 7px; height: 7px; }
-  .trace [aria-current]::before { width: 10px; height: 10px; outline-offset: 2px; }
-  .work .hold, .panel, .shop .panel, .invite { padding-right: 48px; }
+  .trace::before { width: 1px; }
+  .trace a::before { width: 5px; height: 5px; border-width: 1px; }
+  .trace [aria-current]::before { width: 8px; height: 8px; outline: 1px solid var(--white); outline-offset: 2px; }
+  .trace [aria-current] span { opacity: 0; transition: opacity 0.4s; }
+  .trace:is(.moving, :focus-within) [aria-current] span { opacity: 1; }
+  .flat .trace { display: none; }
+  .work .hold, .panel, .shop .panel, .invite { padding-right: 42px; }
   .sheet.connect h2 { font-size: min(10vw, 5.4svh); }
-  .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem 48px 2.5rem var(--margin); }
+  .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem 42px 2.5rem var(--margin); }
   .join p { margin-top: 1rem; }
   .sideways .officer { width: min(40vh, 68vw); }
-  .officers:not(.sideways) .track > ol { justify-content: center; padding-inline: var(--margin); }
   .sideways .track > ol { gap: 1vw; }
-  /* The heading stays above the row, and the row starts with the first officer in the middle */
-  .sideways .track { padding-inline: calc(50vw - min(20vh, 34vw)) calc(50vw - min(20vh, 34vw)); }
-  .sideways h2 { position: absolute; left: var(--margin); top: calc(var(--bar) + 2.5svh); width: auto; margin: 0; padding: 0; font-size: min(9.6vw, 5svh); white-space: nowrap; translate: var(--held, 0); }
-  .sideways .track::before { display: none; }
-  .sideways .hold::before { content: ""; position: absolute; inset: 0 0 auto; height: 34svh; background: linear-gradient(180deg, rgb(13 22 64 / 0.92) 40%, rgb(13 22 64 / 0)); }
+  .sideways h2 { top: calc(var(--bar) + 2.5svh); font-size: min(9.6vw, 5svh); }
 }
 
 @media (max-height: 559.98px) and (orientation: landscape) {
   .bar { padding-top: 0.6rem; }
+  .shop .reel > ul { grid-template-columns: 1fr; }
+  .shop li:has(.pictures) { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; }
   .trace { display: none; }
   .trace-short { position: fixed; z-index: 12; right: 0; top: 50%; translate: 0 -50%; display: block; width: max(44px, var(--margin)); height: 8.5rem; border: 0; padding: 0; background: none; color: var(--white); font: 600 0.875rem/1 "Sofia Sans Variable", system-ui, sans-serif; cursor: pointer; }
   .trace-short::before { content: ""; position: absolute; left: calc(50% + 11px); top: 50%; width: 10px; height: 10px; translate: -50% -50%; rotate: 45deg; background: var(--white); outline: 1.5px solid var(--white); outline-offset: 2px; box-shadow: 0 0 3px var(--ink); }
@@ -498,4 +502,8 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 @media (orientation: portrait) {
   /* The words move over the picture here, so all of it is darkened */
   .plain:is([data-here="work"], [data-here="files"], [data-here="announcements"], [data-here="connect"], [data-here="shop"]) .machine::before { background: rgb(13 22 64 / 0.86); }
+}
+
+@media (orientation: portrait) and (max-width: 599.98px) {
+  .plain .track > ol { grid-template-columns: 1fr 1fr; gap: 1.25rem 0.75rem; padding-inline: var(--margin); }
 }

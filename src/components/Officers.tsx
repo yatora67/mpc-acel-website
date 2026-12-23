@@ -30,6 +30,9 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       let stops: number[] = [];
 
       const measure = () => {
+        // As many officers as fit side by side; the first group stands in the middle on arrival.
+        const step = cards[1].offsetLeft - cards[0].offsetLeft, wide = cards[0].offsetWidth, group = innerWidth < innerHeight ? 1 : Math.max(1, Math.floor((innerWidth * 0.94 - wide) / step) + 1);
+        track.style.paddingInline = `${(innerWidth - wide - step * (group - 1)) / 2}px`;
         const W = track.scrollWidth, H = track.clientHeight, V = innerWidth;
         travel = W - V; pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
         const end = W - V * 0.05, c = 28;
@@ -59,12 +62,12 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         live.style.strokeDasharray = `${total}`;
 
         // Where scrolling rests: on a phone at every officer, on a wide screen at every group that fits.
-        const group = V < innerHeight ? 1 : Math.max(1, Math.floor(V / (mids[1].left - mids[0].left))), rests = [0];
-        for (let i = 0; i < mids.length; i += group) {
+        const rests = [0]; // the first group is in the middle from the start
+        for (let i = group; i < mids.length; i += group) {
           const last = mids[Math.min(i + group, mids.length) - 1], x = (mids[i].left + last.right) / 2 - V / 2;
           rests.push(HOLD * gsap.utils.clamp(0, 1, x / travel));
         }
-        section.dataset.rests = [...new Set(rests.map((f) => f.toFixed(4)))].join(" ");
+        section.dataset.pace = String((pace / HOLD) * 1.3); section.dataset.rests = rests.map((f) => f.toFixed(4)).join(" ");
 
         // How far along the trace each officer sits, found by bisection.
         stops = mids.map(({ left }) => {
@@ -114,24 +117,14 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       };
       section.addEventListener("focusin", follow);
 
-      // The row lies sideways, so a finger or a trackpad can also push it sideways.
-      let from: [number, number] | undefined, sideways = false;
+      // The row lies sideways, so a trackpad can push it sideways too. A finger: src/lib/navigate.ts
       const push = (dx: number) => scrollBy({ top: dx * pace / HOLD, behavior: "instant" });
-      const down = (e: TouchEvent) => { from = [e.touches[0].clientX, e.touches[0].clientY]; sideways = false; };
-      const drag = (e: TouchEvent) => {
-        if (!from || e.touches.length > 1) return;
-        const { clientX: x, clientY: y } = e.touches[0], dx = from[0] - x;
-        if (!sideways && Math.abs(dx) < 8) return;
-        if (!sideways && Math.abs(from[1] - y) > Math.abs(dx)) { from = undefined; return; }
-        sideways = true; if (e.cancelable) e.preventDefault();
-        push(dx * 1.3); from = [x, y];
-      };
       const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); push(e.deltaX); } };
-      section.addEventListener("touchstart", down, { passive: true }); section.addEventListener("touchmove", drag, { passive: false }); section.addEventListener("wheel", wheel, { passive: false });
+      section.addEventListener("wheel", wheel, { passive: false });
 
       return () => {
-        section.removeEventListener("focusin", follow); delete section.dataset.rests;
-        section.removeEventListener("touchstart", down); section.removeEventListener("touchmove", drag); section.removeEventListener("wheel", wheel);
+        section.removeEventListener("focusin", follow); delete section.dataset.rests; delete section.dataset.pace; track.style.paddingInline = "";
+        section.removeEventListener("wheel", wheel);
         approach.kill();
         pin.kill();
         ScrollTrigger.removeEventListener("refreshInit", size);

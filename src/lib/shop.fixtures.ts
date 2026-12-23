@@ -6,7 +6,7 @@ const picture = (label: string, shade: string, height = 600) => ({
   width: 600, height, alt: `Test picture: ${label}`,
 });
 export const fixtures: Product[] = [
-  { id: "t1", name: "Test shirt", price: 350, stock: "available", order: "https://example.invalid/1", pictures: [picture("Front", "#2746b8"), picture("Back", "#17246b")], variants: { name: "Size", options: ["XS", "S", "M", "L", "XL", "2XL"].map((label) => ({ label, soldOut: label === "L" })) } },
+  { id: "t1", name: "Test shirt", price: 350, stock: "available", order: "https://example.invalid/1?size={option}", pictures: [picture("Front", "#2746b8"), picture("Back", "#17246b")], variants: { name: "Size", options: ["XS", "S", "M", "L", "XL", "2XL"].map((label) => ({ label, soldOut: label === "L" })) } },
   { id: "t2", name: "Test lanyard with a rather long name that wraps", price: 1250.5, stock: "preorder", order: "https://example.invalid/2", pictures: [picture("Tall", "#0d1640", 900)] },
   { id: "t3", name: "Test pin", price: 60, stock: "soldout", order: "https://example.invalid/3", pictures: [picture("Pin", "#8e9be0")] },
   { id: "t4", name: "Test mug", price: 220, stock: "available", pictures: [] },
