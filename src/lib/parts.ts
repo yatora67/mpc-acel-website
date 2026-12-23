@@ -11,6 +11,7 @@ const PARTS: Part[] = [
   { id: "pump", label: "Processor: Officers", box: box(-0.88, 0.2, 3.62, 1.3, 0.95, 1.4), go: "officers" },
   { id: "memory", label: "Memory: What we do", box: box(0.08, 0.3, 3.6, 0.72, 0.75, 1.7), go: "work" },
   { id: "network", label: "Network card: News", box: box(-1.36, 0.25, 2.92, 1, 0.8, 0.62), go: "announcements" },
+  { id: "antenna", label: "Wi-Fi antenna: Connect", box: box(-2.55, 0.42, 5.45, 0.55, 0.5, 2.3), go: "connect" },
   { id: "drive", label: "Storage drive: Files", box: box(-1.28, 0.5, 1.72, 1.15, 0.5, 0.5), go: "files" },
   { id: "graphics", label: "Graphics card: Shop", box: box(-0.6, -0.1, 2.3, 3, 1.3, 0.5), go: "shop" },
   { id: "fans", label: "Speed up the fans", box: box(1.42, 0.5, 3.06, 1.2, 0.5, 3.6) },
@@ -32,7 +33,7 @@ export function finder(camera: T.PerspectiveCamera) {
       ray.copy(caster.ray).applyMatrix4(p.desk ? toDesk : toTower);
       if (!ray.intersectBox(p.box, hit)) return;
       const d = hit.distanceTo(ray.origin);
-      if (!p.desk && p.id !== "port" && p.id !== "power" && p.id !== "case" && ray.origin.z > 5.2) {
+      if (!p.desk && p.id !== "port" && p.id !== "power" && p.id !== "antenna" && p.id !== "case" && ray.origin.z > 5.2) {
         const t = (5.2 - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t;
         if (t > 0 && t < d && Math.abs(x) < 2.25 && Math.abs(y) < 1.15) return;
       }
@@ -55,7 +56,8 @@ export function traveller(scene: T.Scene) {
     [M(-3.75, -0.1, 1.05), M(-3.75, -0.1, 0.14), M(-0.35, -0.6, 0.14), inTower(-2.2, -1.12, 0.3), inTower(-2.2, -1.12, 3.6), P(-0.88, 3.6)],
     [P(-0.88, 3.6), P(0.08, 3.6)],
     [P(0.08, 3.6), P(0.08, 3.05), P(-0.7, 3.05), P(-0.7, 2.92), P(-1.36, 2.92)],
-    [P(-1.36, 2.92), P(-1.36, 2.55), P(-0.6, 2.55), P(-0.6, 2.27)],
+    [P(-1.36, 2.92), inTower(-2.4, 0.42, 2.92), inTower(-2.45, 0.42, 4.43), inTower(-2.6, 0.33, 5.95)],
+    [inTower(-2.6, 0.33, 5.95), inTower(-2.45, 0.42, 4.43), inTower(-2.4, 0.42, 2.27), P(-0.6, 2.27)],
     [P(-0.6, 2.27), P(-1.75, 2.27), P(-1.75, 1.78), P(-1.26, 1.78)],
     [P(-1.26, 1.78), P(0.75, 1.78), P(0.75, 4.95), P(1.98, 4.95), P(1.98, 5.2)],
   ].map((r) => { const c = new T.CurvePath<T.Vector3>(); for (let i = 1; i < r.length; i++) c.add(new T.LineCurve3(r[i - 1], r[i])); return c; }), long = legs.map((l) => l.getLength());

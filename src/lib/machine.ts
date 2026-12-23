@@ -166,11 +166,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       const m = new T.MeshBasicMaterial(); glows.push({ name: finish === "glow_lamp" ? "lamp" : group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
       // The lampshade: painted metal in daylight; at night warm light through it, hottest near the bulb.
       if (finish === "glow_lamp") m.onBeforeCompile = (shader) => {
-        shader.uniforms.night = night;
+        Object.assign(shader.uniforms, { night, sun, shade });
         shader.vertexShader = `varying vec3 way;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nway = mat3(modelMatrix) * normal;");
-        shader.fragmentShader = `uniform float night; varying vec3 way;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `
+        shader.fragmentShader = `uniform float night; uniform vec3 sun, shade; varying vec3 way;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `
           vec3 w = normalize(way);
-          vec3 paint = vec3(0.62, 0.7, 0.92) * (0.42 + 0.7 * max(0.0, dot(w, normalize(vec3(0.7, 0.75, 0.1)))) + 0.12 * max(0.0, -w.x));
+          vec3 paint = vec3(0.62, 0.7, 0.92) * (0.42 + 0.7 * max(0.0, dot(w, normalize(vec3(0.7, 0.75, 0.1)))) + 0.12 * max(0.0, -w.x)) * min(vec3(1.25), mix(shade, sun, 0.5));
           vec3 warm = mix(vec3(1.5, 0.66, 0.17), vec3(0.72, 0.24, 0.045), smoothstep(-0.1, 0.95, w.y)) * (0.72 + 0.28 * abs(w.z));
           diffuseColor.rgb = mix(paint, warm, night);`);
       };
@@ -184,12 +184,17 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       if (m.lightMap && g.attributes.uv1) maps[names.indexOf(group)].channel = 1;
       o.material = m;
     } else {
+      // Parts that are not baked take the colour of the daylight here.
       o.material = once(`free:${finish}`, () => { const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white); const m = new T.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.75 });
-        // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
-        if (finish === "smoke") m.onBeforeCompile = (shader) => {
+        m.onBeforeCompile = (shader) => {
+          Object.assign(shader.uniforms, { night, sun, shade });
           shader.vertexShader = `varying vec3 blade;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nblade = position * length(modelMatrix[0].xyz);");
-          shader.fragmentShader = `varying vec3 blade;\n${shader.fragmentShader}`.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));");
+          shader.fragmentShader = `uniform float night; uniform vec3 sun, shade; varying vec3 blade;\n${shader.fragmentShader}`
+            .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nvec3 light = mix(vec3(1.0), min(vec3(1.25), mix(shade, sun, 0.5)), 1.0 - night); reflectedLight.indirectDiffuse *= light; reflectedLight.indirectSpecular *= light;")
+            // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
+            .replace("#include <color_fragment>", finish === "smoke" ? "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));" : "#include <color_fragment>");
         };
+        m.customProgramCacheKey = () => `free-${finish === "smoke"}`;
         return m; });
     }
   });
@@ -315,13 +320,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     return at;
   });
   // A live wire from the part to its words on the page.
-  const line = document.createElement("div"); line.className = "wire"; line.setAttribute("aria-hidden", "true"); line.innerHTML = '<svg><path pathLength="1" /><path pathLength="1" /><circle r="5" /></svg>'; document.body.append(line);
-  const wires = line.querySelectorAll("path"), dot = line.querySelector("circle")!, range = document.createRange();
+  const line = document.createElement("div"); line.className = "wire"; line.setAttribute("aria-hidden", "true"); line.innerHTML = `<svg><path pathLength="1" /><path pathLength="1" /><circle r="5" /><g class="signals">${'<path pathLength="1" /><path pathLength="1" />'.repeat(3)}</g></svg>`; document.body.append(line);
+  const wires = line.querySelectorAll("svg > path"), signals = [0, 1, 2].map((i) => [...line.querySelectorAll(".signals path")].slice(i * 2, i * 2 + 2)), dot = line.querySelector("circle")!, range = document.createRange();
   const stick = drive && new T.Box3().setFromObject(drive).getCenter(new T.Vector3()); // the USB stick, before it is plugged in
   let idx = 0, wired = "", before = 0;
   // Parts idle until the visitor reaches them, then keep running. `filled` is the last memory stick written, `seated` the stick in the port.
   const awake = new Set<SectionId>(), level = new Map<string, number>();
-  let filled = -1, seated = false, ask = 0, read = 0, picked = 0, row: HTMLElement | undefined;
+  let filled = -1, seated = false, ask = 0, read = 0, picked = 0, sent = 0, row: HTMLElement | undefined;
   function point(y: number, dt: number) {
     let target = 0, strength = 0, on: (typeof route)[number] | undefined;
     route.forEach((id, i) => {
@@ -334,20 +339,22 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     if (!hop && !far && !still.matches) route.forEach((id) => { // everything passed since the last frame counts
       const [a, b] = marks[id] ?? [0, 1];
       if (Math.max(before, y) < a - 2 || Math.min(before, y) > b + 2) return;
-      if (!awake.has(id)) { awake.add(id); if (id === "files") read = 1; if (id === "shop") picked = 1; }
+      if (!awake.has(id)) { awake.add(id); if (id === "files") read = 1; if (id === "shop") picked = 1; if (id === "connect") sent = 1; }
       if (id === "work") filled = Math.max(filled, step);
     });
     before = y;
     idx = still.matches || !strength ? target : idx + (target - idx) * (1 - Math.exp(-dt * 14));
     thought.update(idx, still.matches || hop || far ? 0 : strength, camera.position.distanceTo(look));
-    const show = !!on && on !== "about" && on !== "officers" && !hop && !far && !still.matches && !(on === "join" && through("join", y) > 0.52), id = show ? `${on}${on === "work" ? step : ""}` : "";
-    if (id !== wired) { wired = id; line.classList.toggle("show", show); line.classList.toggle("in", on === "join"); for (const w of wires) { w.style.animation = "none"; void w.getBoundingClientRect(); w.style.animation = ""; } }
+    const show = !!on && on !== "about" && on !== "officers" && !hop && !far && (!still.matches || on === "connect") && !(on === "join" && through("join", y) > 0.52), id = show ? `${on}${on === "work" ? step : ""}` : "";
+    if (id !== wired) { wired = id; line.classList.toggle("show", show); line.classList.toggle("in", on === "join"); line.classList.toggle("three", on === "connect"); for (const w of line.querySelectorAll("path")) { w.style.animation = "none"; void w.getBoundingClientRect(); w.style.animation = ""; } }
     if (!show || !on) return;
     const from = on === "work" ? sticks[step] : spot[on];
     if (!held) lamp.position.copy(from).addScaledVector(front, 0.9);
     corner.copy(from); if (on === "join" && stick && drive && rest) corner.copy(stick).add(drive.position).sub(rest);
     camera.updateMatrixWorld(); corner.project(camera);
-    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, own = on === "files" && !tall && row?.isConnected ? row.querySelector("h3") : null, view = own?.closest(".reel")?.getBoundingClientRect(), place = own?.getBoundingClientRect();
+    const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H, own = on === "files" && !tall && row?.isConnected && row.closest("#files") ? row.querySelector("h3") : null, view = own?.closest(".reel")?.getBoundingClientRect(), place = own?.getBoundingClientRect();
+    dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1));
+    if (on === "connect") { send(px, py); return; }
     const words = own && view && place && place.top >= view.top && place.bottom <= view.bottom ? own : document.getElementById(on)?.querySelectorAll(on === "work" ? "h3" : "h2")[on === "work" ? step : 0];
     if (!words) return;
     range.selectNodeContents(words); const r = range.getBoundingClientRect(), ly = r.top + r.height * 0.55, side = r.left > px ? r.left - 16 : r.right + 16, way = Math.sign(side - px), dx = Math.abs(side - px), dy = Math.abs(ly - py), k = Math.min(dy, Math.max(0, dx - 24));
@@ -357,7 +364,19 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     const turn = Math.min(dy, 22), above = (words.closest("ul")?.getBoundingClientRect().top ?? 0) - 26; // on a phone it ends above the list, and the lit word shows which one
     const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === "work" ? `M${px} ${py}V${above}` : tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
     for (const w of wires) w.setAttribute("d", d);
-    dot.setAttribute("cx", px.toFixed(1)); dot.setAttribute("cy", py.toFixed(1));
+  }
+  /** Three thin lines from the antenna, one to each way to reach us, side by side like tracks on a board. */
+  function send(px: number, py: number) {
+    const links = [...document.querySelectorAll<HTMLElement>("#connect li a")].map((a) => ({ a, box: a.getBoundingClientRect() })), edge = Math.max(...links.map((l) => l.box.right));
+    const seen = links.every((l) => l.box.top > 0 && l.box.bottom < H);
+    signals.forEach((pair, i) => {
+      const link = links[i], y = link ? link.box.top + link.box.height / 2 : 0, gap = tall ? 11 : 16, c = 10;
+      // The nearest link takes the innermost track, so the lines never cross.
+      const x = tall ? Math.min(W - 14, Math.max(edge + 22, W - 48)) + i * gap : Math.max(edge + 48, Math.min(px - 40, edge + (px - edge) * 0.45)) + i * gap;
+      const top = tall ? (links[0]?.box.top ?? 0) - 64 : 0, side = link ? link.box.right + 12 : 0, sx = tall ? px + (i - 1) * 6 : px, sy = tall ? py : py + (i - 1) * 6, way = Math.sign(y - sy) || 1;
+      const d = !link || !seen ? "" : tall ? `M${sx} ${sy}V${top - Math.abs(x - sx)}L${x} ${top}V${y - c}L${x - c} ${y}H${side}` : Math.abs(y - sy) < 2 * c ? `M${sx} ${sy}H${x + (y - sy) * way}L${x} ${y}H${side}` : `M${sx} ${sy}H${x + c}L${x} ${sy + c * way}V${y - c * way}L${x - c} ${y}H${side}`;
+      for (const p of pair) { p.setAttribute("d", d); p.classList.toggle("lit", !!link && row === link.a.parentElement); }
+    });
   }
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
@@ -429,17 +448,18 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     // Memory is written stick by stick and holds, the network card reports the real request, the drive lights when it is read.
     const writing = through("work", y) > -0.05 && through("work", y) < 1.05 ? clamp(Math.floor(through("work", y) * 3), 0, 2) : -1;
     const idle = Math.max(0.12 + 0.08 * night.value, 0.3 * far), glide = still.matches ? 1 : 1 - Math.exp(-dt * 7);
-    ask = Math.max(0, ask - dt / 0.6); read = Math.max(0, read - dt / 1.1); picked = Math.max(0, picked - dt / 0.8);
+    ask = Math.max(0, ask - dt / 0.6); read = Math.max(0, read - dt / 1.1); picked = Math.max(0, picked - dt / 0.8); sent = Math.max(0, sent - dt / 1.2);
     const working = (name: string, n: number) => {
       if (still.matches) return 1;
       if (name.startsWith("glow_ram")) return n === 3 ? (seated ? 1 : idle) : n > filled ? idle : writing < 0 || seated ? 0.85 : n === writing ? 1 : 0.42;
       if (name === "glow_net0") return awake.has("announcements") && facts.net === "ok" ? 1 : idle;
       if (name === "glow_net1") return Math.max(idle, awake.has("announcements") ? Math.sin(ask * Math.PI) : 0);
+      if (name === "glow_wifi") return awake.has("connect") ? 0.7 + 0.8 * Math.sin(sent * Math.PI) : idle;
       if (name === "glow_gpu") return awake.has("shop") ? 0.6 + 0.9 * Math.sin(picked * Math.PI) : idle;
       if (name === "glow_ssd") return awake.has("files") ? 0.35 + 0.65 * Math.min(1, read * 2) * (0.5 + 0.5 * Math.sin(clock * 26)) : idle;
       return 1;
     };
-    const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" || name === "glow_gpu" ? 1 : glide); level.set(name, next); return next; };
+    const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" || name === "glow_gpu" || name === "glow_wifi" ? 1 : glide); level.set(name, next); return next; };
     screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") || far > 0.5 ? 1 : 0.4) : 1);
     for (const g of glows) {
       const n = +g.name.slice(-1);
@@ -536,8 +556,8 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     if (part.id === "power" && boot) { document.querySelector<HTMLElement>("[data-off]")?.click(); return; }
     document.querySelector<HTMLAnchorElement>(part.go === "power" ? ".on-button" : `[data-part-link="${part.go}"]`)?.click();
   };
-  // Pointing at a file makes the drive read it.
-  const open = (e: Event) => { const li = (e.target as HTMLElement).closest?.<HTMLElement>("#files li"); if (li && li !== row) { read = 1; wake(); } if (li || e.type === "focusin") row = li ?? undefined; };
+  // Pointing at a file makes the drive read it, and at a way to reach us makes the antenna send.
+  const open = (e: Event) => { const li = (e.target as HTMLElement).closest?.<HTMLElement>("#files li, #connect li"); if (li && li !== row) { if (li.closest("#files")) read = 1; else sent = 1; wake(); } if (li || e.type === "focusin") row = li ?? undefined; };
   document.addEventListener("pointerover", open); document.addEventListener("focusin", open);
   addEventListener("pointermove", over, { passive: true }); addEventListener("click", press);
   const shown = () => { last = 0; wake(); };

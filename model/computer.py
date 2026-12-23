@@ -275,6 +275,20 @@ box("drive", "steel", 0, 0, .09, .045, .115, .22, .004, 1)
 for s in (-1, 1): box("drive", "ink", .0235, s * .028, .12, .002, .024, .03, 0)
 box("drive", "alu", 0, 0, .56, .15, .3, .74, .045, 5); box("drive", "gold", 0, 0, .225, .153, .303, .05, .015, 3)
 
+# Wi-Fi antenna: screwed onto the connector shield, folded up at its hinge. Kept separate, so it needs no new light.
+AY, AZ = .42, 4.432
+LEAN = Matrix.Translation((L - .2, AY, AZ)) @ Matrix.Rotation(-.1, 4, "Y")    # leans a little away from the case
+cyl("antenna", "steel", L - .035, AY, AZ, .058, .1, "x", .006, 6); cyl("antenna", "steel", L - .1, AY, AZ, .046, .06, "x", .006, 32)
+for k in range(3): ring("antenna", "steel", L - .085 - k * .016, AY, AZ, .046, .004, "x", 32, 6)
+box("antenna", "white", L - .165, AY, AZ, .09, .1, .1, .03, 4)
+cyl("antenna", "alu", L - .2, AY, AZ, .062, .15, "y", .012, 36); cyl("antenna", "ink", L - .2, AY - .078, AZ, .028, .008, "y", .002, 6)
+def paddle(material, z0, z1, w0, w1, d0, d1, bevel):
+    me = bpy.data.meshes.new("paddle"); x = lambda d, w, z: [(-d / 2, -w / 2, z), (d / 2, -w / 2, z), (d / 2, w / 2, z), (-d / 2, w / 2, z)]
+    me.from_pydata(x(d0, w0, z0) + x(d1, w1, z1), [], [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)])
+    return finish(add("antenna", me, material, LEAN), bevel, 4)
+paddle("white", .02, .3, .13, .16, .1, .1, .02); paddle("ink", .3, .33, .15, .15, .09, .09, .004); paddle("white", .33, 2.12, .19, .13, .1, .075, .034)
+box("glow_wifi", "glow_blue", 0, 0, 0, .014, .012, 1.2, .004, 2, rot=None).matrix_world = LEAN @ Matrix.Translation((0, -.0865, 1.15)) @ Matrix.Rotation(.0168, 4, "X")
+
 # ---------- place the tower ----------
 TOWER = Matrix.Translation((2.55, .25, 0)) @ Matrix.Rotation(-.34, 4, "Z")
 bpy.context.view_layer.update()

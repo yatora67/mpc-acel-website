@@ -32,7 +32,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 
 ## Where things are
 
-- `src/lib/content.ts`: the fixed wording and contact links
+- `src/lib/content.ts`: the fixed wording, and the Facebook, Discord and email in Connect with us
 - `src/App.tsx`: the page and its sections
 - `src/lib/sections.ts`: the list of sections in travel order, and the part each one lives in
 - `src/lib/shop.ts`: the merch in the Shop. Add approved items here, with pictures in `public/shop`
@@ -65,4 +65,4 @@ The model is made by code in Blender, and its soft light is rendered in advance 
     python pack.py out
     python computer.py out --reflections
 
-The first command after the install takes hours. To change only the shape of the moving parts (fans, USB stick), run `BAKE=export python computer.py out` and pack `out/computer.glb` alone; the light on everything else stays valid. For a quick look, use `python computer.py out --draft`, which renders still pictures instead. `Archivo-Bold.ttf` is under the SIL Open Font License.
+The first command after the install takes hours. To change only the shape of the moving parts (fans, USB stick, Wi-Fi antenna), run `BAKE=export python computer.py out` and pack `out/computer.glb` alone; the light on everything else stays valid. For a quick look, use `python computer.py out --draft`, which renders still pictures instead. `Archivo-Bold.ttf` is under the SIL Open Font License.

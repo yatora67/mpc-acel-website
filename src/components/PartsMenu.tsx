@@ -3,7 +3,7 @@ import { sections, type SectionId } from "../lib/sections";
 
 export type Spots = Record<string, [x: number, y: number]>;
 /** From the top of the case to the bottom, so the wires do not cross. */
-const parts = (["about", "join", "work", "officers", "announcements", "shop", "files"] satisfies SectionId[]).map((id) => sections.find((s) => s.id === id)!);
+const parts = (["about", "connect", "join", "work", "officers", "announcements", "shop", "files"] satisfies SectionId[]).map((id) => sections.find((s) => s.id === id)!);
 
 /**
  * The computer is the menu: opening it moves the camera back to the whole machine,

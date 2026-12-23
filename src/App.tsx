@@ -3,6 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Machine from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
+import Connect from "./components/Connect";
 import Cue from "./components/Cue";
 import Desktop from "./components/Desktop";
 import Officers from "./components/Officers";
@@ -10,7 +11,7 @@ import Shop from "./components/Shop";
 import { useSky } from "./lib/sky";
 import { navigate } from "./lib/navigate";
 import { left, usePlain } from "./lib/plain";
-import { contactLinks, loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
+import { loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -168,6 +169,8 @@ export default function App() {
           </div>
         </section>
 
+        <Connect />
+
         <Shop picked={() => setPicks((n) => n + 1)} changed={() => { journey.current?.measure(); ScrollTrigger.refresh(); }} />
 
         <section id="files" data-part="files" className="sheet" aria-label="Files" tabIndex={-1}>
@@ -200,14 +203,7 @@ export default function App() {
           <div className="hold">
             <div className="invite">
               <h2>Join the alliance</h2>
-              <p>Studying computer engineering at Marikina Polytechnic College? Talk to <a href="#officers">any officer</a> to get started.</p>
-              {contactLinks.length > 0 && (
-                <ul>
-                  {contactLinks.map((l) => (
-                    <li key={l.href}><a href={l.href}>{l.label}</a></li>
-                  ))}
-                </ul>
-              )}
+              <p>Studying computer engineering at Marikina Polytechnic College? Talk to <a href="#officers">any officer</a> or <a href="#connect">connect with us</a> to get started.</p>
             </div>
           </div>
         </section>

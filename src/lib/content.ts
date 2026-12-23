@@ -30,8 +30,12 @@ export const work = [
   { title: "Lead", body: "Room to organize, speak up and take care of the people beside you." },
 ];
 
-/** For example { label: "Facebook", href: "https://facebook.com/your-page" } */
-export const contactLinks: CardLink[] = [];
+/** The organization's own pages. Leave one as null to hide it. Never an officer's personal profile. */
+export const connect: { facebook: string | null; discord: string | null; email: string } = {
+  facebook: "https://www.facebook.com/share/1E2JJ8cFvT/",
+  discord: "https://discord.gg/fBKr3cXwQ",
+  email: "acel@mpc.edu.ph",
+};
 
 /** Shown until the database answers, or if it cannot be reached. */
 export const seats: Officer[] = [
