@@ -10,6 +10,7 @@ import Officers from "./components/Officers";
 import Shop from "./components/Shop";
 import Trace from "./components/Trace";
 import { useSky } from "./lib/sky";
+import { useMenu } from "./lib/menu";
 import { navigate } from "./lib/navigate";
 import { left, usePlain } from "./lib/plain";
 import { loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
@@ -44,20 +45,12 @@ export default function App({ away, dived, portal, enterShop }: Props) {
     loadFiles().then(setFiles).catch(() => setFailed((f) => ({ ...f, files: true }))).finally(() => setFilesBusy(false));
   };
   const [here, setHere] = useState("top");
-  const [menuOpen, showMenu] = useState(false);
-  // The phone's back button closes the menu instead of leaving the site.
-  const setMenuOpen = (open: boolean) => {
-    if (open && !menuOpen) history.pushState({ menu: true }, "");
-    if (!open && history.state?.menu) history.back();
-    showMenu(open);
-  };
-  useEffect(() => { const back = () => { if (!history.state?.menu) showMenu(false); }; addEventListener("popstate", back); return () => removeEventListener("popstate", back); }, []);
+  const [menuOpen, setMenuOpen, leaveMenu] = useMenu();
   const place = useRef<((spots: Spots) => void) | null>(null);
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
   const shutDown = useRef<((done: () => void) => boolean) | null>(null);
   const turnOff = () => {
-    if (history.state?.menu) history.replaceState(null, "");
-    showMenu(false); setCue(false);
+    leaveMenu(); setCue(false);
     const start = () => document.querySelector<HTMLElement>(".mark")!.click();
     if (!shutDown.current?.(start)) start();
   };
