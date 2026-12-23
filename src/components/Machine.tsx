@@ -40,7 +40,6 @@ export default function Machine({ facts, sky, overview, place, shutDown, power, 
           const now = latest.current;
           machine.current = m; shutDown.current = m.shutDown; power.current = m.power; m.setFacts(now.facts); void m.setSky(now.sky).catch(console.error);
           m.setOverview(now.overview, (spots) => place.current?.(spots)); portal(m);
-          if (root.hasAttribute("data-wanted")) { root.removeAttribute("data-wanted"); m.power(); }
         })
         .catch((e) => { if (!stop.signal.aborted) { console.error(e); off(); } });
     }

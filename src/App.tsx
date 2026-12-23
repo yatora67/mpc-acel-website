@@ -57,10 +57,10 @@ export default function App({ away, dived, portal, enterShop }: Props) {
     const start = () => document.querySelector<HTMLElement>(".mark")!.click();
     if (!shutDown.current?.(start)) start();
   };
-  // Power on switches the computer on where it stands. Pressed while it still loads, it comes on as soon as it is there.
+  // Power on switches the computer on where it stands.
   const power = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const press = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(".on-button")) return; setCue(false); if (power.current) power.current(); else document.documentElement.toggleAttribute("data-wanted"); };
+    const press = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(".on-button")) return; setCue(false); power.current?.(); };
     document.addEventListener("click", press); return () => document.removeEventListener("click", press);
   }, []);
   useEffect(() => { document.documentElement.dataset.here = here; }, [here]);

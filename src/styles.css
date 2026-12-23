@@ -148,12 +148,9 @@ h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; paddin
 .on-button > span { display: grid; }
 .on-button > span > span { grid-area: 1 / 1; }
 :root:not(.powered) .on-button > span > :last-child, .powered .on-button > span > :first-child { visibility: hidden; }
-:root:is([data-wanted], .powered) .on-button svg { background: var(--white); color: var(--navy); }
+:root.powered .on-button svg { background: var(--white); color: var(--navy); }
 :root.closing .on-button { opacity: 0.6; }
 .on-button svg { padding: 0.6875rem; border: 0.09375rem solid; }
-/* Like a computer on standby, its light breathes until the 3D is ready */
-.travel[data-machine="loading"] .on-button path { animation: standby 0.9s ease-in-out infinite alternate; }
-@keyframes standby { to { opacity: 0.25; } }
 
 /* Monitor: the text sits inside the screen */
 .about { height: 125vh; height: 125svh; }
