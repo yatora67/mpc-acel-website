@@ -163,7 +163,7 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
     if (!still) wake();
   }
   function wake() { if (!frame && !dead && !resting && !document.hidden) frame = requestAnimationFrame(tick); }
-  const pointer = (e: PointerEvent) => { lean.tx = (e.clientX / innerWidth - 0.5) * 0.5; lean.ty = (0.5 - e.clientY / innerHeight) * 0.22; };
+  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; lean.tx = (e.clientX / innerWidth - 0.5) * 0.5; lean.ty = (0.5 - e.clientY / innerHeight) * 0.22; };
   const back = () => { last = 0; wake(); };
   if (!still) addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", back);

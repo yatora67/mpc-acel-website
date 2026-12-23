@@ -331,7 +331,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     }
     if (state === "closing") {
       const t = CLOSE - closing; c.globalAlpha = clamp((t - 0.7) / 0.3, 0, 1) * clamp((closing - 0.35) / 0.3, 0, 1);
-      ring(t + 1, 470); c.font = font(64); c.textAlign = "center"; c.fillText("Shutting down", 960, 640); c.textAlign = "left"; c.globalAlpha = 1;
+      ring(t + 1, 470); c.font = font(74); c.textAlign = "center"; c.fillText("Shutting down", 960, 645); c.textAlign = "left"; c.globalAlpha = 1;
     }
     if (away) paintDesktop(c);
     big.map.needsUpdate = true;
