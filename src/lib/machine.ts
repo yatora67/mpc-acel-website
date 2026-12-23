@@ -43,11 +43,18 @@ function studio(renderer: T.WebGLRenderer, view: T.Texture, range: number) {
   return map;
 }
 
-/** Draws the classroom small and out of focus, the way a camera focused on the computer sees it. */
+/**
+ * The classroom out of focus, the way a camera focused on the computer sees it.
+ * Blurring it costs as much as the whole computer, so one picture is made over several frames, a little larger than the
+ * screen. In between, the last one is moved along with the camera on every frame, so the room never stutters.
+ */
 function backdrop(renderer: T.WebGLRenderer) {
-  const make = () => new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, samples: 0 });
-  const a = make(), b = make(); a.depthBuffer = true;
-  const step = { value: new T.Vector2() }, map = { value: a.texture }, last = { value: 0 };
+  const EDGE = 0.14; // how much further than the screen the picture reaches, on each side
+  type Shot = { target: T.WebGLRenderTarget; seen: T.Matrix4; blur: number };
+  const make = (): Shot => ({ target: new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, samples: 0 }), seen: new T.Matrix4(), blur: 0 });
+  let shown = make(), next = make(); const spare = make(); shown.target.depthBuffer = next.target.depthBuffer = true;
+  for (const s of [shown, next]) s.target.texture.matrixAutoUpdate = false;
+  const step = { value: new T.Vector2() }, map = { value: next.target.texture }, last = { value: 0 };
   const quad = new FullScreenQuad(new T.ShaderMaterial({
     uniforms: { map, step, last }, depthTest: false, depthWrite: false, toneMapped: false,
     vertexShader: "varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
@@ -57,18 +64,50 @@ function backdrop(renderer: T.WebGLRenderer) {
         for (int i = 0; i < 28; i++) { float f = float(i) + 0.5, r = sqrt(f / 28.0), t = f * 2.3999632; vec4 s4 = texture2D(map, u + vec2(cos(t), sin(t)) * r * spread); vec3 c = min(s4.rgb, vec3(6.0)); float w = 1.0 + dot(c, vec3(0.3)); sum += vec4(c * w, w); soft += s4.a; }
         gl_FragColor = vec4(sum.rgb / sum.a, max(last, soft / 28.0)); }`,
   }));
+  const passes = [1, 0.5, 0.45, 0.225];
+  let phase = 0, fresh = true, rested = 0;
+  const from = new T.Vector3(), way = new T.Vector3(), uv = [new T.Vector2(), new T.Vector2(), new T.Vector2(), new T.Vector2()];
+  /** Where the four corners of the screen lie in the picture that is shown. */
+  function follow(camera: T.PerspectiveCamera) {
+    let inside = true;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y], k) => {
+      from.setFromMatrixPosition(camera.matrixWorld); way.set(x, y, 0.5).unproject(camera).sub(from).normalize();
+      const far = way.z < -0.15 ? clamp((-9 - from.z) / way.z, 6, 60) : 18; // the wall with the board and the window
+      way.multiplyScalar(far).add(from).applyMatrix4(shown.seen);
+      uv[k].set(way.x / 2 + 0.5, way.y / 2 + 0.5);
+      if (Math.min(uv[k].x, uv[k].y) < 0.004 || Math.max(uv[k].x, uv[k].y) > 0.996 || !Number.isFinite(way.x)) inside = false;
+    });
+    const [a, b, c, d] = uv, wide = b.x - a.x;
+    shown.target.texture.matrix.set(b.x - a.x, c.x - a.x, a.x, b.y - a.y, c.y - a.y, a.y, 0, 0, 1);
+    // Also not usable once it is much closer, further or tilted than the view
+    return inside && wide * (1 + 2 * EDGE) > 0.86 && wide * (1 + 2 * EDGE) < 1.16 && Math.abs(d.x - b.x - (c.x - a.x)) < 0.02;
+  }
   return {
-    texture: a.texture,
-    size(w: number, h: number) { a.setSize(w, h); b.setSize(w, h); },
-    draw(scene: T.Scene, camera: T.Camera, blur: number, aspect: number) {
-      const keep = scene.background; scene.background = null;
-      camera.layers.set(1); renderer.setRenderTarget(a); renderer.clear(); renderer.render(scene, camera);
-      for (const k of [1, 0.45]) {
-        for (const [from, to, m] of [[a, b, k], [b, a, k * 0.5]] as const) { map.value = from.texture; last.value = k < 1 && to === a ? 1 : 0; step.value.set((blur * m) / aspect, blur * m); renderer.setRenderTarget(to); quad.render(renderer); }
-      }
-      renderer.setRenderTarget(null); camera.layers.set(0); scene.background = keep;
+    get texture() { return shown.target.texture; },
+    size(w: number, h: number) { for (const s of [shown, next, spare]) s.target.setSize(Math.max(2, Math.round(w * (1 + 2 * EDGE))), Math.max(2, Math.round(h * (1 + 2 * EDGE)))); fresh = true; phase = 0; },
+    /** Asks for a new picture at once, for lightning and nightfall. */
+    renew() { fresh = true; },
+    /** `rest` is how many frames to leave between two pictures while the old one still fits. */
+    draw(scene: T.Scene, camera: T.PerspectiveCamera, blur: number, aspect: number, rest: number) {
+      const fits = follow(camera) && !fresh;
+      const work = () => {
+        if (phase === 0) {
+          const v = camera.view!, keep = scene.background, old = { x: v.offsetX, y: v.offsetY };
+          camera.setViewOffset(v.fullWidth, v.fullHeight, old.x - v.fullWidth * EDGE, old.y - v.fullHeight * EDGE, v.fullWidth * (1 + 2 * EDGE), v.fullHeight * (1 + 2 * EDGE));
+          next.seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); next.blur = blur / (1 + 2 * EDGE);
+          scene.background = null; camera.layers.set(1); renderer.setRenderTarget(next.target); renderer.clear(); renderer.render(scene, camera);
+          camera.layers.set(0); scene.background = keep; camera.setViewOffset(v.fullWidth, v.fullHeight, old.x, old.y, v.fullWidth, v.fullHeight);
+        } else {
+          const into = phase % 2 ? spare : next, of = phase % 2 ? next : spare, m = next.blur * passes[phase - 1];
+          map.value = of.target.texture; last.value = phase === 4 ? 1 : 0; step.value.set(m / aspect, m); renderer.setRenderTarget(into.target); quad.render(renderer);
+        }
+        renderer.setRenderTarget(null);
+        if (++phase > 4) { phase = 0; rested = 0; [shown, next] = [next, shown]; follow(camera); scene.background = shown.target.texture; }
+      };
+      if (!fits) { phase = 0; do work(); while (phase); fresh = false; }
+      else if (phase || ++rested > rest) work();
     },
-    dispose() { a.dispose(); b.dispose(); (quad.material as T.Material).dispose(); quad.dispose(); },
+    dispose() { for (const s of [shown, next, spare]) s.target.dispose(); (quad.material as T.Material).dispose(); quad.dispose(); },
   };
 }
 
@@ -96,7 +135,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   const size = small ? "-small" : "";
   const light = async (name: string) => {
     const t = await picture(`/model/${name}${size}.webp`);
-    t.anisotropy = 8; t.channel = 0;
+    t.anisotropy = 4; t.channel = 0;
     return t;
   };
   const names = ["case", "board", "desk", "table", "set"];
@@ -148,7 +187,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { dayMap: dayMaps[i], nightMap: nightMaps[i], room, power, night, cloud, sun, shade });
       shader.fragmentShader = `uniform sampler2D dayMap, nightMap; uniform float room, power, night, cloud; uniform vec3 sun, shade;\n${shader.fragmentShader}`.replace("#include <lights_fragment_maps>", `
-        vec3 day = texture2D(dayMap, vLightMapUv).rgb, dark = texture2D(nightMap, vLightMapUv).rgb, own = texture2D(lightMap, vLightMapUv).rgb;
+        // Only the lights that are on are looked up.
+        vec3 day = vec3(0.0), dark = vec3(0.0), own = vec3(0.0);
+        if (night < 1.0) day = texture2D(dayMap, vLightMapUv).rgb;
+        if (night > 0.0) dark = texture2D(nightMap, vLightMapUv).rgb;
+        if (power > 0.0) own = texture2D(lightMap, vLightMapUv).rgb;
         // Clouds spread the sunlight: bright patches flatten into even light.
         day *= day * 1.6; day = day / (1.0 + 0.8 * cloud * dot(day, vec3(0.333)));
         day *= mix(shade, sun, smoothstep(0.35, 1.1, dot(day, vec3(0.333)))) * (1.0 - night);
@@ -551,14 +594,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     air.update(still.matches ? 20 : clock, H * ratio);
     // Blur grows as the camera moves close to a part.
     const focus = camera.position.distanceTo(look);
-    // The blurred room costs as much as the computer. While the camera only drifts, a few pictures of it a second are enough.
-    seenFrom.copy(camera.position).addScaledVector(look, 0.5);
-    const moved = seenFrom.distanceTo(drawnFrom) / focus, often = moved > 0.02 ? 1 : saving > 1 ? 10 : 6;
-    if (++sinceRoom >= often || now[6] !== shift || flash > 0 || night.value !== aim.night) { sinceRoom = 0; shift = now[6]; drawnFrom.copy(seenFrom); behind.draw(scene, camera, clamp(0.42 * (1 / focus - 1 / (focus + 9)), 0.002, 0.045), W / H); }
+    if (flash > 0 || night.value !== aim.night) behind.renew();
+    behind.draw(scene, camera, clamp(0.42 * (1 / focus - 1 / (focus + 9)), 0.002, 0.045), W / H, sky.rain || hop || at !== scrollY ? 0 : 3);
     renderer.render(scene, camera);
   }
-  const seenFrom = new T.Vector3(), drawnFrom = new T.Vector3(1e6); let sinceRoom = 99, shift = 9;
-  let opening = true, busy = 0, dragging = 0;
+  let opening = true, dragging = 0;
   /** What the first view did not need. */
   async function later() {
     logo.src = "/logo.webp";
@@ -572,10 +612,6 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   function tick(t: number) {
     frame = 0;
     if (dead) return;
-    // Nobody is scrolling or pointing and nothing is starting: half the pictures look the same and keep the device cool.
-    if (at !== scrollY || hop || (far > 0 && far < 1) || (boot > 0 && boot < BOOT) || closing || rush || opening) busy = t;
-    const quiet = t - busy > 1200;
-    if (quiet && last && t - last < 30) return wake();
     const real = last ? (t - last) / 1000 : 0.016, dt = Math.min(0.1, last ? (t - last) / 1000 : 0.016); last = t; clock += dt;
     if (!still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
     at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
@@ -586,11 +622,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     draw(dt);
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     // Slow device: first save on the blurred room, where it does not show, and only at the very end on the computer itself.
-    if (!quiet && real < 0.6 && !document.hidden) {
+    if (real < 0.6 && !document.hidden) {
       seen++; slow += real;
       if (seen === 45) {
         const each = slow / seen; seen = slow = 0;
-        if (each > 0.026 && saving < 4) { saving++; if (saving > 2) ratio = Math.min(ratio, saving === 3 ? 1.5 : 1.15); resize(); }
+        if (each > (saving < 2 ? 0.0195 : 0.026) && saving < 4) { saving++; if (saving > 2) ratio = Math.min(ratio, saving === 3 ? 1.5 : 1.15); resize(); }
         else if (each > 0.06 && saving === 4 && ++dragging === 3) tooSlow();
       }
     }
@@ -602,10 +638,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     if (!W || !H) return;
     // Sharp up to about four million points; a 4K screen gets no more, it would only be slower.
     if (!saving) ratio = Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt(4e6 / (W * H))));
-    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const soft = [0.5, 0.36, 0.25, 0.25, 0.25][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); camera.aspect = W / H; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const soft = [0.45, 0.34, 0.25, 0.25, 0.25][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); camera.aspect = W / H; camera.updateProjectionMatrix();
     measure(); wake();
   }
-  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; busy = performance.now(); wake(); };
+  const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
   const idle = (e: Event) => !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
