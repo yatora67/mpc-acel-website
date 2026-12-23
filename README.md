@@ -58,7 +58,8 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/machine.ts`: loads the computer, moves the camera, runs the screens and lights
 - `model/`: the scripts that build and light the computer and the classroom
 - `.claude/skills/impeccable`: a design review skill for Claude Code (Apache 2.0)
-- `src/admin`: the officer sign in and editing page
+- `src/admin`: the officer sign in and editing page. Everything that waits for the server goes through `useJob` in `job.tsx`, which shows it and ignores a second press
+- `vercel.json`: what the server adds to each answer: files in `/assets` are kept by the browser, and `/admin` stays out of search results and may only talk to our own database. When the Supabase address in `src/lib/config.ts` changes, change it here too, or nobody can sign in
 - `supabase/migrations`: the database tables and the rules on who can change what
 
 ## The 3D computer

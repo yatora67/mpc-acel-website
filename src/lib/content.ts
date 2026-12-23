@@ -47,13 +47,21 @@ export const seats: Officer[] = [
   id: i + 1, sort: i + 1, position, name: null, line: null, photo: null, email: null, phone: null, socials: [], folders: [],
 }));
 
-async function read<T>(query: string): Promise<T[]> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
-    headers: { apikey: SUPABASE_KEY },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) throw new Error(`Database answered ${res.status}`);
-  return res.json();
+async function read<T>(query: string, again = true): Promise<T[]> {
+  const from = Date.now();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+      headers: { apikey: SUPABASE_KEY },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(`Database answered ${res.status}`);
+    return await res.json();
+  } catch (error) {
+    // A dropped connection is often back a moment later. After a long wait, trying again would only wait longer.
+    if (!again || Date.now() - from > 4000) throw error;
+    await new Promise((done) => setTimeout(done, 1500));
+    return read<T>(query, false);
+  }
 }
 
 export const loadOfficers = () => read<Officer>("officers?select=*&order=sort,id");
