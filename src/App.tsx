@@ -49,7 +49,8 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   };
   const [here, setHere] = useState("top");
   const [menuOpen, setMenuOpen, leaveMenu] = useMenu();
-  const [datesOpen, setDatesOpen] = useMenu(), [aboutOpen, setAboutOpen] = useMenu();
+  const [datesOpen, setDatesOpen] = useMenu(), [aboutOpen, setAboutOpen] = useMenu(), [day, setDay] = useState<string>();
+  const openDates = (at?: string) => { setDay(at); setDatesOpen(true); };
   const place = useRef<((spots: Spots) => void) | null>(null);
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
   const shutDown = useRef<((done: () => void) => boolean) | null>(null);
@@ -131,7 +132,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
         </section>
 
         <section id="about" data-part="about" className="about" aria-label="About">
-          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} openCalendar={() => setDatesOpen(true)} openAbout={() => setAboutOpen(true)} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
+          <div className="hold"><Desktop sky={sky} events={announcements} openMenu={() => setMenuOpen(true)} turnOff={turnOff} openCalendar={openDates} openAbout={() => setAboutOpen(true)} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
         </section>
 
         <div data-part="inside" className="inside" />
@@ -158,7 +159,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
           <div className="hold">
             <div className="panel">
               <h2>News</h2>
-              <button type="button" className="to-dates" onClick={() => setDatesOpen(true)}>Open the calendar</button>
+              <button type="button" className="to-dates" onClick={() => openDates()}>Open the calendar</button>
               <div className="reel">
                 {announcements?.length ? (
                   <ul>
@@ -221,7 +222,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
         </section>
       </main>
       <About open={aboutOpen} close={() => setAboutOpen(false)} />
-      <Calendar open={datesOpen} close={() => setDatesOpen(false)} events={announcements} failed={failed.news} />
+      <Calendar open={datesOpen} at={day} close={() => setDatesOpen(false)} events={announcements} failed={failed.news} />
       <Trace here={here} openMenu={() => setMenuOpen(true)} />
     </div>
   );

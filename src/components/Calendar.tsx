@@ -7,15 +7,15 @@ const add = (iso: string, days: number) => { const d = new Date(`${iso}T00:00:00
 const say = (iso: string, how: Intl.DateTimeFormatOptions) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { timeZone: "UTC", ...how });
 const holiday = (iso: string) => dayName(+iso.slice(5, 7), +iso.slice(8));
 
-type Props = { open: boolean; close: () => void; /** The posts of News: each belongs to its date. */ events: Announcement[] | null; failed: boolean };
+type Props = { open: boolean; /** The day to begin with, instead of today. */ at?: string; close: () => void; /** The posts of News: each belongs to its date. */ events: Announcement[] | null; failed: boolean };
 
 /** A month in Marikina. Days with something posted for them are marked, and pressing a day shows it. */
-export default function Calendar({ open, close, events, failed }: Props) {
+export default function Calendar({ open, at, close, events, failed }: Props) {
   const box = useRef<HTMLDialogElement>(null), grid = useRef<HTMLOListElement>(null), follow = useRef(false);
   const [day, setDay] = useState(today);
   useEffect(() => {
     const d = box.current!;
-    if (open && !d.open) { setDay(today()); d.showModal(); }
+    if (open && !d.open) { setDay(at ?? today()); d.showModal(); }
     if (!open && d.open) d.close();
   }, [open]);
   useEffect(() => { if (follow.current) grid.current!.querySelector<HTMLElement>("[tabindex='0']")?.focus(); follow.current = false; }, [day]);

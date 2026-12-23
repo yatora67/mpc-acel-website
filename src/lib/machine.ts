@@ -9,7 +9,7 @@ import { clockText, dayText, weatherText, type Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
 import { circuit, DARK } from "./circuit";
-import { colour, glowing } from "./rgb";
+import { lights } from "./lights";
 import type { Decor } from "./decor";
 import { holidayNow } from "./holidays";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
@@ -146,7 +146,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let flash = 0, strike = 14;
   const blank = dark();
   const dayMaps = names.map((_, i) => ({ value: hours.day?.maps[i] ?? blank })), nightMaps = names.map((_, i) => ({ value: hours.night?.maps[i] ?? blank }));
-  const air = ambience(scene, small, wood, chalk, outdoors.u.wet), neon = glowing(scene, power, night);
+  const air = ambience(scene, small, wood, chalk, outdoors.u.wet), lamps = lights(scene, power, night);
 
   /** Standard material lit by the baked maps, with reflections held back where no light reaches. */
   const lit = (finish: string, group: string) => {
@@ -169,7 +169,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
         float reach = clamp(dot(baked, vec3(0.45, 0.45, 0.3)) * 1.7, 0.03, 1.0);
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * mix(vec3(1.0), sun, 0.75 * (1.0 - night)) * reach + baked * 0.4 * metalnessFactor;`);
       if (indoors) air.surface(shader, finish);
-      if (within) neon.onto(shader);
+      if (within) lamps.onto(shader);
     };
     m.customProgramCacheKey = () => (indoors ? `room-${finish}` : within ? "within" : "baked");
     return m;
@@ -198,7 +198,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
           .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nvec3 light = mix(vec3(1.0), min(vec3(1.25), mix(shade, sun, 0.5)), 1.0 - night); reflectedLight.indirectDiffuse *= light; reflectedLight.indirectSpecular *= light;")
           // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
           .replace("#include <color_fragment>", finish === "smoke" ? "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));" : "#include <color_fragment>");
-        if (finish === "smoke") neon.blades(shader);
+        if (finish === "smoke") lamps.blades(shader);
       };
       m.customProgramCacheKey = () => `free-${finish === "smoke"}`;
       return m; });
@@ -219,7 +219,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (group === "set") o.layers.set(1);
     const g = o.geometry as T.BufferGeometry;
     if (finish.startsWith("glow")) {
-      const m = new T.MeshBasicMaterial(); glows.push({ name: finish === "glow_lamp" ? "lamp" : group, m, color: new T.Color(GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
+      const m = new T.MeshBasicMaterial(); glows.push({ name: finish === "glow_lamp" ? "lamp" : group, m, color: new T.Color(/^glow_(fan|pump)/.test(group) ? "#8fb0ff" : GLOW[finish][0]).multiplyScalar(GLOW[finish][1]) }); o.material = m;
       if (finish === "glow_lamp") lampshade(m);
     } else if (finish === "sky") {
       o.material = outdoors.pane;
@@ -268,27 +268,48 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const block = (x: number, y: number, w: number, h: number, colour: string, r: number | number[]) => { c.fillStyle = colour; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
     const icon = (path: string, x: number, y: number, size: number, colour: string) => { c.save(); c.translate(x, y); c.scale(size / 20, size / 20); c.strokeStyle = colour; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(path)); c.restore(); };
     const word = (t: string, x: number, y: number, px: number, colour = "#eff3ff", align: CanvasTextAlign = "left", weight = 550) => { face(px, weight); c.fillStyle = colour; c.textAlign = align; c.fillText(t, x, y); };
-    const info = "M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.5M10 6.4v.2", open = !!page?.querySelector(".window");
+    const has = (id: string) => page?.querySelector(`.window.${id}`), path = (id: string) => page?.querySelector(`[data-task="${id}"] path`)?.getAttribute("d") ?? "", all = (q: string) => [...(page?.querySelectorAll<HTMLElement>(q) ?? [])];
+    const disc = (x: number, y: number, r: number, fill: string, line = "") => { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = 0.16; c.stroke(); } };
+    const frame = (id: string, title: string, x: number, y: number, w: number, h: number) => {
+      c.shadowColor = "rgba(4,8,30,0.45)"; c.shadowBlur = 55; c.shadowOffsetY = 22; block(x, y, w, h, "#161c33", 0.9); c.shadowColor = "transparent"; block(x, y, w, 4.4, "#232b49", [0.9, 0.9, 0, 0]);
+      icon(path(id), x + 1.4, y + 0.9, 2.6, "#eff3ff"); word(title, x + 4.9, y + 2.3, 2, "#eff3ff", "left", 600); icon("M5 5l10 10M15 5L5 15", x + w - 3.8, y + 0.9, 2.6, "#eff3ff");
+    };
     c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle";
+    const large = !has("logic"), step = large ? 46 / 3 : 20.5 / 3, box = large ? 6 : 5.4, letters = large ? 2.9 : 1.42, tall = box + (large ? 0.4 : 0.6) + letters * 1.35;
     sections.filter((x) => "icon" in x).forEach((x, i) => {
-      const mid = 10.5 + (i % 2) * 17, top = 2.6 + Math.floor(i / 2) * 14.4 + 0.9; block(mid - 3.9, top, 7.8, 7.8, "#dfe6fb", 1.8); icon(x.icon, mid - 2.5, top + 1.4, 5, "#2746b8"); word(x.name, mid, top + 10.6, 3.5, "#eff3ff", "center");
+      const mid = 3.5 + step * ((i % 3) + 0.5), top = 26 + Math.floor(i / 3) * 10.25 + (10.25 - tall) / 2; block(mid - box / 2, top, box, box, "#161c33", 1.2); icon(x.icon, mid - box * 0.3, top + box * 0.2, box * 0.6, "#eff3ff"); word(x.name, mid, top + tall - letters * 0.65, letters, "#eff3ff", "center");
     });
-    if (open) {
-      c.shadowColor = "rgba(4,8,30,0.45)"; c.shadowBlur = 70; c.shadowOffsetY = 26; block(39, 4.4, 57.4, 36, "#eff3ff", 1.4); c.shadowColor = "transparent"; block(39, 4.4, 57.4, 6.4, "#dfe6fb", [1.4, 1.4, 0, 0]);
-      icon(info, 41, 5.6, 4, "#17246b"); word("About ACEL", 46.2, 7.7, 3.5, "#17246b", "left", 600);
-      ["M5.5 10h9", "M6 6h8v8H6z", "M6 6l8 8M14 6l-8 8"].forEach((d, i) => icon(d, 76 + i * 7.4, 5.7, 3.8, "#17246b"));
-      face(4.4, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.044px"; c.textAlign = "left"; c.fillStyle = "#17246b";
-      const lines = [""]; for (const part of [...about.split(" "), "More"]) { const line = `${lines.at(-1)} ${part}`.trim(); if (wide(line) > 52.2) lines.push(part); else lines[lines.length - 1] = line; }
+    if (has("info")) {
+      frame("info", "About ACEL", 3.5, 3.5, 46, 20.5); face(2.95, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.03px"; c.textAlign = "left";
+      const lines = [""]; for (const part of [...about.split(" "), "More"]) { const line = `${lines.at(-1)} ${part}`.trim(); if (wide(line) > 41.2) lines.push(part); else lines[lines.length - 1] = line; }
       lines.forEach((line, i) => {
-        const y = 16.1 + i * 5.19, rest = i === lines.length - 1 ? line.slice(0, -4) : line; c.fillStyle = "#17246b"; c.fillText(rest, 41.6, y);
-        if (rest !== line) { const x = 41.6 + wide(rest); c.fillStyle = "#2746b8"; c.fillText("More", x, y); c.fillRect(x, y + 1.95, wide("More"), 0.35); }
+        const y = 11.27 + i * 3.304, rest = i === lines.length - 1 ? line.slice(0, -4) : line; c.fillStyle = "#eff3ff"; c.fillText(rest, 5.9, y);
+        if (rest !== line) { const x = 5.9 + wide(rest); c.fillStyle = "#8fb0ff"; c.fillText("More", x, y); c.fillRect(x, y + 1.4, wide("More"), 0.22); }
       }); c.letterSpacing = "0px";
     }
-    block(0, 47.25, 100, 9, "rgba(13,22,64,0.84)", 0);
-    if (open) block(45.2, 47.85, 9.6, 7.8, "rgba(239,243,255,0.12)", 1);
-    if (logo.complete && logo.naturalWidth) { c.imageSmoothingQuality = "high"; c.drawImage(logo, 36.4, 48.75, 6, 6); }
-    icon(info, 47.5, 49.25, 5, "#eff3ff"); block(open ? 48.2 : 49.3, 54.75, open ? 3.6 : 1.4, 0.6, open ? "#c9d3fb" : "#8e9be0", 0.3); icon("M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0", 58.1, 49.25, 5, "#eff3ff");
-    if (sky.known) word(weatherText(sky), 3, 51.75, 3.5); word(clockText(sky), 97.4, 49.85, 3.3, "#eff3ff", "right"); word(dayText(), 97.4, 53.65, 3.3, "#eff3ff", "right");
+    if (has("calendar")) {
+      frame("calendar", "Calendar", 51.5, 3.5, 45, 43); face(2.7, 700, "Sofia Sans Semi Condensed Variable"); c.fillStyle = "#eff3ff"; c.textAlign = "left"; c.fillText(page?.querySelector(".calendar h3")?.firstChild?.textContent ?? "", 53.5, 11.2);
+      word(all(".calendar h3 button")[0]?.textContent ?? "", 94.5, 11.3, 1.9, "#c9d3fb", "right");
+      const days = all(".calendar li button"), first = parseInt((days[0]?.parentElement as HTMLElement | undefined)?.style.gridColumnStart || "1") - 1, across = (i: number) => 53.5 + (41 / 7) * ((i % 7) + 0.5), high = 30.6 / (Math.ceil((first + days.length) / 7) + 1), down = (row: number) => 14.1 + high * (row + 0.5);
+      ["S", "M", "T", "W", "T", "F", "S"].forEach((d, i) => word(d, across(i), down(0), 2.1, "#c9d3fb", "center", 650));
+      days.forEach((d, i) => {
+        const n = first + i, x = across(n), y = down(1 + Math.floor(n / 7)), now = d.hasAttribute("aria-current"), mark = d.classList;
+        if (now) disc(x, y, 2.1, "#2746b8"); else if (mark.contains("feast")) disc(x, y, 2.02, "", "#8e9be0");
+        word(`${i + 1}`, x, y, 2.1, "#eff3ff", "center", now ? 700 : 550); if (mark.contains("event")) { c.fillStyle = "#8fb0ff"; c.fillRect(x - 0.4, y + 0.95, 0.8, 0.8); }
+      });
+    }
+    if (has("logic")) {
+      frame("logic", "Logic gate", 25.5, 26, 24, 20.5); const on = (e?: HTMLElement) => e?.getAttribute("aria-pressed") === "true";
+      all(".gates button").forEach((b, i) => { const x = 27.5 + i * 5.15; block(x, 32.2, 4.55, 3, on(b) ? "#2746b8" : "#232b49", 0.4); word(b.textContent ?? "", x + 2.275, 33.75, 1.7, "#eff3ff", "center", 600); });
+      all(".circuit button").forEach((b, i) => { const y = 36.7 + i * 4.9; block(27.5, y, 5.6, 3.4, on(b) ? "#2746b8" : "#161c33", 0.4); c.strokeStyle = "#8e9be0"; c.lineWidth = 0.14; c.beginPath(); c.roundRect(27.57, y + 0.07, 5.46, 3.26, 0.4); if (!on(b)) c.stroke(); word(b.textContent ?? "", 30.3, y + 1.75, 1.9, "#eff3ff", "center", 600); });
+      c.save(); const k = Math.min(10.8 / 120, 8.3 / 60); c.translate(33.1 + (10.8 - 120 * k) / 2, 36.7 + (8.3 - 60 * k) / 2); c.scale(k, k);
+      for (const p of all(".circuit svg path") as unknown as SVGPathElement[]) { const body = p.classList.contains("body"), d = new Path2D(p.getAttribute("d") ?? ""); c.strokeStyle = body ? "#c9d3fb" : p.classList.contains("hot") ? "#8fb0ff" : "#8e9be0"; c.lineWidth = 2.4; if (body && !p.classList.contains("arc")) { c.fillStyle = "#c9d3fb"; c.fill(d); } c.stroke(d); }
+      c.restore(); const out = all(".circuit output")[0]; disc(45.7, 40.85, 1.75, out?.classList.contains("hot") ? "#2746b8" : "", "#8e9be0"); word(out?.textContent ?? "", 45.7, 40.9, 1.9, "#eff3ff", "center", 650);
+    }
+    block(0, 50.05, 100, 6.2, "rgba(13,22,64,0.84)", 0); icon("M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0", 2.7, 51.75, 2.8, "#eff3ff");
+    if (logo.complete && logo.naturalWidth) { c.imageSmoothingQuality = "high"; c.drawImage(logo, 38.8, 50.95, 4.4, 4.4); }
+    ["info", "calendar", "logic"].forEach((id, i) => { const x = 47 + i * 6; icon(path(id), x - 1.4, 51.75, 2.8, "#eff3ff"); if (has(id)) block(x - 0.97, 55.05, 1.94, 0.3, "#c9d3fb", 0.15); });
+    let end = 97.8; for (const t of [clockText(sky), dayText(), sky.known ? weatherText(sky) : ""]) { word(t, end, 53.15, 2, "#eff3ff", "right"); end -= wide(t) + 1.5; }
     c.restore();
   }
   function wallpaper(c: CanvasRenderingContext2D) {
@@ -483,7 +504,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const atButton = () => !still.matches && !menu && Math.abs(top - 0.64) < 0.12;
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
-  const way3 = new T.Vector3(), hue = new T.Color();
+  const way3 = new T.Vector3();
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 }; let loose = 0;
   const desktop = document.querySelector<HTMLElement>(".desktop"); let locked = "", kept: HTMLElement | undefined, landing = 0;
   /** What is not showing on the monitor cannot be pressed or reached with Tab, and nothing else opens while it shuts down. */
@@ -610,15 +631,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     };
     const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" || name === "glow_gpu" || name === "glow_wifi" ? 1 : glide); level.set(name, next); return next; };
     screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") || far > 0.5 ? 1 : 0.4) : 1);
-    neon.update(still.matches ? 0 : dt * (0.045 + rush * 0.25));
+    lamps.update();
     for (const g of glows) {
       const n = +g.name.slice(-1);
       // Off, the ring around the power button only breathes once the camera is there.
-      const own = /^glow_(fan|pump|ram|gpu)/.test(g.name), idles = /^glow_(ram|gpu)/.test(g.name); // these follow the running colours, and turn white when they work
-      const k = Math.max(idles ? on * 0.5 : 0, on * ease2(g.name, working(g.name, n)), g.name === "glow_power" ? (1 - on) * ease(clamp((top - 0.35) / 0.2, 0, 1)) * (0.14 + 0.1 * Math.sin(clock * 2.4)) : 0);
+      const k = Math.max(on * ease2(g.name, working(g.name, n)), g.name === "glow_power" ? (1 - on) * ease(clamp((top - 0.35) / 0.2, 0, 1)) * (0.14 + 0.1 * Math.sin(clock * 2.4)) : 0);
       if (g.name === "lamp") continue; // the desk lamp comes on by itself at night
       g.m.color.copy(g.color).multiplyScalar(k * (1 + (g.name === "glow_gpu" ? 2.6 : 1.2) * Math.min(1, dive * 2.5))).addScalar(0.02);
-      if (own && on) { const work = idles ? clamp(((level.get(g.name) ?? 0) - 0.4) / 0.5, 0, 1) : 0.25; g.m.color.lerp(colour(hue, neon.now() + (n || 0) * 0.16).multiplyScalar(1.5 * on), 1 - work); continue; }
       const cool = Math.max(0, 1 - k); g.m.color.r *= 1 - 0.34 * cool; g.m.color.g *= 1 - 0.18 * cool; g.m.color.b *= 1 + 0.25 * cool; // unlit is blue, not grey
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
@@ -825,7 +844,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       aim.night = sky.night; wake();
     },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); neon.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); lamps.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "finale");
       removeEventListener("scroll", scrolled); removeEventListener("pointerdown", down, { capture: true }); removeEventListener("wheel", wheel); removeEventListener("keydown", key); for (const t of touches) removeEventListener(t, fingers); lock(false, false); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);

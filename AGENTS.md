@@ -39,7 +39,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - The ACEL name appears once on the computer. Do not add more.
 - Use the color variables at the top of `src/styles.css`.
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
-- The desktop on the monitor is one design on every screen, only scaled (`cqw` in `src/styles.css`). Do not hide or move things on phones: what a phone cannot show readably stays off the computer too. `paintDesktop` in `src/lib/machine.ts` is a painted copy; change both.
+- The desktop on the monitor is one design on every screen, only scaled (`cqw` in `src/styles.css`): dark windows on a grid, as the owner chose. A phone only starts with the logic gate closed, which leaves room for larger programs; do not move or hide anything else there. What is small on a phone opens large when pressed (the calendar, "More"). `paintDesktop` in `src/lib/machine.ts` draws a copy: change both.
 - On and off is a real state (`ran` in `src/lib/machine.ts`), not a place on the page: the power button says what it will do. While the computer starts, shuts down or flies, `busy` and `lock` keep everything on it from being pressed or reached with Tab.
 - Outside the menu a press on a part of the computer first shows where it leads and only the next one goes there. The power button acts at once.
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
@@ -49,7 +49,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - "More" on the monitor opens `src/components/About.tsx`. Its texts come from `src/lib/content.ts`; add a history or a mission only when the owner gives the words.
 - The first heading types itself once while the page loads (last script in `index.html`). Its letters are only hidden, never missing, because the first view is measured from them.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
-- The case has running coloured lights when the computer is on (`src/lib/rgb.ts`): ice, blue and violet, no green. Off, none of them is drawn.
+- The case has quiet lights in one blue, that of the letters of ACEL, when the computer is on (`src/lib/lights.ts`). Running colours were tried and the owner did not want them. Off, none of them is drawn.
 - Keep it light: `draw` in `src/lib/machine.ts` runs on every frame. Use `tell` to set styles there. Draw the blurred room (`backdrop`) completely on every frame: redrawing it less often, or in pieces, was tried and shows as stutter and flicker as soon as the camera moves. The dark areas behind text are separate layers (`.shade`) that fade; never move one layer from side to side.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
 - Keep keyboard use working: Tab reaches each card and its Details key. Pressing a card selects and enlarges it; only Details turns it, and Escape goes back one step at a time. Every card works, also when its details are still to be announced.
