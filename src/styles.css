@@ -186,6 +186,15 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .travel .window.info { transition-delay: 0.16s; }
 .travel .window.calendar { transition-delay: 0.3s; }
 .travel .window.logic { transition-delay: 0.42s; }
+/* The way on, below the monitor */
+.cue { position: absolute; left: 50%; bottom: max(3.5svh, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 1rem; background: rgb(13 22 64 / 0.86); color: var(--white); font-size: 1rem; font-weight: 600; white-space: nowrap; text-decoration: none; animation: label 0.5s both; }
+.cue:hover { background: var(--white); color: var(--navy); }
+.cue:active { background: var(--sky); color: var(--navy); }
+.cue svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--sky); stroke-width: 2; animation: cue 0.8s 0.6s ease-in-out 2; }
+.cue:hover svg { stroke: currentColor; }
+@keyframes cue-up { 50% { translate: 0 -5px; } }
+@keyframes cue { 50% { translate: 0 5px; } }
+.plain .cue { position: static; translate: none; width: fit-content; margin: 0 auto; padding: 0; background: none; color: var(--white); text-decoration: underline; animation: none; }
 .inside { height: 220vh; height: 220svh; }
 /* The live wire from a part to its words. The words light up when it arrives. */
 .wire { position: fixed; z-index: 4; inset: 0; pointer-events: none; color: var(--white); opacity: 0; transition: opacity 0.25s; }
@@ -336,6 +345,8 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 @media (orientation: portrait) {
   .parts { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 34%, rgb(13 22 64 / 0.7) 48%, rgb(13 22 64 / 0.1) 70%); }
   .parts > svg { display: none; }
+  .cue { bottom: 13svh; }
+  .cue svg { animation-name: cue-up; }
   .parts nav { left: var(--margin); top: auto; bottom: 5.5rem; width: auto; display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; }
   .parts [data-part-link="about"] { position: static; translate: none; text-align: left; }
   .parts b { font-size: min(10vw, 5svh); white-space: nowrap; }
@@ -369,6 +380,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .parts b { font-size: 6.8svh; }
   .parts nav span { font-size: 0.8rem; line-height: 1.1; }
   .parts .ends { bottom: 0.5rem; }
+  .travel .cue { left: auto; right: max(0.75rem, env(safe-area-inset-right)); bottom: 0.75rem; translate: none; width: 8.4rem; padding: 0.5rem 0.75rem; font-size: 0.95rem; line-height: 1.2; white-space: normal; }
   h1 { font-size: min(8.1vw, 12.5svh); }
   .invite { top: calc(var(--bar) + 4svh); }
   .join h2 { font-size: 16svh; }

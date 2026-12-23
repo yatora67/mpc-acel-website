@@ -7,7 +7,7 @@ import type { Facts, mountMachine } from "../lib/machine";
 type Mounted = Awaited<ReturnType<typeof mountMachine>>;
 
 /** The computer behind the page. If 3D is unavailable the page becomes an ordinary one (src/lib/plain.ts). */
-export default function Machine({ facts, sky, overview, place, shutDown }: { shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
+export default function Machine({ facts, sky, overview, place, shutDown, started }: { started: () => void; shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
   const host = useRef<HTMLDivElement>(null);
   const machine = useRef<Mounted>(null);
   const latest = useRef({ facts, sky, overview });
@@ -23,7 +23,7 @@ export default function Machine({ facts, sky, overview, place, shutDown }: { shu
     else {
       const small = matchMedia("(max-width: 899.98px), (pointer: coarse)").matches;
       import("../lib/machine")
-        .then((m) => m.mountMachine(host.current!, { small, sky: latest.current.sky, signal: stop.signal, fail: off, drawn: () => { root.dataset.machine = "ready"; } }))
+        .then((m) => m.mountMachine(host.current!, { small, sky: latest.current.sky, signal: stop.signal, fail: off, drawn: () => { root.dataset.machine = "ready"; }, started }))
         .then((m) => {
           if (stop.signal.aborted) return m.dispose();
           // Anything may have changed while it was loading: the weather, the news, an open menu.

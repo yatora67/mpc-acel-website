@@ -69,9 +69,9 @@ function backdrop(renderer: T.WebGLRenderer) {
   };
 }
 
-type Setup = { small: boolean; sky: Sky; signal: AbortSignal; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void };
+type Setup = { small: boolean; sky: Sky; signal: AbortSignal; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void; /** The desktop has finished starting, in front of the visitor. */ started: () => void };
 
-export async function mountMachine(host: HTMLElement, { small, sky, signal, fail, drawn: shownFirst }: Setup) {
+export async function mountMachine(host: HTMLElement, { small, sky, signal, fail, drawn: shownFirst, started }: Setup) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.setClearColor("#17246b");
@@ -383,7 +383,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     const on = still.matches ? 1 : Math.max(far, ease(clamp((through("top", y) - 0.5) / 0.12, 0, 1)));
     // It starts with the power button, waits for the camera to face the screen, and is done once you have moved past it.
     const arrived = through("about", y);
+    const starting = boot < BOOT;
     boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !on ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, arrived > -0.04 && !hop ? BOOT : 0.5);
+    if (starting && boot >= BOOT && Math.abs(arrived - 0.5) < 0.6 && !far) started();
     if (!on) { awake.clear(); filled = -1; seated = false; }
     if (closing) {
       const there = Math.abs(arrived - 0.5) < 0.8;
@@ -503,7 +505,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
     const k = 1 - Math.exp(-dt * 3.2); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
     // Someone already reading the desktop does not have to watch it start.
-    if (opening && through("about", at) > -0.04) boot = BOOT;
+    if (opening && through("about", at) > -0.04) { boot = BOOT; if (through("about", at) < 1.02 && !menu) started(); }
     draw(dt);
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     // Slow device: draw the blurred classroom smaller, where it does not show. The computer itself stays sharp.

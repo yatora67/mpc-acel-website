@@ -1,8 +1,9 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Machine from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
+import Cue from "./components/Cue";
 import Desktop from "./components/Desktop";
 import Officers from "./components/Officers";
 import { useSky } from "./lib/sky";
@@ -43,7 +44,7 @@ export default function App() {
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
   const shutDown = useRef<((done: () => void) => boolean) | null>(null);
   const turnOff = () => {
-    setMenuOpen(false);
+    setMenuOpen(false); setCue(false);
     const start = () => document.querySelector<HTMLElement>(".mark")!.click();
     if (!shutDown.current?.(start)) start();
   };
@@ -62,6 +63,9 @@ export default function App() {
   const aim = useRef(location.hash.slice(1));
   const journey = useRef<ReturnType<typeof navigate>>(undefined);
   const plain = usePlain();
+  const [cue, setCue] = useState(false);
+  const showCue = useCallback(() => setCue(true), []), dropCue = useCallback(() => setCue(false), []);
+  useEffect(() => { if (here !== "about") setCue(false); }, [here]);
   useLayoutEffect(() => {
     if (!plain) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
     // The page is an ordinary one, so only the menu needs to know where we are.
@@ -97,7 +101,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} />
+      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -113,7 +117,7 @@ export default function App() {
         </section>
 
         <section id="about" data-part="about" className="about" aria-label="About">
-          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /></div>
+          <div className="hold"><Desktop sky={sky} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
         </section>
 
         <div data-part="inside" className="inside" />
