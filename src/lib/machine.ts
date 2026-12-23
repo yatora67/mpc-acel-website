@@ -272,7 +272,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const disc = (x: number, y: number, r: number, fill: string, line = "") => { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = 0.16; c.stroke(); } };
     const frame = (id: string, title: string, x: number, y: number, w: number, h: number) => {
       c.shadowColor = "rgba(4,8,30,0.45)"; c.shadowBlur = 55; c.shadowOffsetY = 22; block(x, y, w, h, "#161c33", 0.9); c.shadowColor = "transparent"; block(x, y, w, 4.4, "#232b49", [0.9, 0.9, 0, 0]);
-      icon(path(id), x + 1.4, y + 0.9, 2.6, "#eff3ff"); word(title, x + 4.9, y + 2.3, 2, "#eff3ff", "left", 600); icon("M5 5l10 10M15 5L5 15", x + w - 3.8, y + 0.9, 2.6, "#eff3ff");
+      icon(path(id), x + 1.4, y + 0.9, 2.6, "#eff3ff"); word(title, x + 4.9, y + 2.3, 2, "#eff3ff", "left", 600); icon("M5 5l10 10M15 5L5 15", x + w - 3.8, y + 0.9, 2.6, "#eff3ff"); if (id !== "logic") icon("M5 5h10v10H5z", x + w - 8.8, y + 0.9, 2.6, "#eff3ff");
     };
     c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle";
     const large = !has("logic"), step = large ? 46 / 3 : 20.5 / 3, box = large ? 6 : 5.4, letters = large ? 2.9 : 1.42, tall = box + (large ? 0.4 : 0.6) + letters * 1.35;
@@ -288,8 +288,8 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       }); c.letterSpacing = "0px";
     }
     if (has("calendar")) {
-      frame("calendar", "Calendar", 51.5, 3.5, 45, 43); face(2.7, 700, "Sofia Sans Semi Condensed Variable"); c.fillStyle = "#eff3ff"; c.textAlign = "left"; c.fillText(page?.querySelector(".calendar h3")?.firstChild?.textContent ?? "", 53.5, 11.2);
-      word(all(".calendar h3 button")[0]?.textContent ?? "", 94.5, 11.3, 1.9, "#c9d3fb", "right");
+      frame("calendar", "Calendar", 51.5, 3.5, 45, 43); face(2.7, 700, "Sofia Sans Semi Condensed Variable"); c.fillStyle = "#eff3ff"; c.textAlign = "left"; c.fillText(page?.querySelector("[data-month]")?.textContent ?? "", 56.7, 11.2); const title = wide(page?.querySelector("[data-month]")?.textContent ?? ""); icon("M12 5l-5 5 5 5", 53.3, 9.9, 2.6, "#c9d3fb"); icon("M8 5l5 5-5 5", 57.3 + title, 9.9, 2.6, "#c9d3fb");
+      word(all(".calendar .coming")[0]?.textContent ?? "", 94.5, 11.3, 1.9, "#c9d3fb", "right");
       const days = all(".calendar li button"), first = parseInt((days[0]?.parentElement as HTMLElement | undefined)?.style.gridColumnStart || "1") - 1, across = (i: number) => 53.5 + (41 / 7) * ((i % 7) + 0.5), high = 30.6 / (Math.ceil((first + days.length) / 7) + 1), down = (row: number) => 14.1 + high * (row + 0.5);
       ["S", "M", "T", "W", "T", "F", "S"].forEach((d, i) => word(d, across(i), down(0), 2.1, "#c9d3fb", "center", 650));
       days.forEach((d, i) => {
