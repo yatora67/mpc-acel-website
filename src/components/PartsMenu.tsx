@@ -38,6 +38,7 @@ export default function PartsMenu({ here, open, setOpen, place, turnOff }: { tur
         ))}
       </nav>
       <div className="ends">
+        <button type="button" data-guide>Guide</button>
         <button type="button" data-off onClick={turnOff}>Turn off</button>
       </div>
     </dialog>

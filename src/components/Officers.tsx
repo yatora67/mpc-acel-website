@@ -17,7 +17,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
   const root = useRef<HTMLElement>(null);
   // One officer at a time: first selected and enlarged, then turned with the Details key.
   const [pick, setPick] = useState<{ id: number; open: boolean } | null>(null);
-  const picked = pick?.id;
+  const picked = pick?.id, turned = useRef(false);
   useLayoutEffect(() => {
     const card = root.current!.querySelector<HTMLElement>(`[data-id="${picked}"]`), box = card?.querySelector<HTMLElement>(".package");
     if (!card || !box) return;
@@ -36,17 +36,28 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     // The row may still be gliding to its place, so only the visitor's own move puts the card back.
     const scrolled = () => { const r = root.current!.getBoundingClientRect(); if (r.bottom < innerHeight * 0.5 || r.top > innerHeight * 0.5) drop(); else place(); };
     const travel = (e: Event) => { if (!(e.target as HTMLElement).closest?.(".picked .details")) drop(); };
+    // A finger is never quite still, so a press that shivers a little is not a move.
+    let finger = { x: 0, y: 0 };
+    const touch = (e: TouchEvent) => { finger = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+    const swipe = (e: TouchEvent) => { if (Math.hypot(e.touches[0].clientX - finger.x, e.touches[0].clientY - finger.y) > 12) travel(e); };
+    // The browser bar of a phone comes and goes: only the height changes, and the card stays.
+    const wide = innerWidth, resized = () => { if (innerWidth === wide) place(); else drop(); };
     const key = (e: KeyboardEvent) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) travel(e); };
     // A press beside the card only puts it back; it does not also press what lies behind it.
     const outside = (e: MouseEvent) => { const on = e.target as HTMLElement; if (card.contains(on)) return; if (!on.closest("a, button")) { e.stopPropagation(); e.preventDefault(); } drop(); };
-    addEventListener("scroll", scrolled, { passive: true }); addEventListener("wheel", travel, { passive: true }); addEventListener("touchmove", travel, { passive: true }); addEventListener("keydown", key); addEventListener("resize", drop); document.addEventListener("click", outside, true);
+    addEventListener("scroll", scrolled, { passive: true }); addEventListener("wheel", travel, { passive: true }); addEventListener("touchstart", touch, { passive: true }); addEventListener("touchmove", swipe, { passive: true }); addEventListener("keydown", key); addEventListener("resize", resized); document.addEventListener("click", outside, true);
     return () => {
-      removeEventListener("scroll", scrolled); removeEventListener("wheel", travel); removeEventListener("touchmove", travel); removeEventListener("keydown", key); removeEventListener("resize", drop); document.removeEventListener("click", outside, true);
+      removeEventListener("scroll", scrolled); removeEventListener("wheel", travel); removeEventListener("touchstart", touch); removeEventListener("touchmove", swipe); removeEventListener("keydown", key); removeEventListener("resize", resized); document.removeEventListener("click", outside, true);
       const now = box.getBoundingClientRect();
       card.style.height = ""; box.removeAttribute("style"); move(now);
+      if (turned.current && quick) { // put back while it showed its details: it turns over on the way
+        card.dataset.turning = "";
+        box.querySelector(".flip")!.animate([{ transform: "rotateY(180deg)" }, { transform: "none" }], { duration: quick, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).finished.catch(() => {}).then(() => { delete card.dataset.turning; });
+      }
       card.animate([{ zIndex: 3 }, { zIndex: 3 }], { duration: quick }); // stays on top until it is back in the row
     };
   }, [picked]);
+  useLayoutEffect(() => { turned.current = !!pick?.open; }, [pick]); // after the one above, which still needs to know how the card was
 
   useGSAP(() => {
     const section = root.current!;

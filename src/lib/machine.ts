@@ -270,7 +270,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       const x = 157 + (i % 3) * 138, top = 596 + Math.floor(i / 3) * 170; block(x - 42, top, 84, 84, "#eff3ff", 19); text(s.name, x, top + 116, 26, "#eff3ff");
       c.save(); c.translate(x - 25, top + 17); c.scale(2.5, 2.5); c.strokeStyle = "#2746b8"; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(s.icon)); c.restore();
     });
-    block(0, 984, 1920, 96, "rgba(13,22,64,0.82)", 0); if (logo.complete && logo.naturalWidth) c.drawImage(logo, 930, 1002, 60, 60);
+    block(0, 984, 1920, 96, "rgba(13,22,64,0.82)", 0); if (logo.complete && logo.naturalWidth) { c.imageSmoothingQuality = "high"; c.drawImage(logo, 930, 1002, 60, 60); }
     c.textAlign = "right"; const m = sky.minute; text(`${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`, 1880, 1044, 32, "#eff3ff");
     c.textAlign = "left";
   }
@@ -293,7 +293,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       }
     }
     // The logo stays until the page's own logo takes over and flies to the corner.
-    if (state === "boot" && boot < HANDOVER && logo.complete && logo.naturalWidth) { c.globalAlpha = clamp((boot - 0.5) / 0.6, 0, 1); c.drawImage(logo, 720, 200, 480, 480); }
+    if (state === "boot" && boot < HANDOVER && logo.complete && logo.naturalWidth) { c.globalAlpha = clamp((boot - 0.5) / 0.6, 0, 1); c.imageSmoothingQuality = "high"; c.drawImage(logo, 720, 200, 480, 480); }
     if (state === "boot" && shown) {
       c.globalAlpha = shown;
       ring(boot - 0.6, 840);
