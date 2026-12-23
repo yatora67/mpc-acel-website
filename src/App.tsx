@@ -1,12 +1,13 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Machine from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
 import Desktop from "./components/Desktop";
 import Officers from "./components/Officers";
 import { useSky } from "./lib/sky";
 import { navigate } from "./lib/navigate";
+import { left, usePlain } from "./lib/plain";
 import { contactLinks, loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -60,19 +61,21 @@ export default function App() {
   const sky = useSky();
   const aim = useRef(location.hash.slice(1));
   const journey = useRef<ReturnType<typeof navigate>>(undefined);
+  const plain = usePlain();
+  useLayoutEffect(() => {
+    if (!plain) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
+    // The page is an ordinary one, so only the menu needs to know where we are.
+    const look = () => { const line = innerHeight * (document.documentElement.classList.contains("flat") ? 0.2 : 0.5); setHere(Array.from(document.querySelectorAll<HTMLElement>("[data-part]")).filter((e) => e.offsetHeight && e.getBoundingClientRect().top < line).at(-1)?.dataset.part ?? "top"); };
+    if (plain) addEventListener("scroll", look, { passive: true });
+    // The layout changed under the visitor: go back to what they were looking at.
+    if (left) { ScrollTrigger.refresh(); (left.offsetHeight ? left : document.getElementById("officers"))?.scrollIntoView({ block: left.matches(".officer") ? "center" : "start", behavior: "instant" }); if (plain) look(); }
+    // Whoever pressed a button that is gone now continues from the part they were at.
+    if (document.activeElement === document.body || document.activeElement?.closest("#startup")) { const part = left?.closest<HTMLElement>("[data-part]"); if (part) { part.tabIndex = -1; part.focus({ preventScroll: true }); } }
+    return () => { journey.current?.end(); journey.current = undefined; removeEventListener("scroll", look); };
+  }, [plain]);
   useEffect(() => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const start = () => {
-      journey.current?.end(); journey.current = undefined;
-      if (!still.matches) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
-    };
-    start();
     const moved = () => { aim.current = ""; };
     for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, moved, { once: true, passive: true });
-    // With reduced motion the page is an ordinary one, so only the menu needs to know where we are.
-    const plain = () => { if (still.matches) setHere(Array.from(document.querySelectorAll<HTMLElement>("[data-part]")).filter((e) => e.offsetHeight && e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)?.dataset.part ?? "top"); };
-    addEventListener("scroll", plain, { passive: true }); still.addEventListener("change", start);
-    return () => { journey.current?.end(); removeEventListener("scroll", plain); still.removeEventListener("change", start); };
   }, []);
   // Lists arrive after the first paint and change the page height.
   useEffect(() => {
@@ -109,7 +112,7 @@ export default function App() {
 
         {/* The scroll section measures its cards once, so it restarts if the seats change. */}
         <div key={officers.map((o) => o.id).join()}>
-          <Officers officers={officers} />
+          <Officers officers={officers} plain={plain} />
         </div>
 
         <section id="work" data-part="work" className="work" aria-label="What we do">

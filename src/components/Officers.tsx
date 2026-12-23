@@ -11,9 +11,9 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 
 /**
  * Scrolling moves the row sideways across the motherboard, and the signal
- * powers each officer as it arrives. Reduced motion: a plain grid.
+ * powers each officer as it arrives. On the plain page: a grid.
  */
-export default function Officers({ officers }: { officers: Officer[] }) {
+export default function Officers({ officers, plain }: { officers: Officer[]; plain: boolean }) {
   const root = useRef<HTMLElement>(null);
   const [openId, setOpenId] = useState<number | null>(null);
 
@@ -23,9 +23,7 @@ export default function Officers({ officers }: { officers: Officer[] }) {
     const svg = section.querySelector<SVGSVGElement>(".track-trace")!;
     const [base, live] = Array.from(svg.querySelectorAll("path"));
     const cards = Array.from(section.querySelectorAll<HTMLElement>(".officer"));
-    const mm = gsap.matchMedia();
-
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    if (!plain) {
       section.classList.add("sideways");
       let pace = 1, lead = 0, drop = 0, total = 0, travel = 0;
       let stops: number[] = [];
@@ -117,17 +115,15 @@ export default function Officers({ officers }: { officers: Officer[] }) {
         gsap.set(track, { clearProps: "transform" });
         cards.forEach((card) => card.classList.remove("on", "now"));
       };
-    });
+    }
 
-    mm.add("(prefers-reduced-motion: reduce)", () => {
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("on"); }),
         { threshold: 0.6 },
       );
       cards.forEach((card) => io.observe(card));
-      return () => io.disconnect();
-    });
-  }, { scope: root });
+      return () => { io.disconnect(); cards.forEach((card) => card.classList.remove("on")); };
+  }, { scope: root, dependencies: [plain], revertOnUpdate: true });
 
   // Names and photos arrive after the first paint and can change the height.
   useEffect(() => { ScrollTrigger.refresh(); }, [officers]);

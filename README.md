@@ -41,6 +41,8 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/components/Officers.tsx` and `OfficerCard.tsx`: the sideways officers and their flipping cards
 - `src/lib/journey.ts`: where the camera stops for each section
 - `src/lib/navigate.ts`: turns scrolling into travel between the parts
+- `index.html`: the loading line shown until the first 3D picture, and "Continue without 3D" after 8 seconds
+- `src/lib/plain.ts`: the ordinary scrolling page, used with reduced motion and without 3D
 - `src/lib/sky.ts`: the real time and weather in Marikina, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key)
 - `src/lib/machine.ts`: loads the computer, moves the camera, runs the screens and lights
 - `model/`: the scripts that build and light the computer and the classroom

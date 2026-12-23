@@ -1,38 +1,43 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { goFlat } from "../lib/plain";
 import type { Sky } from "../lib/sky";
 import type { Spots } from "./PartsMenu";
 import type { Facts, mountMachine } from "../lib/machine";
 
 type Mounted = Awaited<ReturnType<typeof mountMachine>>;
 
-/** The computer behind the page. If 3D is unavailable the sections stay on a plain background. */
+/** The computer behind the page. If 3D is unavailable the page becomes an ordinary one (src/lib/plain.ts). */
 export default function Machine({ facts, sky, overview, place, shutDown }: { shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
   const host = useRef<HTMLDivElement>(null);
   const machine = useRef<Mounted>(null);
-  const [state, setState] = useState<"loading" | "ready" | "off">("loading");
-  const latest = useRef(facts);
-  latest.current = facts;
-  const weather = useRef(sky);
-  weather.current = sky;
+  const latest = useRef({ facts, sky, overview });
+  latest.current = { facts, sky, overview };
 
   useEffect(() => {
-    let gone = false;
-    const fail = () => { if (!gone) setState("off"); };
-    const small = matchMedia("(max-width: 899.98px), (pointer: coarse)").matches;
-    import("../lib/machine")
-      .then((m) => (gone ? undefined : m.mountMachine(host.current!, small, weather.current, fail)))
-      .then((m) => {
-        if (!m) return;
-        if (gone) return m.dispose();
-        machine.current = m; shutDown.current = m.shutDown; m.setFacts(latest.current); void m.setSky(weather.current).catch(console.error); setState("ready");
-      })
-      .catch((e) => { console.error(e); fail(); });
-    return () => { gone = true; machine.current?.dispose(); machine.current = null; shutDown.current = null; };
+    const root = document.documentElement, stop = new AbortController();
+    const end = () => { stop.abort(); machine.current?.dispose(); machine.current = null; shutDown.current = null; };
+    // No 3D: the visitor chose so, it could not start, or the graphics were lost. The page goes on without it.
+    const off = () => { if (stop.signal.aborted) return; end(); root.dataset.machine = "off"; goFlat(); };
+    addEventListener("flat", off, { signal: stop.signal });
+    if (root.hasAttribute("data-flat")) off();
+    else {
+      const small = matchMedia("(max-width: 899.98px), (pointer: coarse)").matches;
+      import("../lib/machine")
+        .then((m) => m.mountMachine(host.current!, { small, sky: latest.current.sky, signal: stop.signal, fail: off, drawn: () => { root.dataset.machine = "ready"; } }))
+        .then((m) => {
+          if (stop.signal.aborted) return m.dispose();
+          // Anything may have changed while it was loading: the weather, the news, an open menu.
+          const now = latest.current;
+          machine.current = m; shutDown.current = m.shutDown; m.setFacts(now.facts); void m.setSky(now.sky).catch(console.error);
+          m.setOverview(now.overview, (spots) => place.current?.(spots));
+        })
+        .catch((e) => { if (!stop.signal.aborted) { console.error(e); off(); } });
+    }
+    return end;
   }, []);
   useEffect(() => { machine.current?.setFacts(facts); }, [facts.officers, facts.net]);
   useEffect(() => { void machine.current?.setSky(sky).catch(console.error); }, [sky]);
   useEffect(() => { machine.current?.setOverview(overview, (spots) => place.current?.(spots)); }, [overview, place]);
-  useEffect(() => { document.documentElement.dataset.machine = state; }, [state]);
 
   return <div ref={host} className="machine" aria-hidden="true" />;
 }

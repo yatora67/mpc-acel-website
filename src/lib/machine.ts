@@ -69,7 +69,9 @@ function backdrop(renderer: T.WebGLRenderer) {
   };
 }
 
-export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, fail: () => void) {
+type Setup = { small: boolean; sky: Sky; signal: AbortSignal; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void };
+
+export async function mountMachine(host: HTMLElement, { small, sky, signal, fail, drawn: shownFirst }: Setup) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.setClearColor("#17246b");
@@ -90,12 +92,20 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     const reflections = studio(renderer, view, dark ? 2 : 8); view.dispose();
     return { reflections, maps };
   };
-  const [gltf, art, wood, chalk, first, ...maps] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/model/computer.glb"),
+  const model = async () => {
+    const res = await fetch("/model/computer.glb", { signal });
+    if (!res.ok) throw new Error(`The model answered ${res.status}`);
+    return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await res.arrayBuffer(), "/model/");
+  };
+  const [gltf, art, wood, chalk, first] = await Promise.all([
+    model(),
     textures.loadAsync(`/model/pcb${size}.webp`),
     textures.loadAsync("/model/wood.webp"), textures.loadAsync("/model/chalk.webp"),
-    hour(sky.night > 0.5), ...names.map((n) => light(`${n}-on`)),
-  ]);
+    hour(sky.night > 0.5),
+  ]).then((all) => { signal.throwIfAborted(); return all; }).catch((e) => { renderer.dispose(); renderer.forceContextLoss(); throw e; });
+  // The computer's own light is dark until Power on, so its pictures come after the first view.
+  const dark = () => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
+  const maps: T.Texture[] = names.map(dark); let lightsIn = 0, litUp = false;
   art.flipY = false; art.colorSpace = T.SRGBColorSpace; art.anisotropy = 8;
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1, 0.05, 120);
@@ -107,7 +117,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const aim = { night: night.value }, outdoors = atmosphere(), { cloud, sun, shade } = outdoors.u;
   scene.add(outdoors.lens);
   let flash = 0, strike = 14;
-  const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  const blank = dark();
   const dayMaps = names.map((_, i) => ({ value: hours.day?.maps[i] ?? blank })), nightMaps = names.map((_, i) => ({ value: hours.night?.maps[i] ?? blank }));
   const air = ambience(scene, small, wood, chalk, outdoors.u.wet);
 
@@ -115,7 +125,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   const lit = (finish: string, group: string) => {
     const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white);
     const i = names.indexOf(group), indoors = group === "table" || group === "set";
-    const m = new T.MeshStandardMaterial({ color, metalness, roughness, lightMap: maps[i], map: finish === "board" ? art : null });
+    const m = new T.MeshStandardMaterial({ color, metalness, roughness, lightMap: maps[i], map: finish === "board" ? art : null }); m.userData.group = i;
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { dayMap: dayMaps[i], nightMap: nightMaps[i], room, power, night, cloud, sun, shade });
       shader.fragmentShader = `uniform sampler2D dayMap, nightMap; uniform float room, power, night, cloud; uniform vec3 sun, shade;\n${shader.fragmentShader}`.replace("#include <lights_fragment_maps>", `
@@ -197,7 +207,6 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   let facts: Facts = { officers: 17, net: "ask" }, drawn = "", dialState = "";
   // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
   const BOOT = 3, CLOSE = 2.8, HANDOVER = 2.6, logo = new Image();
-  logo.src = "/logo.webp";
   let boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
   function ring(since: number, y: number) { // the dots chase each other: quick over the top, slow at the bottom
     const { c } = big; c.fillStyle = "#eff3ff";
@@ -395,7 +404,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     outdoors.update(sky, still.matches ? 20 : clock, still.matches ? 1 : 1 - Math.exp(-dt * 1.5), flash, night.value, behind.texture, W / H, 1 - inside * (1 - away));
     scene.environmentIntensity = T.MathUtils.lerp(0.25 + 0.75 * Math.min(1.1, (shade.value.r + shade.value.g + shade.value.b) / 2.4), 1, night.value);
     air.weather(night.value, outdoors.look.beam, outdoors.look.sun);
-    power.value = on; renderer.toneMappingExposure = (outdoors.look.exposure + 0.22 * flash) * T.MathUtils.lerp(now[9], 1, night.value * 0.5);
+    lightsIn = !litUp ? 0 : Math.min(1, lightsIn + dt * 2); power.value = on * lightsIn; renderer.toneMappingExposure = (outdoors.look.exposure + 0.22 * flash) * T.MathUtils.lerp(now[9], 1, night.value * 0.5);
     room.value = 1 - 0.12 * on * clamp(1 - through("join", y) , 0, 1);
     look.set(now[0], now[1], now[2]);
     camera.position.set(now[3], now[4], now[5]);
@@ -475,6 +484,16 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     behind.draw(scene, camera, clamp(0.42 * (1 / focus - 1 / (focus + 9)), 0.002, 0.045), W / H);
     renderer.render(scene, camera);
   }
+  let opening = true;
+  /** What the first view did not need. */
+  async function later() {
+    logo.src = "/logo.webp";
+    const lights = await Promise.all(names.map((n) => light(`${n}-on`)));
+    if (dead) return lights.forEach((t) => t.dispose());
+    lights.forEach((t, i) => { t.channel = maps[i].channel; maps[i].dispose(); maps[i] = t; }); litUp = true;
+    scene.traverse((o) => { const m = (o as T.Mesh).material as T.MeshStandardMaterial | undefined; if (m?.userData?.group !== undefined) m.lightMap = maps[m.userData.group]; });
+    wake();
+  }
   function tick(t: number) {
     frame = 0;
     if (dead) return;
@@ -483,7 +502,10 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
     const k = 1 - Math.exp(-dt * 3.2); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
+    // Someone already reading the desktop does not have to watch it start.
+    if (opening && through("about", at) > -0.04) boot = BOOT;
     draw(dt);
+    if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     // Slow device: draw the blurred classroom smaller, where it does not show. The computer itself stays sharp.
     if (dt < 0.1 && !document.hidden) { seen++; slow += dt; if (seen === 60) { if (slow / 60 > 0.026 && saving < 3) { saving++; if (saving === 3) ratio = Math.min(ratio, 1.5); resize(); } seen = slow = 0; } }
     if (!still.matches) wake();
@@ -517,7 +539,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
   addEventListener("scroll", wake, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", shown); still.addEventListener("change", resize);
   const ro = new ResizeObserver(resize); ro.observe(host); ro.observe(document.body);
-  await document.fonts.ready;
+  void document.fonts.ready.then(() => { drawn = dialState = ""; if (!dead) wake(); });
   if (host.isConnected) host.append(canvas);
   resize();
   renderer.compile(scene, camera);

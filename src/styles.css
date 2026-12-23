@@ -126,7 +126,7 @@ h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; paddin
 /* The desktop on the monitor. Sizes are parts of the screen's width (cqw), so it scales with the monitor. */
 .desktop { position: relative; width: min(100%, 60rem); aspect-ratio: 16 / 9; margin: 6svh auto; overflow: hidden; container-type: size; background: linear-gradient(120deg, #2340a4, #111b52); color: var(--white); user-select: none; -webkit-user-select: none; }
 .travel .desktop { position: absolute; left: 0; top: 0; width: var(--dw, min(90vw, 146svh)); margin: 0; transform-origin: 0 0; transform: var(--tilt, translate(5vw, 12svh)); background: none; }
-[data-machine="off"] .desktop { background: linear-gradient(120deg, #2340a4, #111b52); }
+html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: linear-gradient(120deg, #2340a4, #111b52); }
 .desktop > * { position: absolute; margin: 0; font-size: 1.45cqw; line-height: 1.35; }
 .desktop svg { flex: none; width: 1.45em; height: 1.45em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .desktop button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -260,6 +260,8 @@ h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; paddin
 .front, .back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .front, .back { background: url("/model/officer-off.webp") center / 100% 100%; }
 .back { transform: rotateY(180deg); }
+/* On the first screen the computer loads before the officers' pictures */
+[data-machine="loading"][data-here="top"] :is(.front, .back, .front::before, .back::before) { background-image: none; }
 .front::before, .back::before { content: ""; position: absolute; inset: 0; background: url("/model/officer-on.webp") center / 100% 100%; opacity: 0; transition: opacity 0.4s; }
 .officer.on .front::before, .back::before { opacity: 1; }
 .display { position: absolute; left: 18.27%; top: 14.17%; width: 63.46%; height: 65%; display: flex; flex-direction: column; overflow: hidden; background: var(--ink); color: var(--white); }
@@ -381,19 +383,34 @@ h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; paddin
 @media (prefers-reduced-motion: reduce) {
   .flip, .machine canvas { transition: none; }
   .parts[open] :is(path, nav a, circle) { animation: none; }
-  .start, .about, .join { height: auto; }
-  .inside { display: none; }
-  .work { height: auto; }
-  .sheet { padding-block: 4rem; }
-  .work li:nth-child(n) { opacity: 1; }
-  .on-button { display: none; }
-  [data-here="about"] .machine::before { opacity: 1; background: var(--ink); }
-  .track > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 2rem; padding-inline: var(--margin); }
-  .officers h2 { padding-inline: var(--margin); }
-  .officers::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.8; }
 }
 
-@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
+/* The plain page scrolls like any document: with reduced motion, and without 3D (src/lib/plain.ts) */
+.plain :is(.start, .about, .join, .work) { height: auto; }
+.plain .inside { display: none; }
+.plain .bar { position: absolute; } /* only the menu button stays, so nothing covers the text */
+.plain .bar > .round { position: fixed; top: calc(1.1rem + 12px); right: var(--margin); }
+.plain .sheet { padding-block: 4rem; }
+.plain .work li:nth-child(n) { opacity: 1; }
+.plain .on-button { display: none; }
+.plain[data-here="about"] .machine::before { opacity: 1; background: var(--ink); }
+.plain .track > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 2rem; padding-inline: var(--margin); }
+.plain .officers h2 { padding-inline: var(--margin); }
+.plain .officers::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.8; }
+/* Without 3D there is no picture to leave room for */
+.flat .machine::before, .flat .machine::after { display: none; }
+.flat .hold { display: block; min-height: 0; padding: 0 var(--margin); }
+.flat .start { padding-block: calc(var(--bar) + 2rem) 1rem; }
+.flat :is(.work, .sheet, .join) { padding-block: 5rem; }
+.flat .sheet + .sheet { padding-top: 0; scroll-margin-top: 4rem; }
+.flat .officers .hold { padding-inline: 0; }
+.flat .invite { position: static; width: auto; padding: 0; }
+.flat .sheet.right .panel { margin-left: 0; }
+.flat .panel { width: min(100%, 44rem); padding: 0; }
+.flat .join { min-height: 100svh; }
+.flat [data-off] { display: none; }
+
+@media (orientation: portrait) {
   /* The words move over the picture here, so all of it is darkened */
-  :is([data-here="work"], [data-here="files"], [data-here="announcements"]) .machine::before { background: rgb(13 22 64 / 0.86); }
+  .plain:is([data-here="work"], [data-here="files"], [data-here="announcements"]) .machine::before { background: rgb(13 22 64 / 0.86); }
 }
