@@ -7,7 +7,7 @@ import type { Facts, mountMachine } from "../lib/machine";
 export type Mounted = Awaited<ReturnType<typeof mountMachine>>;
 
 /** The computer behind the page. If 3D is unavailable the page becomes an ordinary one (src/lib/plain.ts). */
-export default function Machine({ facts, sky, overview, place, shutDown, started, dived, portal }: { /** Begin inside the graphics card, coming from the showroom. */ dived: boolean; /** Told when the computer can be flown through, or null when there is none. */ portal: (m: Mounted | null) => void; started: () => void; shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
+export default function Machine({ facts, sky, overview, place, shutDown, power, started, dived, portal }: { power: React.RefObject<(() => void) | null>; /** Begin inside the graphics card, coming from the showroom. */ dived: boolean; /** Told when the computer can be flown through, or null when there is none. */ portal: (m: Mounted | null) => void; started: () => void; shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; overview: boolean; place: React.RefObject<((spots: Spots) => void) | null> }) {
   const host = useRef<HTMLDivElement>(null);
   const machine = useRef<Mounted>(null);
   const latest = useRef({ facts, sky, overview });
@@ -15,7 +15,7 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
 
   useEffect(() => {
     const root = document.documentElement, stop = new AbortController();
-    const end = () => { stop.abort(); machine.current?.dispose(); machine.current = null; shutDown.current = null; };
+    const end = () => { stop.abort(); machine.current?.dispose(); machine.current = null; shutDown.current = power.current = null; };
     if (!root.dataset.machine) root.dataset.machine = "loading";
     // No 3D: the visitor chose so, it could not start, or the graphics were lost. The page goes on without it.
     const off = () => { if (stop.signal.aborted) return; end(); root.dataset.machine = "off"; goFlat(); portal(null); };
@@ -38,8 +38,9 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
           if (stop.signal.aborted) return m.dispose();
           // Anything may have changed while it was loading: the weather, the news, an open menu.
           const now = latest.current;
-          machine.current = m; shutDown.current = m.shutDown; m.setFacts(now.facts); void m.setSky(now.sky).catch(console.error);
+          machine.current = m; shutDown.current = m.shutDown; power.current = m.power; m.setFacts(now.facts); void m.setSky(now.sky).catch(console.error);
           m.setOverview(now.overview, (spots) => place.current?.(spots)); portal(m);
+          if (root.hasAttribute("data-wanted")) { root.removeAttribute("data-wanted"); m.power(); }
         })
         .catch((e) => { if (!stop.signal.aborted) { console.error(e); off(); } });
     }

@@ -164,7 +164,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
   const wheel = (e: WheelEvent) => {
     const on = e.target as HTMLElement;
     if (e.defaultPrevented || e.ctrlKey || root.dataset.page === "shop" || on.closest?.("dialog, .shop-page")) return; // ctrl: the browser's zoom
-    const { kind, side, way: w, by } = push(e), text = on.closest?.<HTMLElement>(".picked .details");
+    const { kind, side, way: w, by } = push(e), text = on.closest?.<HTMLElement>(".picked .details, .desktop .scroll");
     if (text && text.scrollHeight > text.clientHeight + 1) { // an officer's details longer than the card
       list = undefined;
       if (e.deltaY > 0 ? text.scrollTop + text.clientHeight >= text.scrollHeight - 1 : text.scrollTop <= 0) e.preventDefault();
@@ -192,7 +192,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const goal = trip ? target : scrollY;
     touching = true; stop(); grab = undefined;
     const on = e.target as HTMLElement;
-    if (e.touches.length > 1 || on.closest("dialog, .details, .window > header, .shop-page")) return;
+    if (e.touches.length > 1 || on.closest("dialog, .details, .desktop .scroll, .shop-page")) return;
     const rests = allRests(), from = rests.findIndex(([a, b]) => goal >= a - 3 && goal <= b + 3);
     if (from < 0) return;
     const [a, b] = rests[from], long = b - a > 2, edge = long ? (goal >= b - 3 ? 1 : goal <= a + 3 ? -1 : 0) : 0;
@@ -233,8 +233,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (history.state?.menu) history.replaceState(null, "", link.hash); // chosen in the menu: Back returns to before it
     else if (link.hash !== location.hash) history.pushState(null, "", link.hash);
     const y = place(to)[0];
-    if (!link.dataset.slow) { fly(y); arrive(to); return; }
-    go(y, 4, to); arrive(to);
+    fly(y); arrive(to);
   };
   // Back and forward: the browser returns to the old place on the page. An address with a part goes to that part.
   const back = () => {
