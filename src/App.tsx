@@ -65,13 +65,21 @@ export default function App() {
   useLayoutEffect(() => {
     if (!plain) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
     // The page is an ordinary one, so only the menu needs to know where we are.
-    const look = () => { const line = innerHeight * (document.documentElement.classList.contains("flat") ? 0.2 : 0.5); setHere(Array.from(document.querySelectorAll<HTMLElement>("[data-part]")).filter((e) => e.offsetHeight && e.getBoundingClientRect().top < line).at(-1)?.dataset.part ?? "top"); };
-    if (plain) addEventListener("scroll", look, { passive: true });
+    let wide = innerWidth, spot: [HTMLElement, number] | undefined;
+    const look = () => {
+      if (innerWidth !== wide) return; // turned or resized: `turned` puts the visitor back first
+      const line = document.documentElement.classList.contains("flat") ? Math.max(110, innerHeight * 0.2) : innerHeight * 0.5;
+      const el = Array.from(document.querySelectorAll<HTMLElement>("[data-part]")).filter((e) => e.offsetHeight && e.getBoundingClientRect().top < line).at(-1);
+      if (el) { const r = el.getBoundingClientRect(); spot = [el, -r.top / r.height]; }
+      setHere(el?.dataset.part ?? "top");
+    };
+    const turned = () => { if (innerWidth === wide) return; wide = innerWidth; if (spot) { const r = spot[0].getBoundingClientRect(); scrollTo(0, scrollY + r.top + spot[1] * r.height); } look(); };
+    if (plain) { addEventListener("scroll", look, { passive: true }); addEventListener("resize", turned); }
     // The layout changed under the visitor: go back to what they were looking at.
     if (left) { ScrollTrigger.refresh(); (left.offsetHeight ? left : document.getElementById("officers"))?.scrollIntoView({ block: left.matches(".officer") ? "center" : "start", behavior: "instant" }); if (plain) look(); }
     // Whoever pressed a button that is gone now continues from the part they were at.
     if (document.activeElement === document.body || document.activeElement?.closest("#startup")) { const part = left?.closest<HTMLElement>("[data-part]"); if (part) { part.tabIndex = -1; part.focus({ preventScroll: true }); } }
-    return () => { journey.current?.end(); journey.current = undefined; removeEventListener("scroll", look); };
+    return () => { journey.current?.end(); journey.current = undefined; removeEventListener("scroll", look); removeEventListener("resize", turned); };
   }, [plain]);
   useEffect(() => {
     const moved = () => { aim.current = ""; };
