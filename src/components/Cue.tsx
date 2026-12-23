@@ -7,7 +7,7 @@ export default function Cue({ show, dismiss, plain }: { show: boolean; dismiss: 
   useEffect(() => {
     if (!show) return;
     let from = 0;
-    const wheel = (e: WheelEvent) => { if (e.deltaY > 0) dismiss(); };
+    const wheel = (e: WheelEvent) => { if (e.deltaY > 0 && !e.ctrlKey) dismiss(); };
     const key = (e: KeyboardEvent) => { if (["ArrowDown", "PageDown", "End"].includes(e.key) || (e.key === " " && !(e.target as HTMLElement).closest("a, button"))) dismiss(); };
     const start = (e: TouchEvent) => { from = e.touches[0].clientY; }, move = (e: TouchEvent) => { if (from - e.touches[0].clientY > 12) dismiss(); };
     addEventListener("wheel", wheel, { passive: true }); addEventListener("keydown", key);

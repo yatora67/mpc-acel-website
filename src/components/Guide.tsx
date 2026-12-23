@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { opening, project, readRoom, type Point } from "../lib/opening";
+import { opening, project, readRoom, unit, type Point } from "../lib/opening";
 
 type Step = "move" | "parts" | "menu";
 const touch = matchMedia("(pointer: coarse)").matches, root = document.documentElement, KEY = "guide";
@@ -70,26 +70,27 @@ export default function Guide({ here, plain, away, menuOpen, closeMenu, toldMove
   useEffect(() => { if (away || menuOpen) setSteps([]); }, [away, menuOpen]);
   useEffect(() => {
     if (!step) return;
-    let from = scrollY;
+    let from = scrollY, until = 0;
     const timer = asked.current ? setTimeout(() => { from = scrollY; }, 300) : 0; // closing the menu may have put the page back
-    const scroll = () => { if (Math.abs(scrollY - from) > 40) close(); };
+    const turned = () => { until = performance.now() + 1200; }; // resized or zoomed: the page is put back at its place
+    const scroll = () => { if (performance.now() < until) from = scrollY; if (Math.abs(scrollY - from) > 40) close(); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     const press = (e: MouseEvent) => {
       const on = e.target as HTMLElement;
       if (on.closest(".guide, [data-guide]")) return;
       if (step === "parts" && !on.closest("a, button")) go(); else close(); // pressing a part is what it asked for
     };
-    addEventListener("scroll", scroll, { passive: true }); addEventListener("keydown", key); document.addEventListener("click", press);
-    return () => { clearTimeout(timer); removeEventListener("scroll", scroll); removeEventListener("keydown", key); document.removeEventListener("click", press); };
+    addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", turned); addEventListener("keydown", key); document.addEventListener("click", press);
+    return () => { clearTimeout(timer); removeEventListener("scroll", scroll); removeEventListener("resize", turned); removeEventListener("keydown", key); document.removeEventListener("click", press); };
   }, [steps]);
 
   // A wire from the words to what they speak of, like those between the parts and their text.
   useLayoutEffect(() => {
     if (!step) return;
     const draw = () => {
-      const path = wire.current!.querySelector("path")!, dot = wire.current!.querySelector("circle")!, b = box.current!.getBoundingClientRect(), button = document.querySelector(".bar > .round")!.getBoundingClientRect();
+      const path = wire.current!.querySelector("path")!, dot = wire.current!.querySelector("circle")!, u = unit(), b = box.current!.getBoundingClientRect(), button = document.querySelector(".bar > .round")!.getBoundingClientRect();
       let to: [number, number] | undefined, from = 0;
-      if (step === "menu" && b.top - button.bottom < 80) { to = [button.left + button.width / 2, button.bottom]; from = b.top; }
+      if (step === "menu" && b.top - button.bottom < 80 * u) { to = [button.left + button.width / 2, button.bottom]; from = b.top; }
       const room = step === "parts" && here === "top" ? readRoom() : undefined;
       if (room) {
         const view = opening(room), [x, y] = project([PUMP], view, room.height)[0];
@@ -97,7 +98,7 @@ export default function Guide({ here, plain, away, menuOpen, closeMenu, toldMove
       }
       dot.style.display = step === "parts" ? "" : "none";
       if (!to) { path.setAttribute("d", ""); dot.style.display = "none"; return; }
-      const [x, y] = to, end = Math.min(b.right - 20, Math.max(b.left + 20, x)), bend = from + Math.sign(y - from) * Math.abs(end - x);
+      const [x, y] = to, end = Math.min(b.right - 20 * u, Math.max(b.left + 20 * u, x)), bend = from + Math.sign(y - from) * Math.abs(end - x);
       path.setAttribute("d", `M${x} ${y}V${bend}L${end} ${from}`); dot.setAttribute("cx", `${x}`); dot.setAttribute("cy", `${y}`);
     };
     draw(); addEventListener("resize", draw); document.fonts.addEventListener("loadingdone", draw);

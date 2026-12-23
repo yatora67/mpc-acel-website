@@ -30,7 +30,7 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
     addEventListener("flat", off, { signal: stop.signal });
     if (root.hasAttribute("data-flat")) off();
     else {
-      const small = matchMedia("(max-width: 899.98px), (pointer: coarse)").matches;
+      const small = innerWidth * devicePixelRatio < 900 || matchMedia("(pointer: coarse)").matches;
       import("../lib/machine")
         .then((m) => { load(0.12); return m; })
         .then((m) => m.mountMachine(host.current!, { small, dived, sky: latest.current.sky, signal: stop.signal, fail: off, started, progress: (part) => load(0.12 + 0.88 * part), slow, drawn: () => { load(1); root.dataset.machine = "ready"; } }))

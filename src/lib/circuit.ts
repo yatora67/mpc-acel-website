@@ -89,7 +89,7 @@ export function circuit(solid: boolean) {
   const lines = new T.Mesh(g, m); lines.frustumCulled = false; lines.renderOrder = 20;
   return {
     lines, u,
-    size(w: number, h: number, ratio: number) { u.screen.value.set(w * ratio, h * ratio); u.thin.value = ratio; },
+    size(w: number, h: number, ratio: number, unit: number) { u.screen.value.set(w * ratio, h * ratio); u.thin.value = ratio * unit; },
     dispose() { g.dispose(); m.dispose(); },
   };
 }

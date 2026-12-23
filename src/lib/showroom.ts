@@ -1,6 +1,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { circuit, DARK, ROOM } from "./circuit";
+import { unit } from "./opening";
 
 /** What model/showroom.py stored as white in the light pictures. */
 const RANGE = 3;
@@ -110,6 +111,7 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
   below.add(roomBelow, glowBelow, mirror); below.traverse((o) => { o.renderOrder = -2; }); floor.renderOrder = -1;
   const track = circuit(true); scene.add(track.lines);
 
+  const pointed = matchMedia("(pointer: fine)").matches;
   let W = 1, H = 1, frame = 0, last = 0, dead = false, seen = 0, slow = 0, saving = 0, ratio = 1, tall = false, resting = false, ahead = false;
   /** `open` runs from the bare circuit (0) to the room with the shirt (1). */
   let open = 0, goal = 0, closed: (() => void) | undefined, shown: (() => void) | undefined;
@@ -117,8 +119,8 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
   const START = new T.Vector3(0, 2.25, 14.2), DEEP = 1, plane = new T.Matrix4();
   function measure() {
     W = host.clientWidth; H = host.clientHeight; if (!W || !H) return false;
-    ratio = Math.min(devicePixelRatio, small ? 1.6 : 2, Math.max(1, Math.sqrt(3.4e6 / (W * H))), [2, 1.5, 1.15, 1][saving]);
-    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; track.size(W, H, ratio); u.dot.value = ratio;
+    ratio = Math.min(devicePixelRatio, Math.max(Math.min(small ? 1.6 : 2, [2, 1.5, 1.15, 1][saving]), pointed ? Math.sqrt(1e6 / (W * H)) : 0), Math.max(1, Math.sqrt(3.4e6 / (W * H)))); const rem = unit(); // as in machine.ts
+    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; track.size(W, H, ratio, rem); u.dot.value = ratio * rem;
     // Beside the words, or above them on an upright screen. That one sees more of the room at once, so the frame on the wall stays whole.
     const { top, right, seen: free } = words(); tall = W < free;
     camera.fov = tall ? 54 : 38; const V = Math.tan(T.MathUtils.degToRad(camera.fov / 2)), zoom = H / 2 / V;
@@ -129,7 +131,7 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
     for (let i = 0; i < 22; i++) { const mid = (near + far) / 2, s = fit(mid); if (s.x * 2 <= area.x1 - area.x0 && s.up + s.down <= area.y1 - area.y0) far = mid; else near = mid; }
     const s = fit(far); pose.far = far; pose.x = (area.x0 + area.x1) / 2 / W - 0.5; pose.y = ((area.y0 + area.y1) / 2 + (s.up - s.down) / 2) / H - 0.5;
     // Where the arrows and the name of the piece go: beside it, and between it and the display
-    const k = zoom / far, x = W * (pose.x + 0.5), page = host.parentElement!.style, reach = Math.min(Math.max(1.3 * k, 0.95 * k + 34), x - area.x0 - 22, area.x1 - x - 22);
+    const k = zoom / far, x = W * (pose.x + 0.5), page = host.parentElement!.style, reach = Math.min(Math.max(1.3 * k, 0.95 * k + 34 * rem), x - area.x0 - 22 * rem, area.x1 - x - 22 * rem);
     for (const [name, at] of [["x", x], ["y", H * (pose.y + 0.5) - (FLOAT - MIDDLE.y) * k], ["reach", reach], ["name", H * (pose.y + 0.5) + (MIDDLE.y - 0.67) * k]] as const) page.setProperty(`--stage-${name}`, `${at.toFixed(1)}px`);
     return true;
   }

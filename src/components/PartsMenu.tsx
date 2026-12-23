@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { unit } from "../lib/opening";
 import { sections, type SectionId } from "../lib/sections";
 
 export type Spots = Record<string, [x: number, y: number]>;
@@ -16,12 +17,13 @@ export default function PartsMenu({ here, open, setOpen, place, turnOff }: { tur
     place.current = (spots) => {
       const d = box.current;
       if (!d?.open) return;
+      const u = unit();
       for (const [id, [x, y]] of Object.entries(spots)) {
         const label = d.querySelector<HTMLElement>(`[data-part-link="${id}"]`), wire = d.querySelector(`[data-wire="${id}"]`), dot = d.querySelector(`[data-dot="${id}"]`);
         if (id === "about") { label?.style.setProperty("--x", `${x}px`); label?.style.setProperty("--y", `${y}px`); }
         if (!label || !wire || !dot) continue;
-        const r = label.getBoundingClientRect(), ly = r.top + r.height / 2, lx = r.left - 14, bend = Math.max(x, lx - 40 - Math.abs(ly - y));
-        wire.setAttribute("d", `M${x} ${y}H${bend}L${lx - 40} ${ly}H${lx}`);
+        const r = label.getBoundingClientRect(), ly = r.top + r.height / 2, lx = r.left - 14 * u, bend = Math.max(x, lx - 40 * u - Math.abs(ly - y));
+        wire.setAttribute("d", `M${x} ${y}H${bend}L${lx - 40 * u} ${ly}H${lx}`);
         dot.setAttribute("cx", `${x}`); dot.setAttribute("cy", `${y}`);
       }
     };

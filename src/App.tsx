@@ -117,7 +117,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
       <a className="skip" href="#announcements">Skip to news</a>
       <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} dived={dived} portal={portal} />
       <header className="bar">
-        <a href="#top" className="mark"><img src="/logo-small.webp" srcSet="/logo-68.webp 1x, /logo-small.webp 2x, /logo-204.webp 3x" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
+        <a href="#top" className="mark"><img src="/logo-small.webp" srcSet="/logo-68.webp 68w, /logo-small.webp 136w, /logo-204.webp 204w" sizes="max(68px, min(5.3125vw, 7.4375vh))" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
         <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} turnOff={turnOff} />
       </header>

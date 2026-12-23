@@ -5,8 +5,8 @@
  */
 export type Point = [x: number, y: number, z: number];
 type Box = { left: number; right: number; top: number; bottom: number };
-/** The first screen in CSS pixels. `height` is the whole canvas, `seen` the part no browser bar ever covers. */
-export type Room = { width: number; height: number; seen: number; bar: number; textRight: number; titleBottom: number; buttonRight: number; textBottom: number; safe: number };
+/** The first screen in CSS pixels. `unit` is what one of them is worth beside the text, `height` is the whole canvas, `seen` the part no browser bar ever covers. */
+export type Room = { unit: number; width: number; height: number; seen: number; bar: number; textRight: number; titleBottom: number; buttonRight: number; textBottom: number; safe: number };
 /** `from` points from `at` to the camera. `x`, `y`: how far `at` lies from the middle of the canvas, in pixels. */
 export type Opening = { at: Point; from: Point; distance: number; x: number; y: number };
 
@@ -32,14 +32,17 @@ export function project(points: Point[], view: { at: Point; from: Point; distanc
   });
 }
 
+/** The text is larger in a large window and smaller in a tiny one (`html` in src/styles.css), and a browser's zoom changes the size of the window. This is a pixel of the 16 pixel design at the size the text has now: distances and sizes in code are given in it. */
+export function unit() { return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; }
+
 /** The closest view that keeps the computer whole, clear of the words, the section track and the edges. */
 export function opening(room: Room): Opening {
-  const { width, height, seen, bar, textRight, titleBottom, buttonRight, textBottom, safe } = room;
+  const { unit, width, height, seen, bar, textRight, titleBottom, buttonRight, textBottom, safe } = room;
   const smooth = (v: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   // A narrow screen looks from further aside, so the monitor and the case stand closer together
   const wide = smooth(width / seen, 0.8, 1.5), aside = -0.56 + 0.3 * wide, up = 0.1 + 0.03 * wide, long = Math.hypot(aside, up, 1);
   const at: Point = [-1.1, 2.3, 0.3], from: Point = [aside / long, up / long, 1 / long];
-  const gap = Math.max(14, seen * 0.03), side = width * (width < seen ? 0.035 : 0.04), track = width < seen ? 42 : Math.max(44, width * 0.05);
+  const gap = Math.max(14 * unit, seen * 0.03), side = width * (width < seen ? 0.035 : 0.04), track = width < seen ? 42 * unit : Math.max(44 * unit, width * 0.05);
   const area = { left: side, right: width - track, top: bar, bottom: seen - Math.max(safe, seen * 0.025) };
   const bound = (points: Point[], distance: number): Box => {
     const flat = project(points, { at, from, distance }, height), xs = flat.map((q) => q[0]), ys = flat.map((q) => q[1]);
@@ -80,5 +83,5 @@ export function readRoom(): Room | undefined {
   // Offsets ignore the small shift with which the words arrive. The width of the lines is that of the longest one.
   const lines = document.createRange(); lines.selectNodeContents(title);
   const textRight = title.offsetLeft + Math.max(lines.getBoundingClientRect().width, button?.offsetWidth ?? 0), last = button?.offsetHeight ? button : title, end = (el: HTMLElement) => el.offsetTop + el.offsetHeight;
-  return { width, height, seen, bar: parseFloat(getComputedStyle(hold).paddingTop) || 0, textRight, titleBottom: end(title), buttonRight: last.offsetLeft + (last === button ? last.offsetWidth : 0), textBottom: end(last), safe };
+  return { unit: unit(), width, height, seen, bar: parseFloat(getComputedStyle(hold).paddingTop) || 0, textRight, titleBottom: end(title), buttonRight: last.offsetLeft + (last === button ? last.offsetWidth : 0), textBottom: end(last), safe };
 }

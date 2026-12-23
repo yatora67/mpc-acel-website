@@ -45,7 +45,7 @@ export default function ShopPage({ inside, leaving, back, covered, left }: Props
   useEffect(() => {
     const stop = new AbortController();
     const off = () => { if (stop.signal.aborted) return; stop.abort(); room.current?.dispose(); room.current = null; setState("off"); };
-    const late = setTimeout(off, PATIENCE), still = matchMedia("(prefers-reduced-motion: reduce)").matches, small = matchMedia("(max-width: 899.98px), (pointer: coarse)").matches;
+    const late = setTimeout(off, PATIENCE), still = matchMedia("(prefers-reduced-motion: reduce)").matches, small = innerWidth * devicePixelRatio < 900 || matchMedia("(pointer: coarse)").matches;
     import("../lib/showroom").then((m) => m.mountShowroom(host.current!, { small, still, words, pieces: products.flatMap((p) => p.model ?? []), signal: stop.signal, fail: off }))
       .then((s) => { clearTimeout(late); if (stop.signal.aborted) return s.dispose(); room.current = s; setState("ready"); })
       .catch((e) => { if (!stop.signal.aborted) { console.error(e); off(); } });

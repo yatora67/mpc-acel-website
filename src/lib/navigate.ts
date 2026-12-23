@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { unit } from "./opening";
 import { pushes } from "./push";
 
 type Range = [from: number, to: number];
@@ -182,7 +183,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (!w && !end && e.key !== "Home") return;
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || root.dataset.page === "shop" || on.closest?.("dialog, .shop-page, input, textarea, select, [contenteditable]") || (e.key === " " && on.closest?.("button, summary"))) return;
     e.preventDefault();
-    if (w) (e.repeat ? again : ask)(w, e.key.startsWith("Arrow") ? 120 : innerHeight * 0.4);
+    if (w) (e.repeat ? again : ask)(w, e.key.startsWith("Arrow") ? 120 * unit() : innerHeight * 0.4);
     else if (!e.repeat) { const rests = allRests(); fly(end ? rests.at(-1)![1] : 0); }
   };
   // One swipe goes one stop further, however long or hard it is, so nobody is flung past an officer or the news.

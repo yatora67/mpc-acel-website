@@ -1,4 +1,6 @@
 :root { --royal: #2746b8; --ink: #0d1640; --soft: #8e9be0; --sky: #c9d3fb; --white: #eff3ff; }
+/* On a large screen or with the browser zoomed out, as in src/styles.css */
+html { font-size: max(100%, min(1.25vw, 1.75vh)); }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 body { background: var(--white); color: var(--ink); font: 1.0625rem/1.45 "Sofia Sans Variable", system-ui, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: center; min-height: 3.5rem; padding-inline: 5vw; background: var(--royal); color: var(--white); font-weight: 600; }

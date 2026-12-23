@@ -5,7 +5,7 @@
  * Run it again when those words, that rule or the size of the computer change. `npm run build` runs it with --check, which only compares.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { FOV, PIECES, opening, project, readRoom } from "../src/lib/opening.ts";
+import { FOV, PIECES, opening, project, readRoom, unit } from "../src/lib/opening.ts";
 
 const TURN = -0.34, c = Math.cos(TURN), s = Math.sin(TURN);
 const desk = (x, y, z) => [x, z, -y], tower = (x, y, z) => desk(2.55 + x * c - y * s, 0.25 + x * s + y * c, z);
@@ -32,7 +32,7 @@ const shapes = [
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 // Node reads the types in opening.ts as blanks; without them and the comments its functions are plain JavaScript
 const plain = (f) => f.toString().replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*/g, " ").replace(/\s+/g, " ").replace(/ (?=[,;)])/g, "");
-const code = [`const FOV = ${FOV}, PIECES = ${JSON.stringify(PIECES)};`, plain(project), plain(opening), plain(readRoom),
+const code = [`const FOV = ${FOV}, PIECES = ${JSON.stringify(PIECES)};`, plain(project), plain(unit), plain(opening), plain(readRoom),
   `const ACROSS = [${short(c)}, ${short(-s)}], round = ${plain(circle)};`, `const lines = [${shapes}];`].map((part) => `        ${part}`).join("\n");
 new Function(code); // stops here when the text does not make sense
 const words = read("src/App.tsx").match(/<section id="top"[\s\S]*?<\/section>/)[0].replace('className="start"', 'class="start live"').replace(/className=/g, "class=").replace(/>\s+</g, "><");

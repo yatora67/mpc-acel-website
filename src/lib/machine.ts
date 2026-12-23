@@ -13,7 +13,7 @@ import { lights } from "./lights";
 import type { Decor } from "./decor";
 import { holidayNow } from "./holidays";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
-import { FOV, opening as firstView, readRoom } from "./opening";
+import { FOV, opening as firstView, readRoom, unit } from "./opening";
 
 /** What the parts react to. */
 export type Facts = { officers: number; net: "ask" | "ok" | "fail" };
@@ -371,7 +371,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   }
 
   // ----- journey -----
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)"), pointed = matchMedia("(pointer: fine)").matches;
   type Key = { y: number; shot: Shot; rest: boolean };
   let keys: Key[] = [], marks: Record<string, [number, number]> = {}, W = 1, H = 1, tall = false, end = 1;
   const pose = (s: Shot) => {
@@ -380,6 +380,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     return [...s.at.toArray(), ...s.from.clone().multiplyScalar(d).toArray(), x + w / 2 - 0.5, y + h / 2 - 0.5, s.dim, s.light];
   };
   let poses: number[][] = [], slopes: number[][] = [];
+  let u = 1; // the unit of every size and distance given in code (src/lib/opening.ts)
   let deskWidth = 1000, menu = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
   function measure() {
     marks = {};
@@ -473,12 +474,12 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (on === "connect") { send(px, py); return; }
     const words = own && view && place && place.top >= view.top && place.bottom <= view.bottom ? own : document.getElementById(on)?.querySelectorAll(on === "work" ? "h3" : "h2")[on === "work" ? step : 0];
     if (!words) return;
-    range.selectNodeContents(words); const r = range.getBoundingClientRect(), ly = r.top + r.height * 0.55, side = r.left > px ? r.left - 16 : r.right + 16, way = Math.sign(side - px), dx = Math.abs(side - px), dy = Math.abs(ly - py), k = Math.min(dy, Math.max(0, dx - 24));
+    range.selectNodeContents(words); const r = range.getBoundingClientRect(), ly = r.top + r.height * 0.55, side = r.left > px ? r.left - 16 * u : r.right + 16 * u, way = Math.sign(side - px), dx = Math.abs(side - px), dy = Math.abs(ly - py), k = Math.min(dy, Math.max(0, dx - 24 * u));
     // Straight, then a 45 degree bend like a track on a board, then straight into the words.
     let under = 0; // memory's wire runs below the processor's display
-    if (on === "work" && !tall) { corner.copy(beside).project(camera); under = Math.max((words.parentElement?.querySelector("p")?.getBoundingClientRect().right ?? side) + 20, (corner.x + 1) / 2 * W - 24); }
-    const turn = Math.min(dy, 22), above = (words.closest("ul")?.getBoundingClientRect().top ?? 0) - 26; // on a phone it ends above the list, and the lit word shows which one
-    const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === "work" ? `M${px} ${py}V${above}` : tall && px < r.right + 40 ? `M${px} ${py}V${r.top - 6}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60)}L${px + way * Math.min(dy, dx, 60)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
+    if (on === "work" && !tall) { corner.copy(beside).project(camera); under = Math.max((words.parentElement?.querySelector("p")?.getBoundingClientRect().right ?? side) + 20 * u, (corner.x + 1) / 2 * W - 24 * u); }
+    const turn = Math.min(dy, 22 * u), above = (words.closest("ul")?.getBoundingClientRect().top ?? 0) - 26 * u; // on a phone it ends above the list, and the lit word shows which one
+    const d = under ? `M${px} ${py}H${under}V${ly - Math.sign(ly - py) * turn}L${under - turn} ${ly}H${side}` : tall && on === "work" ? `M${px} ${py}V${above}` : tall && px < r.right + 40 * u ? `M${px} ${py}V${r.top - 6 * u}` : tall ? `M${px} ${py}V${ly - Math.min(dy, dx, 60 * u)}L${px + way * Math.min(dy, dx, 60 * u)} ${ly}H${side}` : `M${px} ${py}${dy > k ? `V${ly - Math.sign(ly - py) * k}` : ""}L${px + way * k} ${ly}H${side}`;
     if (told.get("wire") !== d) { told.set("wire", d); for (const w of wires) w.setAttribute("d", d); }
   }
   /** Three thin lines from the antenna, one to each way to reach us, side by side like tracks on a board. */
@@ -486,10 +487,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const links = [...document.querySelectorAll<HTMLElement>("#connect li a")].map((a) => ({ a, box: a.getBoundingClientRect() })), edge = Math.max(...links.map((l) => l.box.right));
     const seen = links.every((l) => l.box.top > 0 && l.box.bottom < H);
     signals.forEach((pair, i) => {
-      const link = links[i], y = link ? link.box.top + link.box.height / 2 : 0, gap = tall ? 11 : 16, c = 10;
+      const link = links[i], y = link ? link.box.top + link.box.height / 2 : 0, gap = (tall ? 11 : 16) * u, c = 10 * u;
       // The nearest link takes the innermost track, so the lines never cross.
-      const x = tall ? Math.min(W - 80, Math.max(edge + 22, W - 84)) + i * gap : Math.max(edge + 48, Math.min(px - 40, edge + (px - edge) * 0.45)) + i * gap;
-      const top = tall ? (links[0]?.box.top ?? 0) - 64 : 0, side = link ? link.box.right + 12 : 0, sx = tall ? px + (i - 1) * 6 : px, sy = tall ? py : py + (i - 1) * 6, way = Math.sign(y - sy) || 1;
+      const x = tall ? Math.min(W - 80 * u, Math.max(edge + 22 * u, W - 84 * u)) + i * gap : Math.max(edge + 48 * u, Math.min(px - 40 * u, edge + (px - edge) * 0.45)) + i * gap;
+      const top = tall ? (links[0]?.box.top ?? 0) - 64 * u : 0, side = link ? link.box.right + 12 * u : 0, sx = tall ? px + (i - 1) * 6 * u : px, sy = tall ? py : py + (i - 1) * 6 * u, way = Math.sign(y - sy) || 1;
       const d = !link || !seen ? "" : tall ? `M${sx} ${sy}V${top - Math.abs(x - sx)}L${x} ${top}V${y - c}L${x - c} ${y}H${side}` : Math.abs(y - sy) < 2 * c ? `M${sx} ${sy}H${x + (y - sy) * way}L${x} ${y}H${side}` : `M${sx} ${sy}H${x + c}L${x} ${sy + c * way}V${y - c * way}L${x - c} ${y}H${side}`;
       for (const p of pair) { p.setAttribute("d", d); p.classList.toggle("lit", !!link && row === link.a.parentElement); }
     });
@@ -661,9 +662,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (held && fixed) { // for a finger: the label stands still next to what was pressed, and can be pressed itself
       let [x, y] = tapped;
       if (asking) { camera.updateMatrixWorld(); corner.copy(button).project(camera); x = knob[0] = (corner.x + 1) / 2 * W; y = knob[1] = (1 - corner.y) / 2 * H; }
-      const above = !asking && y > 150;
-      tell(hint.style, "translate", `${Math.round(clamp(x - hintWidth / 2, 12, Math.max(12, innerWidth - hintWidth - 56)))}px ${Math.round(above ? y - 78 : Math.min(y + (asking ? 44 : 30), innerHeight - 60))}px`);
-    } else if (held && mouse) tell(hint.style, "translate", `${Math.min(mouse[0] + 18, innerWidth - hintWidth - 12)}px ${mouse[1] > innerHeight - 64 ? mouse[1] - 48 : mouse[1] + 20}px`);
+      const above = !asking && y > 150 * u;
+      tell(hint.style, "translate", `${Math.round(clamp(x - hintWidth / 2, 12 * u, Math.max(12 * u, innerWidth - hintWidth - 56 * u)))}px ${Math.round(above ? y - 78 * u : Math.min(y + (asking ? 44 : 30) * u, innerHeight - 60 * u))}px`);
+    } else if (held && mouse) tell(hint.style, "translate", `${Math.min(mouse[0] + 18 * u, innerWidth - hintWidth - 12 * u)}px ${mouse[1] > innerHeight - 64 * u ? mouse[1] - 48 * u : mouse[1] + 20 * u}px`);
     point(y, dt);
     counted = still.matches || far > 0.5 ? 1 : awake.has("officers") ? Math.min(1, counted + dt / 0.9) : 0;
     paintScreens();
@@ -688,7 +689,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       const g = (cx * by - bx * cy) / den, h = (ax * cy - cx * ay) / den, dw = deskWidth, dh = dw * 0.5625;
       if (desktop) tell(desktop.style, "--tilt", `matrix3d(${[(p1[0] - p0[0] + g * p1[0]) / dw, (p1[1] - p0[1] + g * p1[1]) / dw, 0, g / dw, (p3[0] - p0[0] + h * p3[0]) / dh, (p3[1] - p0[1] + h * p3[1]) / dh, 0, h / dh, 0, 0, 1, 0, p0[0], p0[1], 0, 1].map((v) => +v.toFixed(7)).join()})`);
       corner.set(q.x + 2.92, q.y - 1.6425, q.z).project(camera);
-      tell(bar, "--logo", (((corner.x + 1) / 2 - l) * W * 0.25 / 68).toFixed(2));
+      tell(bar, "--logo", (((corner.x + 1) / 2 - l) * W * 0.25 / (68 * u)).toFixed(2));
     }
     air.update(still.matches ? 20 : clock, H * ratio); decor?.update(still.matches ? 20 : clock, T.MathUtils.lerp(Math.min(1, (shade.value.r + shade.value.g + shade.value.b) / 3), 0.3, night.value));
     // Blur grows as the camera moves close to a part.
@@ -730,7 +731,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       seen++; slow += real;
       if (seen === 45) {
         const each = slow / seen; seen = slow = 0;
-        if (each > (saving < 2 ? 0.0195 : 0.026) && saving < 4) { saving++; if (saving > 2) ratio = Math.min(ratio, saving === 3 ? 1.5 : 1.15); if (saving > 2) resize(); else sizeRoom(); }
+        if (each > (saving < 2 ? 0.0195 : 0.026) && saving < 4) { saving++; if (saving > 2) resize(); else sizeRoom(); }
         else if (each > 0.06 && saving === 4 && ++dragging === 3) tooSlow();
       }
     }
@@ -746,15 +747,16 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let fitted = "";
   /** Says whether the canvas changed: then it is empty until it is drawn again. */
   function resize() {
-    W = host.clientWidth; H = host.clientHeight; tall = W / H < 1;
+    W = host.clientWidth; H = host.clientHeight; tall = W / H < 1; u = unit();
     if (!W || !H) return false;
     // Sharp up to about four million points; a 4K screen gets no more, it would only be slower.
-    if (!saving) ratio = Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt(4e6 / (W * H))));
+    // A browser zoomed in shows few but large pixels: there it is still drawn with about a million points. Zoomed out it needs less than one for each.
+    ratio = Math.min(devicePixelRatio, Math.max([small ? 1.75 : 2, 1.5, 1.15][Math.max(0, saving - 2)], pointed ? Math.sqrt(1e6 / (W * H)) : 0), Math.max(1, Math.sqrt(4e6 / (W * H))));
     const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted, turned = !still.matches && !!fitted && fitted.split(" ")[0] !== `${W}`; fitted = fit;
     // Turned or resized: src/lib/navigate.ts puts the page back at its place a little later. Until then the camera stays at the same point of the journey.
     let i = 0; while (turned && i < keys.length - 2 && at > keys[i + 1].y) i++;
     const part = turned ? (at - keys[i].y) / (keys[i + 1].y - keys[i].y) : 0;
-    if (changed) { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio); }
+    if (changed) { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio, u); shownState = ""; }
     measure(); wake();
     if (turned) { at = keys[i].y + part * (keys[i + 1].y - keys[i].y); turning = performance.now() + 900; chosen = undefined; }
     return changed;
@@ -776,7 +778,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (hint.contains(on)) { if (held && !busy()) go(held); return; }
     let part = idle(e) || getSelection()?.toString() ? undefined : find(e.clientX, e.clientY);
     // Close to the power button is good enough there, and the case around it does nothing.
-    if (part && atButton()) { if (Math.hypot(e.clientX - knob[0], e.clientY - knob[1]) < 36) part = find.part("power"); else if (part.id === "case") part = undefined; }
+    if (part && atButton()) { if (Math.hypot(e.clientX - knob[0], e.clientY - knob[1]) < 36 * u) part = find.part("power"); else if (part.id === "case") part = undefined; }
     if (!part || (menu ? !part.go || part.go === "power" : already(part)) || (still.matches && part.go === "power")) { chosen = undefined; wake(); return; }
     lamp.position.copy(part.at); beat = 1; wake();
     if (menu) return go(part);
@@ -791,7 +793,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const down = (e: PointerEvent) => { from = [e.clientX, e.clientY]; touch = e.pointerType !== "mouse"; if (touch) mouse = undefined; };
   // Someone who turns back on the way to the monitor is not carried on to it.
   let fromY = 0;
-  const wheel = (e: WheelEvent) => { if (e.deltaY < 0) bound = false; }, key = (e: KeyboardEvent) => { if (["ArrowUp", "PageUp", "Home"].includes(e.key)) bound = false; };
+  const wheel = (e: WheelEvent) => { if (e.deltaY < 0 && !e.ctrlKey) bound = false; }, key = (e: KeyboardEvent) => { if (["ArrowUp", "PageUp", "Home"].includes(e.key)) bound = false; };
   const fingers = (e: TouchEvent) => { if (e.type === "touchstart") fromY = e.touches[0].clientY; else if (e.type === "touchmove" && e.touches[0].clientY - fromY > 12) bound = false; finger = e.touches.length > 0; if (!finger) moved = Math.min(moved, performance.now() - 480); };
   const touches = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
   const scrolled = () => { moved = performance.now(); chosen = undefined; wake(); };

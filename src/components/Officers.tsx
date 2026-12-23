@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Officer } from "../lib/content";
+import { unit } from "../lib/opening";
 import OfficerCard from "./OfficerCard";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -23,7 +24,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     if (!card || !box) return;
     const quick = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480, before = box.getBoundingClientRect();
     const place = () => { // in the middle of the screen, as large as fits, while its place in the row stays free
-      const li = card.getBoundingClientRect(), tall = innerWidth < innerHeight, w = Math.min(innerWidth * (tall ? 0.88 : 0.6), innerHeight * (tall ? 0.7 : 0.86) * (832 / 960), 680), h = w * (960 / 832);
+      const li = card.getBoundingClientRect(), tall = innerWidth < innerHeight, w = Math.min(innerWidth * (tall ? 0.88 : 0.6), innerHeight * (tall ? 0.7 : 0.86) * (832 / 960), 680 * unit()), h = w * (960 / 832);
       Object.assign(box.style, { position: "absolute", width: `${w}px`, left: `${(innerWidth - w) / 2 - li.left}px`, top: `${(innerHeight - h) / 2 + (tall ? innerHeight * 0.03 : 0) - li.top}px` });
     };
     /** Grows or shrinks from where the card just was. */
@@ -33,21 +34,27 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     };
     card.style.height = `${card.offsetHeight}px`; place(); move(before);
     const drop = () => setPick(null);
+    // Zoomed or resized: the row measures itself again and the page is put back at its place (src/lib/navigate.ts). The card stays on screen meanwhile.
+    let wide = innerWidth, until = 0, frame = 0;
+    const settle = () => { place(); if (performance.now() < until) frame = requestAnimationFrame(settle); };
     // The row may still be gliding to its place, so only the visitor's own move puts the card back.
-    const scrolled = () => { const r = root.current!.getBoundingClientRect(); if (r.bottom < innerHeight * 0.5 || r.top > innerHeight * 0.5) drop(); else place(); };
-    const travel = (e: Event) => { if (!(e.target as HTMLElement).closest?.(".picked .details")) drop(); };
+    const scrolled = () => { if (performance.now() < until) return place(); const r = root.current!.getBoundingClientRect(); if (r.bottom < innerHeight * 0.5 || r.top > innerHeight * 0.5) drop(); else place(); };
+    const travel = (e: Event) => { if (!(e as WheelEvent).ctrlKey && !(e.target as HTMLElement).closest?.(".picked .details")) drop(); };
     // A finger is never quite still, so a press that shivers a little is not a move.
     let finger = { x: 0, y: 0 };
     const touch = (e: TouchEvent) => { finger = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
     const swipe = (e: TouchEvent) => { if (Math.hypot(e.touches[0].clientX - finger.x, e.touches[0].clientY - finger.y) > 12) travel(e); };
     // The browser bar of a phone comes and goes: only the height changes, and the card stays.
-    const wide = innerWidth, resized = () => { if (innerWidth === wide) place(); else drop(); };
+    const resized = () => {
+      if (innerWidth !== wide) { wide = innerWidth; until = performance.now() + 1300; card.style.height = `${card.offsetWidth * (960 / 832)}px`; cancelAnimationFrame(frame); }
+      settle();
+    };
     const key = (e: KeyboardEvent) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) travel(e); };
     // A press beside the card only puts it back; it does not also press what lies behind it.
     const outside = (e: MouseEvent) => { const on = e.target as HTMLElement; if (card.contains(on)) return; if (!on.closest("a, button")) { e.stopPropagation(); e.preventDefault(); } drop(); };
     addEventListener("scroll", scrolled, { passive: true }); addEventListener("wheel", travel, { passive: true }); addEventListener("touchstart", touch, { passive: true }); addEventListener("touchmove", swipe, { passive: true }); addEventListener("keydown", key); addEventListener("resize", resized); document.addEventListener("click", outside, true);
     return () => {
-      removeEventListener("scroll", scrolled); removeEventListener("wheel", travel); removeEventListener("touchstart", touch); removeEventListener("touchmove", swipe); removeEventListener("keydown", key); removeEventListener("resize", resized); document.removeEventListener("click", outside, true);
+      cancelAnimationFrame(frame); removeEventListener("scroll", scrolled); removeEventListener("wheel", travel); removeEventListener("touchstart", touch); removeEventListener("touchmove", swipe); removeEventListener("keydown", key); removeEventListener("resize", resized); document.removeEventListener("click", outside, true);
       const now = box.getBoundingClientRect();
       card.style.height = ""; box.removeAttribute("style"); move(now);
       if (turned.current && quick) { // put back while it showed its details: it turns over on the way
@@ -77,15 +84,12 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         const step = cards[1].offsetLeft - cards[0].offsetLeft, wide = cards[0].offsetWidth;
         group = innerWidth < innerHeight ? 1 : Math.max(1, Math.floor((innerWidth * 0.94 - wide) / step) + 1);
         track.style.paddingInline = `${(innerWidth - wide - step * (group - 1)) / 2}px`;
-        const W = track.scrollWidth, H = track.clientHeight, V = innerWidth;
+        const W = track.offsetWidth, H = track.clientHeight, V = innerWidth;
         travel = W - V; pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
-        const end = W - V * 0.05, c = 28;
-        const mids = cards.map((card) => {
-          const p = card.querySelector<HTMLElement>(".package")!;
-          return { left: card.offsetLeft + p.offsetLeft, right: card.offsetLeft + p.offsetLeft + p.offsetWidth, y: card.offsetTop + p.offsetTop + p.offsetHeight / 2 };
-        });
+        const end = W - V * 0.05, c = 28 * unit(), high = cards.find((card) => !card.matches(".picked"))!.querySelector<HTMLElement>(".package")!.offsetHeight; // the selected one lies elsewhere
+        const mids = cards.map((card) => ({ left: card.offsetLeft, right: card.offsetLeft + card.offsetWidth, y: card.offsetTop + high / 2 }));
         let y = mids[0].y;
-        let d = `M-40 ${y}H${mids[0].left + 1}`; // the signal comes in from the side and reaches the first officer on arrival
+        let d = `M${-40 * unit()} ${y}H${mids[0].left + 1}`; // the signal comes in from the side and reaches the first officer on arrival
         const leadPath = d;
         mids.forEach((mid, i) => {
           d += `H${mid.right}`;
