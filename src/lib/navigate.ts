@@ -1,5 +1,4 @@
 import gsap from "gsap";
-import { binary } from "./binary";
 
 type Range = [from: number, to: number];
 /** Where the camera may rest inside a section (0 to 1). One scroll step goes to the next one, and each shows something new. */
@@ -145,7 +144,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const y = place(to)[0];
     if (!link.dataset.slow) { // the camera flies straight there; the text waits until it lands
       stop(); clearTimeout(landing);
-      if (Math.abs(y - scrollY) > innerHeight) { root.classList.add("flying"); binary(); landing = window.setTimeout(() => root.classList.remove("flying"), 950); }
+      if (Math.abs(y - scrollY) > innerHeight) { root.classList.add("flying"); landing = window.setTimeout(() => root.classList.remove("flying"), 950); }
       scrollTo(0, y); arrive(to); return;
     }
     go(y, 4, to); arrive(to);

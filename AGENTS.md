@@ -45,7 +45,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
 - `src/lib/opening.ts` alone decides the first view, for the 3D scene and for the loading lines in `index.html`; do not position either of them anywhere else. The parts of `index.html` between markers are written by `node model/outline.mjs`: run it after changing `opening.ts` or the first words in `src/App.tsx`. Then load the page slowly and check that nothing jumps when the 3D appears, also after turning a phone.
 - The calendar (`src/components/Calendar.tsx`) marks the date of every post in News. A post about an event gets the date of the event.
-- Ones and zeros run down the screen on the way to a part far away (`src/lib/binary.ts`), not on ordinary scrolling, which would be tiring.
+- Ones and zeros run down the monitor, and only the monitor, when it starts and when it shuts down (`binary` in `src/lib/machine.ts`).
 - "More" on the monitor opens `src/components/About.tsx`. Its texts come from `src/lib/content.ts`; add a history or a mission only when the owner gives the words.
 - The first heading types itself once while the page loads (last script in `index.html`). Its letters are only hidden, never missing, because the first view is measured from them.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.

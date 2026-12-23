@@ -245,7 +245,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const big = display(1280, 720, "screen_monitor"), dial = display(256, 256, "screen_pump");
   const font = (px: number, weight = 650) => `${weight} ${px}px "Sofia Sans Semi Condensed Variable", sans-serif`;
   let facts: Facts = { officers: 17, net: "ask" }, drawn = "", dialState = "";
-  // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
+  // Starting up: black screen, the logo with a ring of turning dots, ones and zeros, then the desktop.
   const BOOT = 3, CLOSE = 2.8, HANDOVER = 2.6, logo = new Image();
   const page = document.querySelector(".about"); // while it shows its own desktop, the monitor only needs the wallpaper
   let counted = 0, boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
@@ -264,19 +264,52 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const face = (px: number, weight: number, family = "Sofia Sans Variable") => { c.font = `${weight} ${px}px "${family}", sans-serif`; }, wide = (t: string) => c.measureText(t).width;
     const block = (x: number, y: number, w: number, h: number, colour: string, r: number | number[]) => { c.fillStyle = colour; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
     const icon = (path: string, x: number, y: number, size: number, colour: string) => { c.save(); c.translate(x, y); c.scale(size / 20, size / 20); c.strokeStyle = colour; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(path)); c.restore(); };
-    c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle"; c.textAlign = "left";
-    c.shadowColor = "rgba(4,8,30,0.4)"; c.shadowBlur = 50; c.shadowOffsetY = 19; block(4, 2.4, 92, 23.8, "#eff3ff", 1); c.shadowColor = "transparent"; block(4, 2.4, 92, 5.4, "#dfe6fb", [1, 1, 0, 0]);
-    icon("M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.5M10 6.4v.2", 7, 3, 4.2, "#17246b"); c.fillStyle = "#17246b"; face(3.7, 600); c.fillText("About ACEL", 12.8, 5.3); c.textAlign = "right"; c.fillText("More", 93, 5.3); c.fillRect(93 - wide("More"), 7.1, wide("More"), 0.3); c.textAlign = "left";
-    face(5.4, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.05px";
-    about.split(" ").reduce<string[]>((lines, word) => { const line = `${lines.at(-1)} ${word}`.trim(); if (wide(line) > 80) lines.push(word); else lines[lines.length - 1] = line; return lines; }, [""])
-      .forEach((line, i) => c.fillText(line, 7, 11.6 + i * 5.508)); c.letterSpacing = "0px";
+    const word = (t: string, x: number, y: number, px: number, colour = "#eff3ff", align: CanvasTextAlign = "left", weight = 550) => { face(px, weight); c.fillStyle = colour; c.textAlign = align; c.fillText(t, x, y); };
+    const info = "M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.5M10 6.4v.2", open = !!page?.querySelector(".window");
+    c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle";
     sections.filter((x) => "icon" in x).forEach((x, i) => {
-      const left = [4, 35, 71][i % 3], mid = 31.85 + Math.floor(i / 3) * 10.9; block(left, mid - 3.7, 7.4, 7.4, "#eff3ff", 1.7); icon(x.icon, left + 1.35, mid - 2.35, 4.7, "#2746b8");
-      c.fillStyle = "#eff3ff"; face(3.7, 550); c.fillText(x.name, left + 9.3, mid);
+      const mid = 10.5 + (i % 2) * 17, top = 2.6 + Math.floor(i / 2) * 14.4 + 0.9; block(mid - 3.9, top, 7.8, 7.8, "#dfe6fb", 1.8); icon(x.icon, mid - 2.5, top + 1.4, 5, "#2746b8"); word(x.name, mid, top + 10.6, 3.5, "#eff3ff", "center");
     });
-    block(0, 48.45, 100, 7.8, "rgba(13,22,64,0.82)", 0); icon("M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0", 4, 49.85, 5, "#eff3ff"); if (logo.complete && logo.naturalWidth) { c.imageSmoothingQuality = "high"; c.drawImage(logo, 16.4, 49.25, 6.2, 6.2); }
-    c.fillStyle = "#eff3ff"; face(3.7, 550); c.textAlign = "right";
-    let end = 96; for (const t of [clockText(sky), dayText(), sky.known ? weatherText(sky) : ""]) { c.fillText(t, end, 52.35); end -= wide(t) + 3; }
+    if (open) {
+      c.shadowColor = "rgba(4,8,30,0.45)"; c.shadowBlur = 70; c.shadowOffsetY = 26; block(39, 4.4, 57.4, 36, "#eff3ff", 1.4); c.shadowColor = "transparent"; block(39, 4.4, 57.4, 6.4, "#dfe6fb", [1.4, 1.4, 0, 0]);
+      icon(info, 41, 5.6, 4, "#17246b"); word("About ACEL", 46.2, 7.7, 3.5, "#17246b", "left", 600);
+      ["M5.5 10h9", "M6 6h8v8H6z", "M6 6l8 8M14 6l-8 8"].forEach((d, i) => icon(d, 76 + i * 7.4, 5.7, 3.8, "#17246b"));
+      face(4.4, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.044px"; c.textAlign = "left"; c.fillStyle = "#17246b";
+      const lines = [""]; for (const part of [...about.split(" "), "More"]) { const line = `${lines.at(-1)} ${part}`.trim(); if (wide(line) > 52.2) lines.push(part); else lines[lines.length - 1] = line; }
+      lines.forEach((line, i) => {
+        const y = 16.1 + i * 5.19, rest = i === lines.length - 1 ? line.slice(0, -4) : line; c.fillStyle = "#17246b"; c.fillText(rest, 41.6, y);
+        if (rest !== line) { const x = 41.6 + wide(rest); c.fillStyle = "#2746b8"; c.fillText("More", x, y); c.fillRect(x, y + 1.95, wide("More"), 0.35); }
+      }); c.letterSpacing = "0px";
+    }
+    block(0, 47.25, 100, 9, "rgba(13,22,64,0.84)", 0);
+    if (open) block(45.2, 47.85, 9.6, 7.8, "rgba(239,243,255,0.12)", 1);
+    if (logo.complete && logo.naturalWidth) { c.imageSmoothingQuality = "high"; c.drawImage(logo, 36.4, 48.75, 6, 6); }
+    icon(info, 47.5, 49.25, 5, "#eff3ff"); block(open ? 48.2 : 49.3, 54.75, open ? 3.6 : 1.4, 0.6, open ? "#c9d3fb" : "#8e9be0", 0.3); icon("M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0", 58.1, 49.25, 5, "#eff3ff");
+    if (sky.known) word(weatherText(sky), 3, 51.75, 3.5); word(clockText(sky), 97.4, 49.85, 3.3, "#eff3ff", "right"); word(dayText(), 97.4, 53.65, 3.3, "#eff3ff", "right");
+    c.restore();
+  }
+  function wallpaper(c: CanvasRenderingContext2D) {
+    const g = c.createRadialGradient(700, 300, 0, 700, 300, 1700); g.addColorStop(0, "#2340a4"); g.addColorStop(1, "#111b52");
+    c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+    for (let i = 0; i < 9; i++) { // folded ribbons of light
+      const x = 900 + i * 105, b = c.createLinearGradient(x - 300, 0, x + 420, 900);
+      b.addColorStop(0, "rgba(201,211,251,0.16)"); b.addColorStop(0.55, "rgba(70,104,220,0.14)"); b.addColorStop(1, "rgba(13,22,64,0.25)");
+      c.fillStyle = b; c.beginPath(); c.moveTo(x - 420, 1080); c.bezierCurveTo(x - 330, 640 - i * 26, x + 60 - i * 14, 420, x + 250, -20); c.lineTo(x + 420, -20); c.bezierCurveTo(x + 260, 480, x - 40, 760 - i * 22, x - 60, 1080); c.fill();
+    }
+  }
+  /** Ones and zeros pop up from the top of the monitor to the bottom, and leave the wallpaper behind them, or on the way out the dark. */
+  const SWEEP = 0.8;
+  function binary(c: CanvasRenderingContext2D, t: number, leaves: boolean) {
+    const size = 80, line = clamp(t / SWEEP, 0, 1) * 1080, chance = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+    c.save(); c.globalAlpha = 1; c.beginPath(); if (leaves) c.rect(0, 0, 1920, line); else c.rect(0, line, 1920, 1080 - line); c.clip(); wallpaper(c); c.restore();
+    c.save(); c.textAlign = "center"; c.textBaseline = "middle";
+    for (let i = 0; i < 24 * 14; i++) {
+      const row = Math.floor(i / 24), x = (i % 24) * size, y = row * size, f = (t - (row / 13.5) * SWEEP + 0.12 - chance(i) * 0.14) / 0.42;
+      if (f <= 0 || f >= 1) continue;
+      const pop = f < 0.3 ? 1.3 * Math.sin((f / 0.3) * (Math.PI / 2)) : 1 + 0.3 * Math.max(0, 1 - (f - 0.3) / 0.15), seen = f < 0.55 ? 1 : 1 - (f - 0.55) / 0.45;
+      c.globalAlpha = seen * Math.min(1, f / 0.12); c.fillStyle = "#0d1640"; c.fillRect(x, y, size, size);
+      c.globalAlpha = seen * (0.4 + 0.6 * chance(i + 500)); c.fillStyle = "#c9d3fb"; c.font = font(62 * pop, 700); c.fillText(chance(i + 900) < 0.5 ? "0" : "1", x + size / 2, y + size * 0.54);
+    }
     c.restore();
   }
   function paintScreens() {
@@ -286,17 +319,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const { c } = big, W = c.canvas.width, u = W / 1920;
     c.setTransform(u, 0, 0, u, 0, 0); c.globalAlpha = 1;
     c.fillStyle = "#04060f"; c.fillRect(0, 0, 1920, 1080);
-    const desktop = state === "closing" ? 0 : state === "on" ? 1 : clamp((boot - 2.4) / 0.6, 0, 1), shown = clamp((boot - 0.5) / 0.4, 0, 1) * clamp((2.4 - boot) / 0.3, 0, 1);
-    if (desktop) {
-      c.globalAlpha = desktop;
-      const g = c.createRadialGradient(700, 300, 0, 700, 300, 1700); g.addColorStop(0, "#2340a4"); g.addColorStop(1, "#111b52");
-      c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
-      for (let i = 0; i < 9; i++) { // folded ribbons of light, the wallpaper
-        const x = 900 + i * 105, b = c.createLinearGradient(x - 300, 0, x + 420, 900);
-        b.addColorStop(0, "rgba(201,211,251,0.16)"); b.addColorStop(0.55, "rgba(70,104,220,0.14)"); b.addColorStop(1, "rgba(13,22,64,0.25)");
-        c.fillStyle = b; c.beginPath(); c.moveTo(x - 420, 1080); c.bezierCurveTo(x - 330, 640 - i * 26, x + 60 - i * 14, 420, x + 250, -20); c.lineTo(x + 420, -20); c.bezierCurveTo(x + 260, 480, x - 40, 760 - i * 22, x - 60, 1080); c.fill();
-      }
-    }
+    const shown = clamp((boot - 0.5) / 0.4, 0, 1) * clamp((1.7 - boot) / 0.3, 0, 1);
+    if (state === "on") wallpaper(c);
+    if (state === "boot" && boot > 1.6) binary(c, boot - 1.6, true);
+    if (state === "closing" && CLOSE - closing < 1.3) binary(c, CLOSE - closing, false);
     // The logo stays until the page's own logo takes over and flies to the corner.
     if (state === "boot" && boot < HANDOVER && logo.complete && logo.naturalWidth) { c.globalAlpha = clamp((boot - 0.5) / 0.6, 0, 1); c.imageSmoothingQuality = "high"; c.drawImage(logo, 720, 200, 480, 480); }
     if (state === "boot" && shown) {
@@ -304,7 +330,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       ring(boot - 0.6, 840);
     }
     if (state === "closing") {
-      const t = CLOSE - closing; c.globalAlpha = clamp(t / 0.3, 0, 1) * clamp((closing - 0.35) / 0.3, 0, 1);
+      const t = CLOSE - closing; c.globalAlpha = clamp((t - 0.7) / 0.3, 0, 1) * clamp((closing - 0.35) / 0.3, 0, 1);
       ring(t + 1, 470); c.font = font(64); c.textAlign = "center"; c.fillText("Shutting down", 960, 640); c.textAlign = "left"; c.globalAlpha = 1;
     }
     if (away) paintDesktop(c);
