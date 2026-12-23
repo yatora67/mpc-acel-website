@@ -339,7 +339,7 @@ h1 { font-size: var(--title); letter-spacing: -0.02em; line-height: 0.96; paddin
   .parts b { font-size: min(10vw, 5svh); white-space: nowrap; }
   .parts .ends { right: auto; left: var(--margin); }
   .machine::before { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 30%, rgb(13 22 64 / 0.8) 46%, rgb(13 22 64 / 0) 64%); }
-  [data-here="top"] .machine::before { opacity: 1; background: linear-gradient(180deg, rgb(13 22 64 / 0.75) 20%, rgb(13 22 64 / 0) 48%); }
+  [data-here="top"] .machine::before { opacity: 1; background: linear-gradient(180deg, rgb(13 22 64 / 0.92), rgb(13 22 64 / 0.75) 22%, rgb(13 22 64 / 0) 50%); }
 
   :root { --edge: 14vw; --display: min(17vw, 11svh); --title: min(12vw, 6svh); }
   h1 { font-size: min(14vw, 8svh); padding-top: 0.45em; }

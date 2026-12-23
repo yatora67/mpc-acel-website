@@ -18,8 +18,10 @@ const shot = (at: Vector3, from: Vector3, size: [number, number], wide = FULL, t
 
 export const shots = {
   desk: shot(swap(-0.75, -0.6, 2.35), swap(-0.1, -1, 0.045), [12.4, 5.6], [0.04, 0.37, 0.92, 0.53]),
-  deskTall: shot(inTower(0, 0, 2.6), swap(-0.06, -1, 0.045), [5.6, 5.8], FULL, [0.04, 0.47, 0.92, 0.43]),
-  overview: shot(inTower(0, 0, 2.75), swap(-0.12, -1, 0.05), [4.9, 6.1], [0.34, 0.1, 0.32, 0.82], [0.04, 0.1, 0.92, 0.42]),
+  // A phone sees the desk from the side, so the monitor and the system unit fit next to each other
+  deskTall: shot(swap(-1.3, -0.3, 2.35), swap(-0.55, -1, 0.09), [11, 5.6], FULL, [0.03, 0.53, 0.94, 0.4]),
+  overview: shot(inTower(0, 0, 2.75), swap(-0.12, -1, 0.05), [4.9, 6.1], [0.34, 0.1, 0.32, 0.82]),
+  overviewTall: shot(swap(-1.3, -0.3, 2.35), swap(-0.55, -1, 0.09), [11, 5.6], FULL, [0.03, 0.12, 0.94, 0.36]),
   power: shot(inTower(1.9, -0.55, 5.15), towerWay(-0.5, -0.9, 0.95), [2.2, 1.5], [0.1, 0.1, 0.8, 0.8], [0.05, 0.2, 0.9, 0.6]),
   monitor: shot(swap(-3.75, 0.28, 2.75), swap(0, -1, 0), [5.84, 3.29], [0.12, 0.1, 0.76, 0.74], [0.02, 0.28, 0.96, 0.32]),
   cable: shot(swap(-0.9, 0, 2.3), swap(-0.05, -1, 0.06), [7.2, 4.6]),
@@ -38,7 +40,7 @@ export const shots = {
   port: shot(inTower(1.98, -0.25, 5.75), towerWay(-0.85, -0.85, 0.5), [1.7, 1.9], RIGHT, [0.05, 0.1, 0.9, 0.42]),
   // The ending: the whole computer, running
   running: shot(swap(-0.75, -0.6, 2.35), swap(-0.1, -1, 0.045), [12.4, 5.6], [0.28, 0.09, 0.68, 0.5]),
-  runningTall: shot(inTower(0, 0, 2.6), swap(-0.06, -1, 0.045), [5.6, 5.8], FULL, [0.04, 0.1, 0.92, 0.42]),
+  runningTall: shot(swap(-1.3, -0.3, 2.35), swap(-0.55, -1, 0.09), [11, 5.6], FULL, [0.03, 0.12, 0.94, 0.4]),
 } satisfies Record<string, Shot>;
 
 /** The exact point on each part that labels are wired to. */

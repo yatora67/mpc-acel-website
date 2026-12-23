@@ -265,7 +265,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1);
     const [, , rw, rh] = tall ? shots.monitor.tall : shots.monitor.wide;
     deskWidth = Math.round(Math.min(W * rw, H * rh * 1.775)); document.documentElement.style.setProperty("--dw", `${deskWidth}px`);
-    poses = keys.map((k) => pose(k.shot)); whole = pose(shots.overview);
+    poses = keys.map((k) => pose(k.shot)); whole = pose(tall ? shots.overviewTall : shots.overview);
     slopes = poses.map((p, i) => p.map((_, j) => keys[i].rest || !poses[i - 1] || !poses[i + 1] ? 0 : (poses[i + 1][j] - poses[i - 1][j]) / (keys[i + 1].y - keys[i - 1].y)));
   }
   const through = (part: string, y: number) => { const [a, b] = marks[part] ?? [0, 1]; return (y - a) / (b - a); };
@@ -404,6 +404,7 @@ export async function mountMachine(host: HTMLElement, small: boolean, sky: Sky, 
     const reach = T.MathUtils.lerp(0.4, 1, T.MathUtils.smoothstep(d, 5, 16)); // wide views swing around the desk, close ones only lean
     camera.position.x += nudge.x * d * reach + Math.sin(clock * 0.45) * drift; camera.position.y += nudge.y * d * reach + Math.sin(clock * 0.6 + 1) * drift; camera.position.setLength(d).add(look);
     camera.lookAt(look);
+    camera.near = clamp(d * 0.03, 0.05, 1); // from far away the screen and its frame need the finer depth
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);
     if (away && spots) {
       camera.updateMatrixWorld();
