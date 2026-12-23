@@ -70,7 +70,6 @@ export function navigate(onMove: (part: string, step: number) => void) {
     }
     if (!holding) {
       const r = place(here); spot = { el: here, f: gsap.utils.clamp(0, 1, (scrollY - r[0]) / (r[1] - r[0])) };
-      if (!start) sessionStorage.setItem("part", `${here.dataset.part} ${spot.f.toFixed(3)}`);
       if (!start && location.hash && location.hash !== `#${here.id}`) history.replaceState(null, "", location.pathname + location.search); // the address no longer fits
     }
     const w = place(sections.find((s) => s.dataset.part === "work")!);
@@ -101,6 +100,8 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const now = sections.find((s) => { const [a, b] = place(s); return last[1] >= a - 2 && next[0] <= b + 2; })?.dataset.part, [low, high] = now === "join" ? [2.6, 2.6] : now ? [0.55, 1] : [0.6, 2.2];
     go(y, gsap.utils.clamp(low, high, Math.abs(y - scrollY) / innerHeight * 2.1));
   }
+  /** Where to continue after a reload. Kept when leaving, not on every step. */
+  const keep = () => { if (spot && !start) sessionStorage.setItem("part", `${spot.el.dataset.part} ${spot.f.toFixed(3)}`); };
   const later = () => { clearTimeout(idle); idle = window.setTimeout(settle, 170); };
 
   const scroll = () => { if (trip && Math.abs(scrollY - set) > 3) stop(); update(); later(); };
@@ -170,14 +171,14 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   addEventListener("scroll", scroll, { passive: true }); addEventListener("wheel", wheel, { passive: true });
   addEventListener("touchstart", down, { passive: true }); addEventListener("touchmove", drag, { passive: false }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
-  addEventListener("popstate", back); addEventListener("keydown", wheel); document.addEventListener("click", click); document.addEventListener("focusin", focus);
+  addEventListener("pagehide", keep); addEventListener("popstate", back); addEventListener("keydown", wheel); document.addEventListener("click", click); document.addEventListener("focusin", focus);
   const ro = new ResizeObserver(measure); ro.observe(document.body); document.querySelectorAll(".reel, .reel > *").forEach((el) => ro.observe(el));
   addEventListener("resize", measure); measure();
   return {
     measure,
     end() {
       stop(); clearTimeout(idle); ro.disconnect(); removeEventListener("resize", measure); root.classList.remove("travel", "flying"); clearTimeout(landing);
-      removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", wheel); removeEventListener("popstate", back); removeEventListener("touchstart", down); removeEventListener("touchmove", drag); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
+      removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", wheel); removeEventListener("popstate", back); removeEventListener("pagehide", keep); removeEventListener("touchstart", down); removeEventListener("touchmove", drag); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       document.removeEventListener("click", click); document.removeEventListener("focusin", focus);
       sections.forEach((el) => { el.classList.remove("live"); el.style.removeProperty("--reel"); });
     },

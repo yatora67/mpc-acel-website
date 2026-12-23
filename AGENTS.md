@@ -35,6 +35,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
 - `src/lib/journey.ts` holds the camera stops. Change that first when a view looks wrong.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
+- Keep it light: `draw` in `src/lib/machine.ts` runs on every frame. Do not set styles, read layout or draw the blurred room there more often than it shows; use `tell` for styles.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
 - Keep keyboard use working: Tab reaches each card and its Details key. Pressing a card selects and enlarges it; only Details turns it, and Escape goes back one step at a time. Every card works, also when its details are still to be announced.
 

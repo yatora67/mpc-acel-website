@@ -200,7 +200,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 /* The live wire from a part to its words. The words light up when it arrives. */
 .wire { position: fixed; z-index: 4; inset: 0; pointer-events: none; color: var(--white); opacity: 0; transition: opacity 0.25s; }
 .wire.show { opacity: 1; }
-.wire svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 3px var(--ink)); }
+.wire svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wire path { fill: none; stroke: var(--soft); stroke-width: 2; stroke-dasharray: 1; animation: wire 0.7s var(--out) both; }
 .wire path + path { stroke: var(--white); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0.05 1; animation: run 1.8s 0.5s linear infinite both; }
 .wire.in path + path { animation-direction: reverse; }
@@ -312,13 +312,17 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .officer { position: relative; min-width: 0; user-select: none; -webkit-user-select: none; overflow-wrap: anywhere; flex: 0 0 min(88vw, 24rem); }
 /* Each officer is a rendered module (model/officer.py). The numbers place the screen and the key on that picture. */
 .package { position: relative; perspective: 1600px; container-type: inline-size; }
-.flip { position: relative; aspect-ratio: 832 / 960; transform-style: preserve-3d; transition: transform 0.7s var(--out); }
+.flip { position: relative; aspect-ratio: 832 / 960; }
+/* Only the selected card can turn, so only that one needs two sides */
+.picked .flip { transform-style: preserve-3d; transition: transform 0.7s var(--out); }
+.officer:not(.picked) .back { display: none; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .officer .package { transition: translate 0.5s var(--out), opacity 0.35s; }
   .officer:not(.picked) .package:hover { translate: 0 -1.2%; }
 }
 .flip.open { transform: rotateY(180deg); }
-.front, .back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front, .back { position: absolute; inset: 0; }
+.picked :is(.front, .back) { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .front, .back { background: url("/model/officer-off.webp") center / 100% 100%; }
 .back { transform: rotateY(180deg); }
 /* On the first screen the computer loads before the officers' pictures */

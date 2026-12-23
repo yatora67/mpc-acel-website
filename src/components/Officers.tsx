@@ -52,6 +52,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     const section = root.current!;
     const track = section.querySelector<HTMLElement>(".track")!;
     const svg = section.querySelector<SVGSVGElement>(".track-trace")!;
+    const title = section.querySelector<HTMLElement>("h2")!;
     const [base, live] = Array.from(svg.querySelectorAll("path"));
     const cards = Array.from(section.querySelectorAll<HTMLElement>(".officer"));
     if (!plain) {
@@ -134,7 +135,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       function update(s: ScrollTrigger) {
         const run = Math.min(1, s.progress / HOLD);
         const fall = Math.max(0, (s.progress - HOLD) / (1 - HOLD));
-        gsap.set(track, { x: -travel * run }); track.style.setProperty("--held", `${travel * run}px`);
+        gsap.set(track, { x: -travel * run }); title.style.setProperty("--held", `${travel * run}px`);
         if (s.progress > 0) show(Math.min(total - drop, lead + reach + (total - drop - lead) * run) + drop * fall);
         else show(approach.progress * (lead + reach));
       }

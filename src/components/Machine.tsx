@@ -18,12 +18,20 @@ export default function Machine({ facts, sky, overview, place, shutDown, started
     const end = () => { stop.abort(); machine.current?.dispose(); machine.current = null; shutDown.current = null; };
     // No 3D: the visitor chose so, it could not start, or the graphics were lost. The page goes on without it.
     const off = () => { if (stop.signal.aborted) return; end(); root.dataset.machine = "off"; goFlat(); };
+    const box = document.getElementById("startup")!, load = (part: number) => box.style.setProperty("--p", part.toFixed(3));
+    // Some devices cannot keep up even with the least detail. Say so once, with a way out, and step aside again.
+    const slow = () => {
+      box.querySelector("p")!.textContent = "This device is drawing slowly"; box.querySelector("button")!.hidden = false; box.classList.add("slow");
+      setTimeout(() => box.classList.remove("slow"), 12000);
+    };
+    load(0.04);
     addEventListener("flat", off, { signal: stop.signal });
     if (root.hasAttribute("data-flat")) off();
     else {
       const small = matchMedia("(max-width: 899.98px), (pointer: coarse)").matches;
       import("../lib/machine")
-        .then((m) => m.mountMachine(host.current!, { small, sky: latest.current.sky, signal: stop.signal, fail: off, drawn: () => { root.dataset.machine = "ready"; }, started }))
+        .then((m) => { load(0.12); return m; })
+        .then((m) => m.mountMachine(host.current!, { small, sky: latest.current.sky, signal: stop.signal, fail: off, started, progress: (part) => load(0.12 + 0.88 * part), slow, drawn: () => { load(1); root.dataset.machine = "ready"; } }))
         .then((m) => {
           if (stop.signal.aborted) return m.dispose();
           // Anything may have changed while it was loading: the weather, the news, an open menu.
