@@ -6,6 +6,7 @@ import PartsMenu, { type Spots } from "./components/PartsMenu";
 import Connect from "./components/Connect";
 import Cue from "./components/Cue";
 import Desktop from "./components/Desktop";
+import Guide from "./components/Guide";
 import Officers from "./components/Officers";
 import Shop from "./components/Shop";
 import Trace from "./components/Trace";
@@ -48,9 +49,10 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   // The phone's back button closes the menu instead of leaving the site.
   const setMenuOpen = (open: boolean) => {
     if (open && !menuOpen) history.pushState({ menu: true }, "");
-    if (!open && history.state?.menu) history.back();
+    if (!open && menuOpen && history.state?.menu) history.back(); // once: the dialog reports closing a second time, and that must not leave the site
     showMenu(open);
   };
+  const menu = useRef(setMenuOpen); menu.current = setMenuOpen;
   useEffect(() => { const back = () => { if (!history.state?.menu) showMenu(false); }; addEventListener("popstate", back); return () => removeEventListener("popstate", back); }, []);
   const place = useRef<((spots: Spots) => void) | null>(null);
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
@@ -77,7 +79,9 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   const journey = useRef<ReturnType<typeof navigate>>(undefined);
   const plain = usePlain();
   const [cue, setCue] = useState(false);
-  const showCue = useCallback(() => setCue(true), []), dropCue = useCallback(() => setCue(false), []);
+  const moveTold = useRef(false); // the guide has said how to move
+  const showCue = useCallback(() => { if (!moveTold.current) setCue(true); }, []), dropCue = useCallback(() => setCue(false), []);
+  const toldMove = useCallback(() => { moveTold.current = true; setCue(false); }, []), closeMenu = useCallback(() => menu.current(false), []);
   useEffect(() => { if (here !== "about") setCue(false); }, [here]);
   useLayoutEffect(() => {
     if (!plain) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
@@ -117,10 +121,11 @@ export default function App({ away, dived, portal, enterShop }: Props) {
       <a className="skip" href="#announcements">Skip to news</a>
       <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} dived={dived} portal={portal} />
       <header className="bar">
-        <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
+        <a href="#top" className="mark"><img src="/logo-small.webp" srcSet="/logo-68.webp 1x, /logo-small.webp 2x, /logo-204.webp 3x" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
         <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} turnOff={turnOff} />
       </header>
+      <Guide here={here} plain={plain} away={away} menuOpen={menuOpen} closeMenu={closeMenu} toldMove={toldMove} />
 
       <main>
         <section id="top" data-part="top" className="start">
