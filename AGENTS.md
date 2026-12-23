@@ -49,6 +49,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - "More" on the monitor opens `src/components/About.tsx`. Its texts come from `src/lib/content.ts`; add a history or a mission only when the owner gives the words.
 - The first heading types itself once while the page loads (last script in `index.html`). Its letters are only hidden, never missing, because the first view is measured from them.
 - The computer is built and lit by the scripts in `model/`. Do not edit `public/model` by hand; see "The 3D computer" in the README.
+- The case has running coloured lights when the computer is on (`src/lib/rgb.ts`): ice, blue and violet, no green. Off, none of them is drawn.
 - Keep it light: `draw` in `src/lib/machine.ts` runs on every frame. Use `tell` to set styles there. Draw the blurred room (`backdrop`) completely on every frame: redrawing it less often, or in pieces, was tried and shows as stutter and flicker as soon as the camera moves. The dark areas behind text are separate layers (`.shade`) that fade; never move one layer from side to side.
 - Check three modes: wide screen, phone, and reduced motion (no camera travel, officers in a grid).
 - Keep keyboard use working: Tab reaches each card and its Details key. Pressing a card selects and enlarges it; only Details turns it, and Escape goes back one step at a time. Every card works, also when its details are still to be announced.

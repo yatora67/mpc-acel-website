@@ -40,6 +40,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/showroom.ts`: the showroom behind the shop page, loaded only when someone goes there
 - `src/lib/shop.ts`: **the merch**. One entry for each item: name, kind, stock, price, pictures, sizes and order link
 - `src/components/Goods.tsx`: the list below the showroom, with its filter and "Sort by". It appears as soon as one item can be bought
+- `src/lib/rgb.ts`: the running lights inside the case, and the light they throw on the parts
 - `src/lib/circuit.ts`: the lines that lead from the graphics card into the showroom
 - `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
 - `src/components/Guide.tsx`: the short guide of a first visit, also under "Guide" in the menu

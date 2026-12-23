@@ -9,6 +9,7 @@ import { clockText, dayText, weatherText, type Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
 import { circuit, DARK } from "./circuit";
+import { colour, glowing } from "./rgb";
 import type { Decor } from "./decor";
 import { holidayNow } from "./holidays";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
@@ -145,12 +146,12 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let flash = 0, strike = 14;
   const blank = dark();
   const dayMaps = names.map((_, i) => ({ value: hours.day?.maps[i] ?? blank })), nightMaps = names.map((_, i) => ({ value: hours.night?.maps[i] ?? blank }));
-  const air = ambience(scene, small, wood, chalk, outdoors.u.wet);
+  const air = ambience(scene, small, wood, chalk, outdoors.u.wet), neon = glowing(scene, power, night);
 
   /** Standard material lit by the baked maps, with reflections held back where no light reaches. */
   const lit = (finish: string, group: string) => {
     const [color, metalness, roughness] = (FINISH[finish] ?? FINISH.white);
-    const i = names.indexOf(group), indoors = group === "table" || group === "set";
+    const i = names.indexOf(group), indoors = group === "table" || group === "set", within = group === "case" || group === "board";
     const m = new T.MeshStandardMaterial({ color, metalness, roughness, lightMap: maps[i], map: finish === "board" ? art : null }); m.userData.group = i;
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { dayMap: dayMaps[i], nightMap: nightMaps[i], room, power, night, cloud, sun, shade });
@@ -168,8 +169,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
         float reach = clamp(dot(baked, vec3(0.45, 0.45, 0.3)) * 1.7, 0.03, 1.0);
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * mix(vec3(1.0), sun, 0.75 * (1.0 - night)) * reach + baked * 0.4 * metalnessFactor;`);
       if (indoors) air.surface(shader, finish);
+      if (within) neon.onto(shader);
     };
-    m.customProgramCacheKey = () => (indoors ? `room-${finish}` : "baked");
+    m.customProgramCacheKey = () => (indoors ? `room-${finish}` : within ? "within" : "baked");
     return m;
   };
   const cache = new Map<string, T.Material>();
@@ -196,6 +198,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
           .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nvec3 light = mix(vec3(1.0), min(vec3(1.25), mix(shade, sun, 0.5)), 1.0 - night); reflectedLight.indirectDiffuse *= light; reflectedLight.indirectSpecular *= light;")
           // Fan blades: each one falls into the shadow of the next toward its back edge and near the hub.
           .replace("#include <color_fragment>", finish === "smoke" ? "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.3, 0.36, 0.55), vec3(1.0), smoothstep(-0.085, 0.06, blade.z)) * mix(0.7, 1.0, smoothstep(0.15, 0.32, length(blade.xy)));" : "#include <color_fragment>");
+        if (finish === "smoke") neon.blades(shader);
       };
       m.customProgramCacheKey = () => `free-${finish === "smoke"}`;
       return m; });
@@ -480,7 +483,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const atButton = () => !still.matches && !menu && Math.abs(top - 0.64) < 0.12;
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
-  const way3 = new T.Vector3();
+  const way3 = new T.Vector3(), hue = new T.Color();
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 }; let loose = 0;
   const desktop = document.querySelector<HTMLElement>(".desktop"); let locked = "", kept: HTMLElement | undefined, landing = 0;
   /** What is not showing on the monitor cannot be pressed or reached with Tab, and nothing else opens while it shuts down. */
@@ -607,12 +610,15 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     };
     const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" || name === "glow_gpu" || name === "glow_wifi" ? 1 : glide); level.set(name, next); return next; };
     screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") || far > 0.5 ? 1 : 0.4) : 1);
+    neon.update(still.matches ? 0 : dt * (0.045 + rush * 0.25));
     for (const g of glows) {
       const n = +g.name.slice(-1);
       // Off, the ring around the power button only breathes once the camera is there.
-      const k = Math.max(on * ease2(g.name, working(g.name, n)), g.name === "glow_power" ? (1 - on) * ease(clamp((top - 0.35) / 0.2, 0, 1)) * (0.14 + 0.1 * Math.sin(clock * 2.4)) : 0);
+      const own = /^glow_(fan|pump|ram|gpu)/.test(g.name), idles = /^glow_(ram|gpu)/.test(g.name); // these follow the running colours, and turn white when they work
+      const k = Math.max(idles ? on * 0.5 : 0, on * ease2(g.name, working(g.name, n)), g.name === "glow_power" ? (1 - on) * ease(clamp((top - 0.35) / 0.2, 0, 1)) * (0.14 + 0.1 * Math.sin(clock * 2.4)) : 0);
       if (g.name === "lamp") continue; // the desk lamp comes on by itself at night
       g.m.color.copy(g.color).multiplyScalar(k * (1 + (g.name === "glow_gpu" ? 2.6 : 1.2) * Math.min(1, dive * 2.5))).addScalar(0.02);
+      if (own && on) { const work = idles ? clamp(((level.get(g.name) ?? 0) - 0.4) / 0.5, 0, 1) : 0.25; g.m.color.lerp(colour(hue, neon.now() + (n || 0) * 0.16).multiplyScalar(1.5 * on), 1 - work); continue; }
       const cool = Math.max(0, 1 - k); g.m.color.r *= 1 - 0.34 * cool; g.m.color.g *= 1 - 0.18 * cool; g.m.color.b *= 1 + 0.25 * cool; // unlit is blue, not grey
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
@@ -819,7 +825,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       aim.night = sky.night; wake();
     },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); neon.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "finale");
       removeEventListener("scroll", scrolled); removeEventListener("pointerdown", down, { capture: true }); removeEventListener("wheel", wheel); removeEventListener("keydown", key); for (const t of touches) removeEventListener(t, fingers); lock(false, false); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);
