@@ -35,7 +35,10 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/content.ts`: the fixed wording, and the Facebook, Discord and email in Connect with us
 - `src/App.tsx`: the page and its sections
 - `src/lib/sections.ts`: the list of sections in travel order, and the part each one lives in
-- `src/lib/shop.ts`: the merch in the Shop. Add approved items here, with pictures in `public/shop`
+- `src/Root.tsx`: the two pages, `/` and `/shop`, and the way between them
+- `shop/index.html`, `src/components/ShopPage.tsx`: the words and links of the shop page. They are in both files, so the page also works when its code cannot load
+- `src/lib/showroom.ts`: the showroom behind the shop page, loaded only when someone goes there
+- `src/lib/circuit.ts`: the lines that lead from the graphics card into the showroom
 - `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
 - `src/components/Desktop.tsx`: the windows and programs on the monitor. Each program opens the part that runs it
 - `src/lib/parts.ts`: the clickable parts and the lights that run along the board. Move a part in `model/computer.py` and its box here must move too
@@ -67,3 +70,11 @@ The model is made by code in Blender, and its soft light is rendered in advance 
     python computer.py out --reflections
 
 The first command after the install takes hours. To change only the shape of the moving parts (fans, USB stick, Wi-Fi antenna), run `BAKE=export python computer.py out` and pack `out/computer.glb` alone; the light on everything else stays valid. For a quick look, use `python computer.py out --draft`, which renders still pictures instead. `Archivo-Bold.ttf` is under the SIL Open Font License.
+
+The showroom is a separate, smaller model. `shirt.py` drapes a blank T-shirt over a body as real cloth; `showroom.py` builds and lights the room:
+
+    python showroom.py out
+    python showroom.py out --picture
+    python pack_shop.py out
+
+The first takes about half an hour; the second renders the still picture for visitors without 3D.

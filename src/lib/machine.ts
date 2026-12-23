@@ -8,10 +8,11 @@ import { route, sections, type SectionId } from "./sections";
 import type { Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
+import { circuit, DARK } from "./circuit";
 import { inTower, shots, stops, type Shot, spot } from "./journey";
 
-/** What the parts react to. `picks` counts the pictures and variants chosen in the Shop. */
-export type Facts = { officers: number; net: "ask" | "ok" | "fail"; picks: number };
+/** What the parts react to. */
+export type Facts = { officers: number; net: "ask" | "ok" | "fail" };
 const MODEL = 2_120_000; // unpacked size of computer.glb, only for the loading picture
 const FOV = 30, V = Math.tan(T.MathUtils.degToRad(FOV / 2));
 const clamp = T.MathUtils.clamp, ease = (t: number) => T.MathUtils.smoothstep(t, 0, 1);
@@ -75,9 +76,9 @@ function backdrop(renderer: T.WebGLRenderer) {
   };
 }
 
-type Setup = { small: boolean; sky: Sky; signal: AbortSignal; /** How much has arrived, 0 to 1. */ progress: (part: number) => void; /** Too slow even after saving everywhere. */ slow: () => void; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void; /** The desktop has finished starting, in front of the visitor. */ started: () => void };
+type Setup = { small: boolean; /** Coming from the showroom: start inside the graphics card. */ dived: boolean; sky: Sky; signal: AbortSignal; /** How much has arrived, 0 to 1. */ progress: (part: number) => void; /** Too slow even after saving everywhere. */ slow: () => void; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void; /** The desktop has finished starting, in front of the visitor. */ started: () => void };
 
-export async function mountMachine(host: HTMLElement, { small, sky, signal, fail, drawn: shownFirst, started, progress, slow: tooSlow }: Setup) {
+export async function mountMachine(host: HTMLElement, { small, sky, dived, signal, fail, drawn: shownFirst, started, progress, slow: tooSlow }: Setup) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.setClearColor("#17246b");
@@ -235,7 +236,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   };
   const big = display(1280, 720, "screen_monitor"), dial = display(256, 256, "screen_pump");
   const font = (px: number, weight = 650) => `${weight} ${px}px "Sofia Sans Semi Condensed Variable", sans-serif`;
-  let facts: Facts = { officers: 17, net: "ask", picks: 0 }, drawn = "", dialState = "";
+  let facts: Facts = { officers: 17, net: "ask" }, drawn = "", dialState = "";
   // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
   const BOOT = 3, CLOSE = 2.8, HANDOVER = 2.6, logo = new Image();
   const page = document.querySelector(".about"); // while it shows its own desktop, the monitor only needs the wallpaper
@@ -393,7 +394,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     before = y;
     idx = still.matches || !strength ? target : idx + (target - idx) * (1 - Math.exp(-dt * 14));
     thought.update(idx, still.matches || hop || far ? 0 : strength, camera.position.distanceTo(look));
-    const show = !!on && on !== "about" && on !== "officers" && !hop && !far && (!still.matches || on === "connect") && !(on === "join" && through("join", y) > 0.52), id = show ? `${on}${on === "work" ? step : ""}` : "";
+    const show = !!on && !dive && on !== "about" && on !== "officers" && !hop && !far && (!still.matches || on === "connect") && !(on === "join" && through("join", y) > 0.52), id = show ? `${on}${on === "work" ? step : ""}` : "";
     if (id !== wired) { wired = id; line.classList.toggle("show", show); line.classList.toggle("in", on === "join"); line.classList.toggle("three", on === "connect"); for (const w of line.querySelectorAll("path")) { w.style.animation = "none"; void w.getBoundingClientRect(); w.style.animation = ""; } }
     if (!show || !on) return;
     const from = on === "work" ? sticks[step] : spot[on];
@@ -428,15 +429,29 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   }
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
+  const way3 = new T.Vector3();
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 };
   const desktop = document.querySelector<HTMLElement>(".desktop");
   const bar = document.querySelector<HTMLElement>(".bar")!.style, corner = new T.Vector3();
   /** The part whose section is showing needs no label and takes nobody back to its start. The USB stick can still be pushed in. */
   const already = (part: { id: string; go?: string }) => part.id !== "port" && part.go === document.documentElement.dataset.here;
+  // The way into the showroom: the camera flies to the dark strip on the graphics card until its circuit fills the screen.
+  const NEAR = 0.187, gate = inTower(-0.95, -0.7595, 2.25), into = inTower(0, -1, 0).sub(inTower(0, 0, 0)), track = circuit(false), tunnel = new T.Scene(), half = NEAR * V;
+  track.u.plane.value.makeBasis(inTower(1, 0, 0).sub(inTower(0, 0, 0)).multiplyScalar(half), new T.Vector3(0, half, 0), into).setPosition(gate); track.lines.material.depthTest = false;
+  const veil = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(DARK).convertLinearToSRGB() }, k: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: "uniform vec3 c; uniform float k; void main() { gl_FragColor = vec4(c, k); }" }));
+  veil.frustumCulled = false; veil.renderOrder = 10; tunnel.add(veil, track.lines);
+  let dive = dived ? 1 : 0, diveTo = dive, asleep = false, landed: (() => void) | undefined;
+  const flyTo = (to: number, now: boolean) => new Promise<void>((done) => { asleep = false; diveTo = to; if (now) dive = to; landed = done; last = 0; wake(); });
   const told = new Map<string, string>();
   /** Setting a style makes the browser look at the page again, so only when it really changed. */
   const tell = (on: CSSStyleDeclaration, key: string, value: string) => { if (told.get(key) !== value) { told.set(key, value); on.setProperty(key, value); } };
   function draw(dt: number) {
+    if (dive !== diveTo) dive = clamp(dive + (diveTo ? dt / 1.25 : -dt / 1.2), 0, 1);
+    track.u.time.value = performance.now() / 1000;
+    if (dive === 1) { // inside: only the circuit is left to draw
+      camera.position.copy(gate).addScaledVector(into, NEAR); camera.near = 0.05; camera.lookAt(gate); camera.setViewOffset(W, H, 0, 0, W, H);
+      track.u.wipe.value = track.u.opacity.value = veil.material.uniforms.k.value = 1; renderer.render(tunnel, camera); return;
+    }
     let y = at;
     if (still.matches) { // No travel: cut to the part whose section is on screen.
       const part = [...stops].reverse().find((s) => s.part !== "inside" && scrollY >= (marks[s.part]?.[0] ?? 0) - innerHeight * 0.5) ?? stops[0];
@@ -452,6 +467,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     far = still.matches ? +menu : clamp(far + (menu ? dt : -dt) * 1.1, 0, 1);
     const away = ease(far);
     if (away) for (let j = 0; j < 10; j++) now[j] += (whole[j] - now[j]) * away;
+    if (dive) { // closer by the same share every moment, so the speed feels even; the aim moves over with it
+      const k = ease(dive), to = way3.set(now[3], now[4], now[5]), from = to.length(), length = from * (NEAR / from) ** (k ** 1.15), share = (length - NEAR) / (from - NEAR);
+      to.divideScalar(from).lerp(into, ease(clamp(k * 1.25, 0, 1))).normalize();
+      now[0] = gate.x + (now[0] - gate.x) * share; now[1] = gate.y + (now[1] - gate.y) * share; now[2] = gate.z + (now[2] - gate.z) * share;
+      now[3] = to.x * length; now[4] = to.y * length; now[5] = to.z * length; now[6] *= share; now[7] *= share; now[8] *= 1 - k; rush = Math.max(rush, 2.2 * k);
+      track.u.wipe.value = ease(clamp((dive - 0.12) / 0.72, 0, 1)); track.u.opacity.value = ease(clamp((dive - 0.12) / 0.4, 0, 1)); veil.material.uniforms.k.value = 0.55 * ease(clamp((dive - 0.55) / 0.3, 0, 1)) + 0.45 * ease(clamp((dive - 0.84) / 0.16, 0, 1));
+    }
     const on = still.matches ? 1 : Math.max(far, ease(clamp((through("top", y) - 0.5) / 0.12, 0, 1)));
     // It starts with the power button, waits for the camera to face the screen, and is done once you have moved past it.
     const arrived = through("about", y);
@@ -485,7 +507,8 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     const d = camera.position.length();
     const drift = still.matches ? 0 : d * 0.006; // the camera is never quite still
     const reach = T.MathUtils.lerp(0.4, 1, T.MathUtils.smoothstep(d, 5, 16)); // wide views swing around the desk, close ones only lean
-    camera.position.x += nudge.x * d * reach + Math.sin(clock * 0.45) * drift; camera.position.y += nudge.y * d * reach + Math.sin(clock * 0.6 + 1) * drift; camera.position.setLength(d).add(look);
+    const free = (1 - dive) ** 2; // no swaying while it aims
+    camera.position.x += (nudge.x * d * reach + Math.sin(clock * 0.45) * drift) * free; camera.position.y += (nudge.y * d * reach + Math.sin(clock * 0.6 + 1) * drift) * free; camera.position.setLength(d).add(look);
     camera.lookAt(look);
     camera.near = clamp(d * 0.03, 0.05, 1); // from far away the screen and its frame need the finer depth
     camera.setViewOffset(W, H, -now[6] * W, -now[7] * H, W, H);
@@ -516,7 +539,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       const n = +g.name.slice(-1);
       const k = on * ease2(g.name, working(g.name, n));
       if (g.name === "lamp") continue; // the desk lamp comes on by itself at night
-      g.m.color.copy(g.color).multiplyScalar(k).addScalar(0.02);
+      g.m.color.copy(g.color).multiplyScalar(k * (1 + (g.name === "glow_gpu" ? 2.6 : 1.2) * Math.min(1, dive * 2.5))).addScalar(0.02);
       const cool = Math.max(0, 1 - k); g.m.color.r *= 1 - 0.34 * cool; g.m.color.g *= 1 - 0.18 * cool; g.m.color.b *= 1 + 0.25 * cool; // unlit is blue, not grey
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
@@ -525,7 +548,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     flow.update(clock, still.matches ? 0 : on, awake);
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
-    held = mouse && !hop && (!menu || far > 0.9) ? find(...mouse) : undefined;
+    held = mouse && !hop && !dive && (!menu || far > 0.9) ? find(...mouse) : undefined;
     if (held && (menu ? !held.go || held.go === "power" : already(held))) held = undefined;
     if (held?.id !== was?.id) for (const a of document.querySelectorAll("[data-part-link]")) a.classList.toggle("hot", !!held && menu && a.getAttribute("data-part-link") === held.go);
     if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held && !menu); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); } }
@@ -561,6 +584,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     const focus = camera.position.distanceTo(look);
     behind.draw(scene, camera, clamp(0.42 * (1 / focus - 1 / (focus + 9)), 0.002, 0.045), W / H);
     renderer.render(scene, camera);
+    if (dive) { renderer.autoClear = false; renderer.render(tunnel, camera); renderer.autoClear = true; }
   }
   let opening = true, dragging = 0;
   /** What the first view did not need. */
@@ -593,22 +617,23 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     // Someone already reading the desktop does not have to watch it start.
     if (opening && through("about", at) > -0.04) { boot = BOOT; if (through("about", at) < 1.02 && !menu) started(); }
     draw(dt);
+    if (landed && dive === diveTo) { landed(); landed = undefined; }
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     if (!still.matches) wake();
   }
-  function wake() { if (!frame && !dead && !document.hidden) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !dead && !asleep && !document.hidden) frame = requestAnimationFrame(tick); }
   const sizeRoom = () => { const soft = [0.5, 0.4, 0.3, 0.3, 0.3][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); };
   function resize() {
     W = host.clientWidth; H = host.clientHeight; tall = W / H < 1;
     if (!W || !H) return;
     // Sharp up to about four million points; a 4K screen gets no more, it would only be slower.
     if (!saving) ratio = Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt(4e6 / (W * H))));
-    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio);
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
-  const idle = (e: Event) => !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
+  const idle = (e: Event) => asleep || dive > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   const press = (e: MouseEvent) => {
     if (idle(e) || getSelection()?.toString()) return;
@@ -632,9 +657,17 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   void document.fonts.ready.then(() => { drawn = dialState = ""; if (!dead) wake(); });
   if (host.isConnected) host.append(canvas);
   resize();
-  renderer.compile(scene, camera);
+  renderer.compile(scene, camera); renderer.compile(tunnel, camera);
 
   return {
+    /** Flies into the graphics card, or is there at once. Its circuit keeps running until the showroom takes over. */
+    enter: (now: boolean) => flyTo(1, now),
+    /** Something else covers the computer: draw nothing. */
+    sleep() { asleep = true; cancelAnimationFrame(frame); frame = 0; },
+    /** Shows the circuit again, as the showroom left it. */
+    surface: () => flyTo(1, true),
+    /** Flies back out to the part the page is at. */
+    leave: (now: boolean) => flyTo(0, now),
     /** Shows the goodbye on the monitor, then calls back. Returns false when there is nothing to show. */
     shutDown(done: () => void) {
       if (still.matches || dead || closing) return !!closing;
@@ -642,7 +675,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       if (Math.abs(through("about", scrollY) - 0.5) > 0.6) document.querySelector<HTMLAnchorElement>('[data-part-link="about"]')?.click();
       wake(); return true;
     },
-    setFacts(f: Facts) { if (f.net === "ask" && facts.net !== "ask") ask = 1; if (f.picks > facts.picks) picked = 1; facts = f; wake(); },
+    setFacts(f: Facts) { if (f.net === "ask" && facts.net !== "ask") ask = 1; facts = f; wake(); },
     /** Pulls back to the whole computer and reports where each part is on screen. */
     setOverview(show: boolean, report: typeof spots) { menu = show; spots = report; wake(); },
     /** Moves the room to another time or weather. Dawn and dusk mix both sets of light. */
@@ -658,7 +691,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       aim.night = sky.night; wake();
     },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect();
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "finale");
       removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize);

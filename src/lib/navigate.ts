@@ -112,7 +112,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const goal = trip ? target : scrollY;
     touching = true; stop(); grab = undefined;
     const on = e.target as HTMLElement;
-    if (e.touches.length > 1 || on.closest("dialog, .details, .window > header")) return;
+    if (e.touches.length > 1 || on.closest("dialog, .details, .window > header, .shop-page")) return;
     const rests = allRests(), from = rests.findIndex(([a, b]) => goal >= a - 3 && goal <= b + 3);
     if (from < 0 || rests[from][1] - rests[from][0] > 2) return; // a long list scrolls freely
     grab = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: scrollY, rests, from, pace: Number(spot?.el.dataset.pace ?? 0), way: "" };
@@ -151,6 +151,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
   };
   // Back and forward: the browser returns to the old place on the page. An address with a part goes to that part.
   const back = () => {
+    if (location.pathname !== "/") return; // into the showroom: the tour waits where it is
     stop(); clearTimeout(idle);
     setTimeout(() => {
       const to = sections.find((s) => s.id && `#${s.id}` === location.hash), now = sections.find((s) => { const [a, b] = place(s); return scrollY >= a - 2 && scrollY <= b + 2; });

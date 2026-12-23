@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Machine from "./components/Machine";
+import Machine, { type Mounted } from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
 import Connect from "./components/Connect";
 import Cue from "./components/Cue";
@@ -24,7 +24,9 @@ function Failed({ what, busy, retry }: { what: string; busy: boolean; retry: () 
   return <>{busy ? `Loading ${what.toLowerCase()}. ` : `${what} could not load. `}<button type="button" aria-disabled={busy} onClick={(e) => { e.currentTarget.closest("section")?.setAttribute("data-retried", ""); if (!busy) retry(); }}>Try again</button></>;
 }
 
-export default function App() {
+type Props = { /** The shop page is open: the tour waits where it is. */ away: boolean; dived: boolean; portal: (m: Mounted | null) => void; enterShop: () => void };
+
+export default function App({ away, dived, portal, enterShop }: Props) {
   const [officers, setOfficers] = useState(seats);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
   const [files, setFiles] = useState<SharedFile[] | null>(null);
@@ -63,7 +65,6 @@ export default function App() {
   // Arriving at the network card asks again.
   useEffect(() => { if (here === "announcements" && Date.now() - asked.current > 20000) askNews(); }, [here]);
   const [step, setStep] = useState(0);
-  const [picks, setPicks] = useState(0);
   useEffect(() => {
     // If this fails the page keeps showing the seats without names.
     loadOfficers().then((list) => { if (list.length) setOfficers(list); }).catch(console.error);
@@ -112,9 +113,9 @@ export default function App() {
   useEffect(() => { document.querySelectorAll<HTMLElement>("[data-retried]").forEach((el) => { if (el.querySelector("button")) return; el.removeAttribute("data-retried"); el.focus({ preventScroll: true }); }); }, [announcements, files]);
 
   return (
-    <>
+    <div className="home" inert={away}>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length, net, picks }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} />
+      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} dived={dived} portal={portal} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -181,7 +182,7 @@ export default function App() {
 
         <Connect />
 
-        <Shop picked={() => setPicks((n) => n + 1)} changed={() => { journey.current?.measure(); ScrollTrigger.refresh(); }} />
+        <Shop enter={enterShop} />
 
         <section id="files" data-part="files" className="sheet" aria-label="Files" tabIndex={-1}>
           <div className="hold">
@@ -219,6 +220,6 @@ export default function App() {
         </section>
       </main>
       <Trace here={here} openMenu={() => setMenuOpen(true)} />
-    </>
+    </div>
   );
 }
