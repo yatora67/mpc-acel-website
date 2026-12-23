@@ -24,7 +24,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     if (!card || !box) return;
     const quick = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480, before = box.getBoundingClientRect();
     const place = () => { // in the middle of the screen, as large as fits, while its place in the row stays free
-      const li = card.getBoundingClientRect(), tall = innerWidth < innerHeight, w = Math.min(innerWidth * (tall ? 0.88 : 0.6), innerHeight * (tall ? 0.7 : 0.86) * (832 / 960), 680 * unit()), h = w * (960 / 832);
+      const li = card.getBoundingClientRect(), tall = innerWidth < innerHeight, w = Math.min(innerWidth * (tall ? 0.88 : 0.6), innerHeight * (tall ? 0.7 : 0.86) * (832 / 960), Math.max(680 * unit(), li.width * 1.15)), h = w * (960 / 832);
       Object.assign(box.style, { position: "absolute", width: `${w}px`, left: `${(innerWidth - w) / 2 - li.left}px`, top: `${(innerHeight - h) / 2 + (tall ? innerHeight * 0.03 : 0) - li.top}px` });
     };
     /** Grows or shrinks from where the card just was. */

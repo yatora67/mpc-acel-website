@@ -36,6 +36,7 @@ Both people, and their AI tools, may push, pull and merge without asking the oth
 - The classroom is decorated for holidays and school days by the date in Marikina (`src/lib/holidays.ts`). Preview one with `?theme=christmas`. Decorations use the same blues and whites and the warm light of the desk lamp, never a new colour for the page. They load after the first picture.
 - The guide (`src/components/Guide.tsx`) shows once, on the first screen of a first visit, and again from "Guide" in the menu. At most three steps of a few words, each beside the real thing; it never blocks. How to move is told on the monitor (`Cue.tsx`), so never tell it twice. To see it again: `localStorage.removeItem("guide")`.
 - On a touch screen `:hover` sticks to what was tapped last: put hover styles in `@media (hover: hover)` and give everything that can be pressed an `:active` style.
+- Zooming the browser only changes the size of the window, so the text grows with a large window and stops growing in a very small one (`html` in `src/styles.css`). Give sizes in `rem`, `vw`, `svh` or `cqw`, never in `px`, and multiply distances in code by `unit` (`src/lib/opening.ts`). Check 33% and 300% zoom, also changed while the page is open.
 - The ACEL name appears once on the computer. Do not add more.
 - Use the color variables at the top of `src/styles.css`.
 - Text people need to read is normal page text, never part of the 3D model. Every section shows its full content.
