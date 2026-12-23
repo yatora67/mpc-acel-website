@@ -2,7 +2,7 @@
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 body { background: var(--white); color: var(--ink); font: 1.0625rem/1.45 "Sofia Sans Variable", system-ui, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: center; min-height: 3.5rem; padding-inline: 5vw; background: var(--royal); color: var(--white); font-weight: 600; }
-header a { color: inherit; text-decoration: none; }
+header a { padding-block: 0.6rem; color: inherit; text-decoration: none; }
 main { padding: 4rem 5vw 6rem; }
 h1, h2 { font-weight: 650; letter-spacing: -0.045em; line-height: 0.96; }
 h1 { font-size: clamp(2.75rem, 6vw, 5rem); }
@@ -19,7 +19,14 @@ input[type="checkbox"] { width: 1.35rem; min-height: 1.35rem; flex: none; accent
 input[type="file"] { border-style: dashed; }
 button { justify-self: start; min-height: 2.9rem; padding: 0.6rem 1.4rem; border: 0; background: var(--royal); color: var(--white); font: inherit; font-weight: 600; cursor: pointer; }
 button:hover { background: var(--ink); }
-button:disabled { opacity: 0.55; cursor: default; }
+button[aria-disabled="true"], input:disabled { opacity: 0.55; cursor: default; }
+button[aria-disabled="true"]:not(.plain):hover { background-color: var(--royal); }
+/* The button that was pressed shows that the server is working */
+[data-busy]:is(button, input, :hover) { background: linear-gradient(currentColor, currentColor) 0 100% / 35% 3px no-repeat var(--royal); animation: busy 1s ease-in-out infinite alternate; }
+[data-busy]:is(input, .plain, .plain:hover) { background-color: transparent; text-decoration: none; }
+[data-busy]:is([aria-disabled="true"], :disabled) { opacity: 1; cursor: progress; }
+@keyframes busy { to { background-position: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { [data-busy]:is(button, input, :hover) { animation: none; background-size: 100% 3px; } }
 .plain { padding-inline: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 .plain:hover { background: none; text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--soft); outline-offset: 2px; }
