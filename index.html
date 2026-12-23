@@ -28,6 +28,11 @@
       /* The first words are here already, and React puts the same ones in their place. A visit that begins at another part does not show them. */
       html[data-here]:not([data-here="top"]) #root > main { display: none; }
       #root > main .start { height: auto; }
+      /* While the page loads the heading is typed. The letters still to come are only unseen, so nothing moves and everything can be read out */
+      ::highlight(untyped) { color: transparent; }
+      #caret { position: fixed; z-index: 6; left: 0; top: 0; width: 0.09em; height: 0.78em; background: #c9d3fb; pointer-events: none; animation: caret 1s steps(1) infinite; }
+      @keyframes caret { 50% { opacity: 0; } }
+      html:has(dialog[open]) #caret { visibility: hidden; }
       /* The loading screen: the computer is drawn in lines exactly where the real one appears, as far as its files have arrived (--p).
          src/components/Machine.tsx moves it and ends it. The lines come from model/outline.mjs. */
       body { background: #0d1640; } /* on body: a colour on html would hide the 3D behind the page */
@@ -104,6 +109,26 @@
         started.observe(page, { childList: true }); ended.observe(root, { attributes: true, attributeFilter: ["data-machine"] });
         addEventListener("resize", draw); document.fonts.addEventListener("loadingdone", draw);
         words();
+      })();
+    </script>
+    <script>
+      // Types the heading, letter by letter, once. Browsers that cannot hide a part of a text show all of it.
+      (() => {
+        const root = document.documentElement;
+        if (root.dataset.here !== "top" || !window.CSS?.highlights || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const caret = document.createElement("i"), rest = document.createRange(), last = document.createRange(), start = performance.now();
+        caret.id = "caret"; caret.ariaHidden = "true"; document.body.append(caret); CSS.highlights.set("untyped", new Highlight(rest));
+        const end = () => { CSS.highlights.delete("untyped"); caret.remove(); clearInterval(typing); };
+        const type = () => {
+          const text = document.querySelector("#top h1")?.firstChild; // another one once React has started
+          if (!text || root.dataset.here !== "top" || root.dataset.machine === "off" || scrollY > 4) return end();
+          const count = Math.min(text.length, 1 + Math.floor((performance.now() - start) / 52));
+          if (count === text.length && root.dataset.machine === "ready") return end();
+          rest.setStart(text, count); rest.setEnd(text, text.length); last.setStart(text, count - 1); last.setEnd(text, count);
+          const box = last.getBoundingClientRect(), size = parseFloat(getComputedStyle(text.parentNode).fontSize);
+          caret.style.fontSize = `${size}px`; caret.style.transform = `translate(${box.right + size * 0.05}px, ${box.top + box.height / 2 - size * 0.4}px)`;
+        };
+        const typing = setInterval(type, 26); type();
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
