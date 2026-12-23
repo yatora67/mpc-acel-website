@@ -372,7 +372,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     signals.forEach((pair, i) => {
       const link = links[i], y = link ? link.box.top + link.box.height / 2 : 0, gap = tall ? 11 : 16, c = 10;
       // The nearest link takes the innermost track, so the lines never cross.
-      const x = tall ? Math.min(W - 14, Math.max(edge + 22, W - 48)) + i * gap : Math.max(edge + 48, Math.min(px - 40, edge + (px - edge) * 0.45)) + i * gap;
+      const x = tall ? Math.min(W - 80, Math.max(edge + 22, W - 84)) + i * gap : Math.max(edge + 48, Math.min(px - 40, edge + (px - edge) * 0.45)) + i * gap;
       const top = tall ? (links[0]?.box.top ?? 0) - 64 : 0, side = link ? link.box.right + 12 : 0, sx = tall ? px + (i - 1) * 6 : px, sy = tall ? py : py + (i - 1) * 6, way = Math.sign(y - sy) || 1;
       const d = !link || !seen ? "" : tall ? `M${sx} ${sy}V${top - Math.abs(x - sx)}L${x} ${top}V${y - c}L${x - c} ${y}H${side}` : Math.abs(y - sy) < 2 * c ? `M${sx} ${sy}H${x + (y - sy) * way}L${x} ${y}H${side}` : `M${sx} ${sy}H${x + c}L${x} ${sy + c * way}V${y - c * way}L${x - c} ${y}H${side}`;
       for (const p of pair) { p.setAttribute("d", d); p.classList.toggle("lit", !!link && row === link.a.parentElement); }

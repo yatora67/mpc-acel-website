@@ -5,7 +5,7 @@ export const sections = [
   { id: "officers", name: "Officers", part: "Processor" },
   { id: "work", name: "What we do", part: "Memory" },
   { id: "announcements", name: "News", part: "Network card" },
-  { id: "connect", name: "Connect", part: "Wi-Fi antenna" },
+  { id: "connect", name: "Connect", label: "Connect with us", part: "Wi-Fi antenna" },
   { id: "shop", name: "Shop", part: "Graphics card" },
   { id: "files", name: "Files", part: "Storage drive" },
   { id: "join", name: "Join", part: "USB port" },

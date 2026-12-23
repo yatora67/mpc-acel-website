@@ -8,6 +8,7 @@ import Cue from "./components/Cue";
 import Desktop from "./components/Desktop";
 import Officers from "./components/Officers";
 import Shop from "./components/Shop";
+import Trace from "./components/Trace";
 import { useSky } from "./lib/sky";
 import { navigate } from "./lib/navigate";
 import { left, usePlain } from "./lib/plain";
@@ -208,6 +209,7 @@ export default function App() {
           </div>
         </section>
       </main>
+      <Trace here={here} openMenu={() => setMenuOpen(true)} />
     </>
   );
 }

@@ -23,7 +23,7 @@ export const shots = {
   overview: shot(inTower(0, 0, 3.05), swap(-0.12, -1, 0.05), [4.9, 6.8], [0.34, 0.1, 0.32, 0.82]),
   overviewTall: shot(swap(-1.3, -0.3, 2.35), swap(-0.55, -1, 0.09), [11, 5.6], FULL, [0.03, 0.12, 0.94, 0.36]),
   power: shot(inTower(1.9, -0.55, 5.15), towerWay(-0.5, -0.9, 0.95), [2.2, 1.5], [0.1, 0.1, 0.8, 0.8], [0.05, 0.2, 0.9, 0.6]),
-  monitor: shot(swap(-3.75, 0.28, 2.75), swap(0, -1, 0), [5.84, 3.29], [0.12, 0.1, 0.76, 0.74], [0.02, 0.28, 0.96, 0.32]),
+  monitor: shot(swap(-3.75, 0.28, 2.75), swap(0, -1, 0), [5.84, 3.29], [0.12, 0.1, 0.76, 0.74], [0.02, 0.28, 0.86, 0.32]),
   cable: shot(swap(-0.9, 0, 2.3), swap(-0.05, -1, 0.06), [7.2, 4.6]),
   // On the way between two parts: far enough back to see the light run from one to the other
   toMemory: shot(inTower(-0.3, 0.2, 3.5), towerWay(0.2, -1, 0.06), [2.4, 2]),

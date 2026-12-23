@@ -211,6 +211,22 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 :root:has(.parts[open]) { overflow: hidden; }
 [data-part]:focus { outline: none; box-shadow: none; }
 
+/* The section indicator: a track along the right edge. It keeps to the page margin, so it covers no text. */
+.trace { --strip: var(--margin); position: fixed; z-index: 12; right: 0; top: 50%; translate: 0 -50%; width: var(--strip); }
+.trace::before { content: ""; position: absolute; left: calc(50% + 11px); top: calc(100% / 18); bottom: calc(100% / 18); width: 1.5px; translate: -50% 0; background: var(--soft); box-shadow: 0 0 3px var(--ink); }
+.trace i { position: absolute; z-index: 1; left: calc(50% + 11px); top: -9px; width: 3px; height: 18px; margin-left: -1.5px; background: var(--white); box-shadow: 0 0 6px var(--sky); opacity: 0; }
+.trace a { position: relative; display: block; height: clamp(38px, 6.4svh, 52px); color: var(--white); font-size: 0.875rem; font-weight: 600; line-height: 1; text-decoration: none; }
+.trace a::before { content: ""; position: absolute; left: calc(50% + 11px); top: 50%; width: 9px; height: 9px; translate: -50% -50%; background: var(--ink); border: 1.5px solid var(--sky); box-shadow: 0 0 3px var(--ink); transition: background 0.2s, rotate 0.3s var(--out), width 0.3s var(--out), height 0.3s var(--out); }
+.trace a:hover::before { background: var(--sky); }
+.trace [aria-current]::before { width: 13px; height: 13px; rotate: 45deg; background: var(--white); border: 0; outline: 1.5px solid var(--white); outline-offset: 3px; }
+.trace a:focus-visible { outline-offset: -3px; box-shadow: none; }
+.trace span { position: absolute; right: calc(100% - 6px); top: 50%; translate: 0 -50%; padding: 0.45rem 0.65rem; background: var(--white); color: var(--navy); white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.15s; pointer-events: none; }
+.trace a:is(:hover, :focus-visible):not([aria-current]) span { opacity: 1; visibility: visible; }
+.trace [aria-current] span, .trace-short span { right: auto; left: calc(50% - 9px); translate: -50% -50%; padding: 0.35rem 0.1rem; background: rgb(13 22 64 / 0.72); color: var(--white); writing-mode: vertical-rl; rotate: 180deg; opacity: 1; visibility: visible; }
+.trace-short { display: none; }
+:root:has(.parts[open]) :is(.trace, .trace-short) { visibility: hidden; }
+:root:has(.parts[open]) .trace span { visibility: hidden; }
+
 /* Memory */
 .work { height: 250vh; height: 250svh; }
 .work .hold { display: grid; align-items: center; }
@@ -400,7 +416,14 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .travel .panel { max-height: 52svh; }
   .shop .reel > ul { grid-template-columns: 1fr; }
   .shop li:has(.pictures) { display: grid; grid-template-columns: 36vw 1fr; gap: 1rem; }
-  .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem var(--margin) 2.5rem; }
+  /* Room for the section indicator */
+  .trace { --strip: calc(44px + env(safe-area-inset-right)); }
+  .trace a { height: clamp(38px, 5.6svh, 48px); }
+  .trace a::before { width: 7px; height: 7px; }
+  .trace [aria-current]::before { width: 10px; height: 10px; outline-offset: 2px; }
+  .work .hold, .panel, .shop .panel, .invite { padding-right: 48px; }
+  .sheet.connect h2 { font-size: min(10vw, 5.4svh); }
+  .invite { left: 0; top: auto; bottom: 0; width: 100%; padding: 1.5rem 48px 2.5rem var(--margin); }
   .join p { margin-top: 1rem; }
   .sideways .officer { width: min(40vh, 68vw); }
   .officers:not(.sideways) .track > ol { justify-content: center; padding-inline: var(--margin); }
@@ -410,6 +433,10 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 @media (max-height: 559.98px) and (orientation: landscape) {
   .bar { padding-top: 0.6rem; }
+  .trace { display: none; }
+  .trace-short { position: fixed; z-index: 12; right: 0; top: 50%; translate: 0 -50%; display: block; width: max(44px, var(--margin)); height: 8.5rem; border: 0; padding: 0; background: none; color: var(--white); font: 600 0.875rem/1 "Sofia Sans Variable", system-ui, sans-serif; cursor: pointer; }
+  .trace-short::before { content: ""; position: absolute; left: calc(50% + 11px); top: 50%; width: 10px; height: 10px; translate: -50% -50%; rotate: 45deg; background: var(--white); outline: 1.5px solid var(--white); outline-offset: 2px; box-shadow: 0 0 3px var(--ink); }
+  .trace-short span { position: absolute; top: 50%; white-space: nowrap; }
   .mark img { width: 44px; height: 44px; }
   .booting .mark { translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 22px) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 0.6rem - 22px); scale: calc(var(--logo, 1) * 1.545); }
   .start h1 { padding-top: 0.2em; }
@@ -432,7 +459,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip, .machine canvas { transition: none; }
+  .flip, .machine canvas, .trace a::before { transition: none; }
   .parts[open] :is(path, nav a, circle) { animation: none; }
   .wire path { animation: none !important; stroke-dashoffset: 0 !important; }
   .wire .signals path:nth-child(even) { display: none; }
