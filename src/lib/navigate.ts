@@ -232,8 +232,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (history.state?.menu) history.replaceState(null, "", link.hash); // chosen in the menu: Back returns to before it
     else if (link.hash !== location.hash) history.pushState(null, "", link.hash);
     const y = place(to)[0];
-    if (!link.dataset.slow) { fly(y); arrive(to); return; }
-    go(y, 4, to); arrive(to);
+    fly(y); arrive(to);
   };
   // Back and forward: the browser returns to the old place on the page. An address with a part goes to that part.
   const back = () => {

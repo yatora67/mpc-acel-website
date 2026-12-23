@@ -57,6 +57,12 @@ export default function App({ away, dived, portal, enterShop }: Props) {
     const start = () => document.querySelector<HTMLElement>(".mark")!.click();
     if (!shutDown.current?.(start)) start();
   };
+  // Power on switches the computer on where it stands. Pressed while it still loads, it comes on as soon as it is there.
+  const power = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const press = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(".on-button")) return; setCue(false); if (power.current) power.current(); else document.documentElement.toggleAttribute("data-wanted"); };
+    document.addEventListener("click", press); return () => document.removeEventListener("click", press);
+  }, []);
   useEffect(() => { document.documentElement.dataset.here = here; }, [here]);
   // Arriving at the network card asks again.
   useEffect(() => { if (here === "announcements" && Date.now() - asked.current > 20000) askNews(); }, [here]);
@@ -76,7 +82,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   const moveTold = useRef(false); // the guide has said how to move
   const showCue = useCallback(() => { if (!moveTold.current) setCue(true); }, []), dropCue = useCallback(() => setCue(false), []);
   const toldMove = useCallback(() => { moveTold.current = true; setCue(false); }, []), closeMenu = useCallback(() => setMenuOpen(false), [setMenuOpen]);
-  useEffect(() => { if (here !== "about") setCue(false); }, [here]);
+  useEffect(() => { if (here !== "about" && here !== "top") setCue(false); }, [here]);
   useLayoutEffect(() => {
     if (!plain) journey.current = navigate((part, n) => { setHere(part); setStep(n); });
     // The page is an ordinary one, so only the menu needs to know where we are.
@@ -113,7 +119,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   return (
     <div className="home" inert={away}>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} started={showCue} dived={dived} portal={portal} />
+      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} power={power} started={showCue} dived={dived} portal={portal} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" srcSet="/logo-68.webp 1x, /logo-small.webp 2x, /logo-204.webp 3x" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -124,13 +130,13 @@ export default function App({ away, dived, portal, enterShop }: Props) {
       <main>
         <section id="top" data-part="top" className="start">
           <div className="hold">
-            <h1 aria-label="Alliance of Computer Engineering Leaders"><b>A</b>lliance of <b>C</b>omputer <b>E</b>ngineering <b>L</b>eaders</h1>
-            <a href="#about" className="on-button" data-slow="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg>Power on</a>
+            <h1 aria-label="Alliance of Computer Engineering Leaders"><b>A</b>lliance&nbsp;of <b>C</b>omputer <b>E</b>ngineering <b>L</b>eaders</h1>
+            <button type="button" className="on-button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0" /></svg><span><span>Power on</span><span>Turn off</span></span></button>
           </div>
         </section>
 
         <section id="about" data-part="about" className="about" aria-label="About">
-          <div className="hold"><Desktop sky={sky} events={announcements} failed={failed.news} here={here} asked={wantDates} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /><Cue show={cue} dismiss={dropCue} plain={plain} /></div>
+          <div className="hold"><Desktop sky={sky} events={announcements} failed={failed.news} here={here} asked={wantDates} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /><Cue show={cue && here === "about"} dismiss={dropCue} plain={plain} to="#officers" /></div>
         </section>
 
         <div data-part="inside" className="inside" />
@@ -219,6 +225,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
           </div>
         </section>
       </main>
+      {here === "top" && !plain && <div className="cue-top"><Cue show={cue} dismiss={dropCue} plain={false} to="#about" /></div>}
       <Trace here={here} openMenu={() => setMenuOpen(true)} />
     </div>
   );

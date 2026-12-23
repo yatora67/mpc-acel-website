@@ -3,7 +3,7 @@ import { useEffect } from "react";
 const touch = matchMedia("(pointer: coarse)").matches;
 
 /** Shows the way on once the desktop has started: one time after each Power on, until the first move forward. */
-export default function Cue({ show, dismiss, plain }: { show: boolean; dismiss: () => void; plain: boolean }) {
+export default function Cue({ show, dismiss, plain, to }: { /** What comes next. */ to: string; show: boolean; dismiss: () => void; plain: boolean }) {
   useEffect(() => {
     if (!show) return;
     let from = 0;
@@ -17,7 +17,7 @@ export default function Cue({ show, dismiss, plain }: { show: boolean; dismiss: 
   if (plain) return <a className="cue" href="#officers">Explore officers</a>;
   if (!show) return null;
   return (
-    <a className="cue" href="#officers" onClick={dismiss}>
+    <a className="cue" href={to} onClick={dismiss}>
       {touch ? "Swipe up to explore" : "Scroll to explore the computer"}
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d={touch ? "M10 16V4M5 9l5-5 5 5" : "M10 4v12M5 11l5 5 5-5"} /></svg>
     </a>
