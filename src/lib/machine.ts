@@ -12,7 +12,7 @@ import { circuit, DARK } from "./circuit";
 import { lights } from "./lights";
 import type { Decor } from "./decor";
 import { holidayNow } from "./holidays";
-import { inTower, shots, stops, type Shot, spot } from "./journey";
+import { inTower, shots, stops, type Shot, type Stop, spot } from "./journey";
 import { FOV, opening as firstView, readRoom, unit } from "./opening";
 
 /** What the parts react to. */
@@ -281,33 +281,44 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     sections.filter((x) => "icon" in x).forEach((x, i) => {
       const mid = 3.5 + step * ((i % 3) + 0.5), top = 26 + Math.floor(i / 3) * 10.25 + (10.25 - tall) / 2; block(mid - box / 2, top, box, box, "#161c33", 1.2); icon(x.icon, mid - box * 0.3, top + box * 0.2, box * 0.6, "#eff3ff"); word(x.name, mid, top + tall - letters * 0.65, letters, "#eff3ff", "center");
     });
-    if (has("info")) {
-      frame("info", "About ACEL", 3.5, 3.5, 46, 20.5); face(2.95, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.03px"; c.textAlign = "left";
-      const lines = [""]; for (const part of [...about.split(" "), "More"]) { const line = `${lines.at(-1)} ${part}`.trim(); if (wide(line) > 41.2) lines.push(part); else lines[lines.length - 1] = line; }
-      lines.forEach((line, i) => {
-        const y = 11.27 + i * 3.304, rest = i === lines.length - 1 ? line.slice(0, -4) : line; c.fillStyle = "#eff3ff"; c.fillText(rest, 5.9, y);
-        if (rest !== line) { const x = 5.9 + wide(rest); c.fillStyle = "#8fb0ff"; c.fillText("More", x, y); c.fillRect(x, y + 1.4, wide("More"), 0.22); }
-      }); c.letterSpacing = "0px";
-    }
-    if (has("calendar")) {
-      frame("calendar", "Calendar", 51.5, 3.5, 45, 43); face(2.7, 700, "Sofia Sans Semi Condensed Variable"); c.fillStyle = "#eff3ff"; c.textAlign = "left"; c.fillText(page?.querySelector("[data-month]")?.textContent ?? "", 56.7, 11.2); const title = wide(page?.querySelector("[data-month]")?.textContent ?? ""); icon("M12 5l-5 5 5 5", 53.3, 9.9, 2.6, "#c9d3fb"); icon("M8 5l5 5-5 5", 57.3 + title, 9.9, 2.6, "#c9d3fb");
-      word(all(".calendar .coming")[0]?.textContent ?? "", 94.5, 11.3, 1.9, "#c9d3fb", "right");
-      const days = all(".calendar li button"), first = parseInt((days[0]?.parentElement as HTMLElement | undefined)?.style.gridColumnStart || "1") - 1, across = (i: number) => 53.5 + (41 / 7) * ((i % 7) + 0.5), high = 30.6 / (Math.ceil((first + days.length) / 7) + 1), down = (row: number) => 14.1 + high * (row + 0.5);
-      ["S", "M", "T", "W", "T", "F", "S"].forEach((d, i) => word(d, across(i), down(0), 2.1, "#c9d3fb", "center", 650));
-      days.forEach((d, i) => {
-        const n = first + i, x = across(n), y = down(1 + Math.floor(n / 7)), now = d.hasAttribute("aria-current"), mark = d.classList;
-        if (now) disc(x, y, 2.1, "#2746b8"); else if (mark.contains("feast")) disc(x, y, 2.02, "", "#8e9be0");
-        word(`${i + 1}`, x, y, 2.1, "#eff3ff", "center", now ? 700 : 550); if (mark.contains("event")) { c.fillStyle = "#8fb0ff"; c.fillRect(x - 0.4, y + 0.95, 0.8, 0.8); }
-      });
-    }
-    if (has("logic")) {
-      frame("logic", "Logic gate", 25.5, 26, 24, 20.5); const on = (e?: HTMLElement) => e?.getAttribute("aria-pressed") === "true";
-      all(".gates button").forEach((b, i) => { const x = 27.5 + i * 5.15; block(x, 32.2, 4.55, 3, on(b) ? "#2746b8" : "#232b49", 0.4); word(b.textContent ?? "", x + 2.275, 33.75, 1.7, "#eff3ff", "center", 600); });
-      all(".circuit button").forEach((b, i) => { const y = 36.7 + i * 4.9; block(27.5, y, 5.6, 3.4, on(b) ? "#2746b8" : "#161c33", 0.4); c.strokeStyle = "#8e9be0"; c.lineWidth = 0.14; c.beginPath(); c.roundRect(27.57, y + 0.07, 5.46, 3.26, 0.4); if (!on(b)) c.stroke(); word(b.textContent ?? "", 30.3, y + 1.75, 1.9, "#eff3ff", "center", 600); });
-      c.save(); const k = Math.min(10.8 / 120, 8.3 / 60); c.translate(33.1 + (10.8 - 120 * k) / 2, 36.7 + (8.3 - 60 * k) / 2); c.scale(k, k);
-      for (const p of all(".circuit svg path") as unknown as SVGPathElement[]) { const body = p.classList.contains("body"), d = new Path2D(p.getAttribute("d") ?? ""); c.strokeStyle = body ? "#c9d3fb" : p.classList.contains("hot") ? "#8fb0ff" : "#8e9be0"; c.lineWidth = 2.4; if (body && !p.classList.contains("arc")) { c.fillStyle = "#c9d3fb"; c.fill(d); } c.stroke(d); }
-      c.restore(); const out = all(".circuit output")[0]; disc(45.7, 40.85, 1.75, out?.classList.contains("hot") ? "#2746b8" : "", "#8e9be0"); word(out?.textContent ?? "", 45.7, 40.9, 1.9, "#eff3ff", "center", 650);
-    }
+    const windows: Record<string, () => void> = {
+      info: () => {
+        frame("info", "About ACEL", 3.5, 3.5, 46, 20.5); face(2.95, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.03px"; c.textAlign = "left";
+        const lines = [""]; for (const part of [...about.split(" "), "More"]) { const line = `${lines.at(-1)} ${part}`.trim(); if (wide(line) > 41.2) lines.push(part); else lines[lines.length - 1] = line; }
+        lines.forEach((line, i) => {
+          const y = 11.27 + i * 3.304, rest = i === lines.length - 1 ? line.slice(0, -4) : line; c.fillStyle = "#eff3ff"; c.fillText(rest, 5.9, y);
+          if (rest !== line) { const x = 5.9 + wide(rest); c.fillStyle = "#8fb0ff"; c.fillText("More", x, y); c.fillRect(x, y + 1.4, wide("More"), 0.22); }
+        }); c.letterSpacing = "0px";
+      },
+      calendar: () => {
+        frame("calendar", "Calendar", 51.5, 3.5, 45, 43); face(2.7, 700, "Sofia Sans Semi Condensed Variable"); c.fillStyle = "#eff3ff"; c.textAlign = "left"; c.fillText(page?.querySelector("[data-month]")?.textContent ?? "", 56.7, 11.2); const title = wide(page?.querySelector("[data-month]")?.textContent ?? ""); icon("M12 5l-5 5 5 5", 53.3, 9.9, 2.6, "#c9d3fb"); icon("M8 5l5 5-5 5", 57.3 + title, 9.9, 2.6, "#c9d3fb");
+        { // the next event, cut off where the month begins, as in the window itself
+        let coming = all(".calendar .coming")[0]?.textContent ?? ""; const room = 94.5 - (56.7 + title + 5.4); face(1.9, 550);
+        if (wide(coming) > room) { while (coming && wide(`${coming}…`) > room) coming = coming.slice(0, -1); coming = coming ? `${coming.trimEnd()}…` : ""; }
+        word(coming, 94.5, 11.3, 1.9, "#c9d3fb", "right");
+      }
+        const days = all(".calendar li button"), first = parseInt((days[0]?.parentElement as HTMLElement | undefined)?.style.gridColumnStart || "1") - 1, across = (i: number) => 53.5 + (41 / 7) * ((i % 7) + 0.5), high = 30.6 / (Math.ceil((first + days.length) / 7) + 1), down = (row: number) => 14.1 + high * (row + 0.5);
+        ["S", "M", "T", "W", "T", "F", "S"].forEach((d, i) => word(d, across(i), down(0), 2.1, "#c9d3fb", "center", 650));
+        days.forEach((d, i) => {
+          const n = first + i, x = across(n), y = down(1 + Math.floor(n / 7)), now = d.hasAttribute("aria-current"), mark = d.classList;
+          if (now) disc(x, y, 2.1, "#2746b8"); else if (mark.contains("feast")) disc(x, y, 2.02, "", "#8e9be0");
+          word(`${i + 1}`, x, y, 2.1, "#eff3ff", "center", now ? 700 : 550); if (mark.contains("event")) { c.fillStyle = "#8fb0ff"; c.fillRect(x - 0.4, y + 0.95, 0.8, 0.8); }
+        });
+      },
+      logic: () => {
+        frame("logic", "Logic gate", 25.5, 26, 24, 20.5); const on = (e?: HTMLElement) => e?.getAttribute("aria-pressed") === "true";
+        all(".gates button").forEach((b, i) => { const x = 27.5 + i * 5.15; block(x, 32.2, 4.55, 3, on(b) ? "#2746b8" : "#232b49", 0.4); word(b.textContent ?? "", x + 2.275, 33.75, 1.7, "#eff3ff", "center", 600); });
+        all(".circuit button").forEach((b, i) => { const y = 36.7 + i * 4.9; block(27.5, y, 5.6, 3.4, on(b) ? "#2746b8" : "#161c33", 0.4); c.strokeStyle = "#8e9be0"; c.lineWidth = 0.14; c.beginPath(); c.roundRect(27.57, y + 0.07, 5.46, 3.26, 0.4); if (!on(b)) c.stroke(); word(b.textContent ?? "", 30.3, y + 1.75, 1.9, "#eff3ff", "center", 600); });
+        c.save(); const k = Math.min(10.8 / 120, 8.3 / 60); c.translate(33.1 + (10.8 - 120 * k) / 2, 36.7 + (8.3 - 60 * k) / 2); c.scale(k, k);
+        for (const p of all(".circuit svg path") as unknown as SVGPathElement[]) { const body = p.classList.contains("body"), d = new Path2D(p.getAttribute("d") ?? ""); c.strokeStyle = body ? "#c9d3fb" : p.classList.contains("hot") ? "#8fb0ff" : "#8e9be0"; c.lineWidth = 2.4; if (body && !p.classList.contains("arc")) { c.fillStyle = "#c9d3fb"; c.fill(d); } c.stroke(d); }
+        c.restore(); const out = all(".circuit output")[0]; disc(45.7, 40.85, 1.75, out?.classList.contains("hot") ? "#2746b8" : "", "#8e9be0"); word(out?.textContent ?? "", 45.7, 40.9, 1.9, "#eff3ff", "center", 650);
+      },
+    };
+    // Where the visitor has moved them, and the one used last on top.
+    all(".window").sort((a, b) => +a.style.zIndex - +b.style.zIndex).forEach((el) => {
+      const id = Object.keys(windows).find((w) => el.classList.contains(w)), [x = 0, y = 0] = el.style.translate.split(" ").map((v) => parseFloat(v) || 0);
+      if (id) { c.save(); c.translate(x, y); windows[id](); c.restore(); }
+    });
     block(0, 50.05, 100, 6.2, "rgba(13,22,64,0.84)", 0); icon("M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0", 2.7, 51.75, 2.8, "#eff3ff");
     if (logo.complete && logo.naturalWidth) { c.imageSmoothingQuality = "high"; c.drawImage(logo, 38.8, 50.95, 4.4, 4.4); }
     ["info", "calendar", "logic"].forEach((id, i) => { const x = 47 + i * 6; icon(path(id), x - 1.4, 51.75, 2.8, "#eff3ff"); if (has(id)) block(x - 0.97, 55.05, 1.94, 0.3, "#c9d3fb", 0.15); });
@@ -369,13 +380,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (dialState === face) return;
     dialState = face;
     const d = dial.c; d.fillStyle = state === "off" ? "#050607" : "#17246b"; d.fillRect(0, 0, 256, 256);
-    if (state !== "off") { d.textAlign = "center"; d.fillStyle = "#eff3ff"; d.font = font(104, 700); d.fillText(`${Math.round(facts.officers * counted)}`, 128, 146); d.fillStyle = "#c9d3fb"; d.font = font(25); d.fillText("officers", 128, 184); }
+    if (state !== "off") { d.textAlign = "center"; d.fillStyle = "#eff3ff"; d.font = font(104, 700); d.fillText(`${Math.round(facts.officers * counted)}`, 128, 146); d.fillStyle = "#c9d3fb"; d.font = font(25); d.fillText(facts.officers === 1 ? "officer" : "officers", 128, 184); }
     dial.map.needsUpdate = true;
   }
 
   // ----- journey -----
   const still = matchMedia("(prefers-reduced-motion: reduce)"), pointed = matchMedia("(pointer: fine)").matches;
-  type Key = { y: number; shot: Shot; rest: boolean };
+  type Key = { y: number; shot: Shot; rest: boolean; stop: Stop };
   let keys: Key[] = [], marks: Record<string, [number, number]> = {}, W = 1, H = 1, tall = false, end = 1;
   const pose = (s: Shot) => {
     const [x, y, w, h] = tall ? s.tall : s.wide, a = W / H;
@@ -383,6 +394,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     return [...s.at.toArray(), ...s.from.clone().multiplyScalar(d).toArray(), x + w / 2 - 0.5, y + h / 2 - 0.5, s.dim, s.light];
   };
   let poses: number[][] = [], slopes: number[][] = [];
+  let halt: { stop: Stop; part: number } | undefined; // where on the journey the camera was when the window began to change
   let u = 1; // the unit of every size and distance given in code (src/lib/opening.ts)
   let deskWidth = 1000, menu = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
   function measure() {
@@ -393,8 +405,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       marks[el.dataset.part!] = [top, Math.max(top + 1, top + box.height - innerHeight)];
     }
     end = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    keys = stops.filter((s) => !(direct && s.shot === "power")).map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at + (s.onward ? innerHeight * 0.5 : 0)), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest }; });
+    keys = stops.filter((s) => !(direct && s.shot === "power")).map((s) => { const [a, b] = marks[s.part] ?? [0, 1]; return { y: Math.min(end, a + (b - a) * s.at + (s.onward ? innerHeight * 0.5 : 0)), shot: shots[(tall && s.tall) || s.shot], rest: !!s.rest, stop: s }; });
     for (let i = 1; i < keys.length; i++) keys[i].y = Math.max(keys[i].y, keys[i - 1].y + 1);
+    // Zoomed or turned: some sections find their new length only a little later, so the camera is put back at its stop each time.
+    const i = halt && performance.now() < turning ? keys.findIndex((k) => k.stop === halt!.stop) : -1;
+    if (i >= 0 && i < keys.length - 1) at = keys[i].y + halt!.part * (keys[i + 1].y - keys[i].y);
     const [, , rw, rh] = tall ? shots.monitor.tall : shots.monitor.wide;
     deskWidth = Math.round(Math.min(W * rw, H * rh * 1.775)); document.documentElement.style.setProperty("--dw", `${deskWidth}px`);
     poses = keys.map((k) => pose(k.shot));
@@ -503,7 +518,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const calm = () => performance.now() - moved;
   /** Starting, shutting down or flying: nothing on the computer can be pressed. */
   const busy = () => closing > 0 || hop > 0 || dive > 0 || (boot > 0 && boot < BOOT);
-  const button = inTower(1.9, -0.55, 5.2), knob = [0, 0];
+  const knobRing = gltf.scene.getObjectByName("glow_power"), button = knobRing ? new T.Box3().setFromObject(knobRing).getCenter(new T.Vector3()) : inTower(1.9, -0.55, 5.2), knob = [0, 0];
   /** The camera rests at the power button. */
   const atButton = () => !still.matches && !menu && Math.abs(top - 0.64) < 0.12;
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
@@ -545,7 +560,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     let y = at;
     if (still.matches) { // No travel: cut to the part whose section is on screen.
       const part = [...stops].reverse().find((s) => s.part !== "inside" && scrollY >= (marks[s.part]?.[0] ?? 0) - innerHeight * 0.5) ?? stops[0];
-      y = part.part === "top" ? 0 : keys[part.part === "join" ? stops.length - 1 : stops.findIndex((s) => s.part === part.part)].y;
+      y = part.part === "top" ? 0 : (part.part === "join" ? keys.at(-1)! : keys.find((k) => k.stop.part === part.part)!).y;
     }
     locate(y);
     if (hop > 0) { // fly straight from the last view to a part far away, in a gentle arc
@@ -761,11 +776,16 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     ratio = Math.min(devicePixelRatio, Math.max([small ? 1.75 : 2, 1.5, 1.15][Math.max(0, saving - 2)], pointed ? Math.sqrt(1e6 / (W * H)) : 0), Math.max(1, Math.sqrt(4e6 / (W * H))));
     const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted, turned = !still.matches && !!fitted && fitted.split(" ")[0] !== `${W}`; fitted = fit;
     // Turned or resized: src/lib/navigate.ts puts the page back at its place a little later. Until then the camera stays at the same point of the journey.
-    let i = 0; while (turned && i < keys.length - 2 && at > keys[i + 1].y) i++;
-    const part = turned ? (at - keys[i].y) / (keys[i + 1].y - keys[i].y) : 0;
+    if (turned) {
+      if (!halt || performance.now() >= turning) {
+        let i = 0; while (i < keys.length - 2 && at > keys[i + 1].y) i++;
+        const resting = keys.find((k) => k.rest && Math.abs(k.y - at) < 3); // a pixel beside its stop would be many in a larger window
+        halt = resting && resting !== keys.at(-1) ? { stop: resting.stop, part: 0 } : { stop: keys[i].stop, part: (at - keys[i].y) / (keys[i + 1].y - keys[i].y) };
+      }
+      turning = performance.now() + 900; chosen = undefined;
+    }
     if (changed) { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio, u); shownState = ""; }
     measure(); wake();
-    if (turned) { at = keys[i].y + part * (keys[i + 1].y - keys[i].y); turning = performance.now() + 900; chosen = undefined; }
     return changed;
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.16; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.08; wake(); };

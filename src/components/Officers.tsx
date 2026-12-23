@@ -73,6 +73,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     const title = section.querySelector<HTMLElement>("h2")!;
     const [base, live] = Array.from(svg.querySelectorAll("path"));
     const cards = Array.from(section.querySelectorAll<HTMLElement>(".officer"));
+    if (!cards.length) return;
     if (!plain) {
       section.classList.add("sideways");
       const HOLD = 0.95; // the last 5% lets the signal turn back down
@@ -81,11 +82,11 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
 
       const measure = () => {
         // As many officers as fit side by side; the first group stands in the middle on arrival.
-        const step = cards[1].offsetLeft - cards[0].offsetLeft, wide = cards[0].offsetWidth;
-        group = innerWidth < innerHeight ? 1 : Math.max(1, Math.floor((innerWidth * 0.94 - wide) / step) + 1);
+        const wide = cards[0].offsetWidth, step = cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : wide; // there may be only one
+        group = innerWidth < innerHeight ? 1 : Math.min(cards.length, Math.max(1, Math.floor((innerWidth * 0.94 - wide) / step) + 1));
         track.style.paddingInline = `${(innerWidth - wide - step * (group - 1)) / 2}px`;
         const W = track.offsetWidth, H = track.clientHeight, V = innerWidth;
-        travel = W - V; pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
+        travel = Math.max(0, W - V); pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
         const end = W - V * 0.05, c = 28 * unit(), high = cards.find((card) => !card.matches(".picked"))!.querySelector<HTMLElement>(".package")!.offsetHeight; // the selected one lies elsewhere
         const mids = cards.map((card) => ({ left: card.offsetLeft, right: card.offsetLeft + card.offsetWidth, y: card.offsetTop + high / 2 }));
         let y = mids[0].y;
@@ -113,7 +114,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         const rests = [0]; // the first group is in the middle from the start
         for (let i = group; i < mids.length; i += group) {
           const last = mids[Math.min(i + group, mids.length) - 1], x = (mids[i].left + last.right) / 2 - V / 2;
-          rests.push(HOLD * gsap.utils.clamp(0, 1, x / travel));
+          rests.push(HOLD * gsap.utils.clamp(0, 1, x / Math.max(1, travel)));
         }
         section.dataset.pace = String((pace / HOLD) * 1.3); section.dataset.rests = rests.map((f) => f.toFixed(4)).join(" ");
 
@@ -135,7 +136,8 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         cards.forEach((card, i) => { card.classList.toggle("on", i <= now); card.classList.toggle("now", i <= now && i > now - group); });
       };
 
-      const size = () => { measure(); section.style.height = `${travel * pace + innerHeight}px`; };
+      const far = () => Math.max(travel * pace, innerHeight * 0.3); // a few officers who all fit still get a part of the journey
+      const size = () => { measure(); section.style.height = `${far() + innerHeight}px`; };
       size();
       ScrollTrigger.addEventListener("refreshInit", size);
       const approach = ScrollTrigger.create({
@@ -143,7 +145,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         onUpdate: (s) => show(s.progress * (lead + reach)),
       });
       const pin = ScrollTrigger.create({
-        trigger: section, start: "top top", end: () => `+=${travel * pace}`,
+        trigger: section, start: "top top", end: () => `+=${far()}`,
         invalidateOnRefresh: true, onRefresh: (s) => update(s),
         onUpdate: (s) => update(s),
       });
@@ -161,7 +163,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         const card = el.closest<HTMLElement>(".officer");
         if (!card || !el.matches(":focus-visible") || section.querySelector(".picked")) return;
         const x = card.offsetLeft + card.offsetWidth / 2 - innerWidth / 2;
-        const run = gsap.utils.clamp(0, 1, x / travel);
+        const run = gsap.utils.clamp(0, 1, x / Math.max(1, travel));
         scrollTo({ top: pin.start + run * HOLD * (pin.end - pin.start), behavior: "instant" });
       };
       section.addEventListener("focusin", follow);

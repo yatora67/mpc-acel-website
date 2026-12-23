@@ -245,6 +245,8 @@ export function navigate(onMove: (part: string, step: number) => void) {
       const to = sections.find((s) => s.id && `#${s.id}` === location.hash), now = sections.find((s) => { const [a, b] = place(s); return scrollY >= a - 2 && scrollY <= b + 2; });
       if (to && now !== to) scrollTo(0, place(to)[0]);
       update(); later();
+      // The keyboard comes along, or the next Tab would lead back to the part that was left.
+      const left = document.activeElement?.closest("[data-part]"), here = to ?? spot?.el; if (left && here && left !== here) arrive(here);
     }, 60);
   };
   // Tabbing into a part that is not on screen brings the camera there.
