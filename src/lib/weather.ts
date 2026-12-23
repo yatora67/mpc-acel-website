@@ -116,31 +116,11 @@ export function atmosphere() {
       }`,
   });
 
-  // Rain on the lens: drops that show the room upside down. No rain gets inside the case
-  const lens = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { time: u.time, wet: u.wet, night: u.night, room: { value: null as T.Texture | null }, ratio: { value: 1.6 }, open: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false,
-    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-    fragmentShader: `uniform float time, wet, night, ratio, open; uniform sampler2D room; varying vec2 vUv;
-      ${noise} ${drops}
-      void main() {
-        vec2 p = vec2(vUv.x * ratio, vUv.y); vec2 far = abs(vUv - 0.5) * 2.0;
-        vec3 d = water(p, mix(0.16, 0.55, smoothstep(0.35, 1.0, max(far.x, far.y)))); if (d.z < 0.01) discard;
-        float rim = length(d.xy);
-        vec3 c = texture2D(room, clamp(vUv - d.xy * vec2(0.2, 0.3) * (0.6 + 0.4 * rim), 0.01, 0.99)).rgb;
-        c *= 1.0 - 0.45 * smoothstep(0.55, 1.0, rim) + 0.25 * smoothstep(0.1, -0.9, d.y);
-        c += smoothstep(0.24, 0.1, length(d.xy - vec2(-0.32, 0.42))) * mix(0.55, 0.2, night);
-        gl_FragColor = vec4(c, d.z * 0.8 * open);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  }));
-  lens.frustumCulled = false; lens.renderOrder = 99; lens.visible = false;
-
   let first = true;
   return {
-    u, pane, lens, look: now,
+    u, pane, look: now,
     /** Moves smoothly towards the given sky. `ease` is how much of the way to go this frame (1 = at once). */
-    update(sky: Sky, clock: number, ease: number, flash: number, night: number, view: T.Texture, ratio: number, open: number) {
+    update(sky: Sky, clock: number, ease: number, flash: number, night: number) {
       const k = first ? 1 : ease; first = false;
       lookAt(sky, goal);
       const clouds = Math.max(sky.cloud, sky.rain ? 0.98 : 0);
@@ -158,7 +138,6 @@ export function atmosphere() {
       u.sun.value.copy(now.sun).multiplyScalar(now.bright); u.shade.value.copy(now.shade).multiplyScalar(now.fill);
       const part = (sky.minute - sky.rise) / (sky.set - sky.rise), up = part > -0.04 && part < 1.04;
       u.height.value = up ? 0.27 + 0.36 * Math.max(0, Math.sin(Math.PI * part)) ** 0.7 : 0.6; u.side.value = up ? 0.3 + 0.2 * part : 0.42;
-      lens.visible = u.wet.value > 0.02 && open > 0.01; lens.material.uniforms.open.value = open; lens.material.uniforms.room.value = view; lens.material.uniforms.ratio.value = ratio;
     },
   };
 }

@@ -3,8 +3,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { dataFlow, traveller, finder } from "./parts";
-import { work } from "./content";
-import { route, type SectionId } from "./sections";
+import { about, work } from "./content";
+import { route, sections, type SectionId } from "./sections";
 import type { Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
@@ -117,7 +117,6 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   scene.add(gltf.scene);
   const room = { value: 1 }, power = { value: 0 }, night = { value: sky.night > 0.5 ? 1 : 0 };
   const aim = { night: night.value }, outdoors = atmosphere(), { cloud, sun, shade } = outdoors.u;
-  scene.add(outdoors.lens);
   let flash = 0, strike = 14;
   const blank = dark();
   const dayMaps = names.map((_, i) => ({ value: hours.day?.maps[i] ?? blank })), nightMaps = names.map((_, i) => ({ value: hours.night?.maps[i] ?? blank }));
@@ -214,7 +213,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
   let facts: Facts = { officers: 17, net: "ask", picks: 0 }, drawn = "", dialState = "";
   // Starting up: black screen, the logo with a ring of turning dots, then the desktop.
   const BOOT = 3, CLOSE = 2.8, HANDOVER = 2.6, logo = new Image();
-  let boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
+  let counted = 0, boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
   function ring(since: number, y: number) { // the dots chase each other: quick over the top, slow at the bottom
     const { c } = big; c.fillStyle = "#eff3ff";
     for (let i = 0; i < 6; i++) {
@@ -222,9 +221,27 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       if (t > 0) { c.beginPath(); c.arc(960 + Math.cos(angle) * 48, y + Math.sin(angle) * 48, 7.5, 0, 7); c.fill(); }
     }
   }
+  /** A still copy of the desktop (src/components/Desktop.tsx) for when the monitor is seen from another part. */
+  function paintDesktop(c: CanvasRenderingContext2D) {
+    const text = (s: string, x: number, y: number, px: number, colour: string, weight = 600) => { c.font = font(px, weight); c.fillStyle = colour; c.fillText(s, x, y); };
+    const block = (x: number, y: number, w: number, h: number, colour: string, r = 15) => { c.fillStyle = colour; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+    c.textAlign = "left"; block(96, 96, 960, 440, "#eff3ff"); block(96, 96, 960, 64, "#dfe6fb"); text("About ACEL", 130, 140, 32, "#17246b");
+    let line = "", y = 250;
+    c.font = font(66, 700);
+    for (const word of about.split(" ")) { if (c.measureText(`${line}${word}`).width > 850) { text(line, 150, y, 66, "#17246b", 700); line = ""; y += 72; } line += `${word} `; }
+    text(line, 150, y, 66, "#17246b", 700);
+    c.textAlign = "center";
+    sections.filter((s) => "icon" in s).forEach((s, i) => {
+      const x = 157 + (i % 3) * 138, top = 596 + Math.floor(i / 3) * 170; block(x - 42, top, 84, 84, "#eff3ff", 19); text(s.name, x, top + 116, 26, "#eff3ff");
+      c.save(); c.translate(x - 25, top + 17); c.scale(2.5, 2.5); c.strokeStyle = "#2746b8"; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(s.icon)); c.restore();
+    });
+    block(0, 984, 1920, 96, "rgba(13,22,64,0.82)", 0); if (logo.complete && logo.naturalWidth) c.drawImage(logo, 930, 1002, 60, 60);
+    c.textAlign = "right"; const m = sky.minute; text(`${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`, 1880, 1044, 32, "#eff3ff");
+    c.textAlign = "left";
+  }
   function paintScreens() {
-    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", key = `${state}${facts.officers}`;
-    if (state === "boot" || state === "closing" ? clock - painted < 1 / 30 : key === drawn) return;
+    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", away = state === "on" && !menu && Math.abs(through("about", at) - 0.5) > 1.4, key = `${state}${facts.officers}${away ? sky.minute : ""}`;
+    if (state === "boot" || state === "closing" ? clock - painted < 1 / 30 : key === drawn) return paintDial(state, key);
     painted = clock; drawn = key;
     const { c } = big, W = c.canvas.width, u = W / 1920;
     c.setTransform(u, 0, 0, u, 0, 0); c.globalAlpha = 1;
@@ -250,11 +267,16 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       const t = CLOSE - closing; c.globalAlpha = clamp(t / 0.3, 0, 1) * clamp((closing - 0.35) / 0.3, 0, 1);
       ring(t + 1, 470); c.font = font(64); c.textAlign = "center"; c.fillText("Shutting down", 960, 640); c.textAlign = "left"; c.globalAlpha = 1;
     }
+    if (away) paintDesktop(c);
     big.map.needsUpdate = true;
-    if (dialState === key) return;
-    dialState = key;
+    paintDial(state, key);
+  }
+  function paintDial(state: string, key: string) {
+    const face = `${key}${Math.round(facts.officers * counted)}`;
+    if (dialState === face) return;
+    dialState = face;
     const d = dial.c; d.fillStyle = state === "off" ? "#050607" : "#17246b"; d.fillRect(0, 0, 256, 256);
-    if (state !== "off") { d.textAlign = "center"; d.fillStyle = "#eff3ff"; d.font = font(104, 700); d.fillText(`${facts.officers}`, 128, 146); d.fillStyle = "#c9d3fb"; d.font = font(25); d.fillText("officers", 128, 184); }
+    if (state !== "off") { d.textAlign = "center"; d.fillStyle = "#eff3ff"; d.font = font(104, 700); d.fillText(`${Math.round(facts.officers * counted)}`, 128, 146); d.fillStyle = "#c9d3fb"; d.font = font(25); d.fillText("officers", 128, 184); }
     dial.map.needsUpdate = true;
   }
 
@@ -333,7 +355,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
       const [a, b] = marks[id] ?? [0, 1];
       if (y < a - 2) return;
       target = i; on = y <= b + 2 ? id : undefined;
-      if (!on && i < route.length - 1) { const f = clamp((y - b) / (marks[route[i + 1]][0] - b), 0, 1); target = i + ease(clamp(f * 1.2, 0, 1)); strength = Math.min(1, Math.sin(f * Math.PI) * 2); }
+      if (!on && i < route.length - 1) { const f = clamp((y - b) / (marks[route[i + 1]][0] - b) / (id === "about" ? 0.5 : 1), 0, 1); if (id === "about" && f === 1 && !hop && !far) awake.add("officers"); target = i + ease(clamp(f * 1.2, 0, 1)); strength = Math.min(1, Math.sin(f * Math.PI) * 2); }
     });
     const step = clamp(Math.floor(through("work", y) * 3), 0, 2);
     if (!hop && !far && !still.matches) route.forEach((id) => { // everything passed since the last frame counts
@@ -424,7 +446,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     // Far lightning: a soft glow now and then, never a strobe, and none with reduced motion.
     if (sky.storm && !still.matches && clock > strike) { flash = 1; strike = clock + 14 + Math.random() * 18; }
     flash = Math.max(0, flash - dt * 0.9);
-    outdoors.update(sky, still.matches ? 20 : clock, still.matches ? 1 : 1 - Math.exp(-dt * 1.5), flash, night.value, behind.texture, W / H, 1 - inside * (1 - away));
+    outdoors.update(sky, still.matches ? 20 : clock, still.matches ? 1 : 1 - Math.exp(-dt * 1.5), flash, night.value);
     scene.environmentIntensity = T.MathUtils.lerp(0.25 + 0.75 * Math.min(1.1, (shade.value.r + shade.value.g + shade.value.b) / 2.4), 1, night.value);
     air.weather(night.value, outdoors.look.beam, outdoors.look.sun);
     lightsIn = !litUp ? 0 : Math.min(1, lightsIn + dt * 2); power.value = on * lightsIn; renderer.toneMappingExposure = (outdoors.look.exposure + 0.22 * flash) * T.MathUtils.lerp(now[9], 1, night.value * 0.5);
@@ -474,11 +496,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     flow.update(clock, still.matches ? 0 : on, awake);
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
-    held = mouse && !menu && !hop ? find(...mouse) : undefined;
-    if (held && already(held)) held = undefined;
-    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); } }
+    held = mouse && !hop && (!menu || far > 0.9) ? find(...mouse) : undefined;
+    if (held && (menu ? !held.go || held.go === "power" : already(held))) held = undefined;
+    if (held?.id !== was?.id) for (const a of document.querySelectorAll("[data-part-link]")) a.classList.toggle("hot", !!held && menu && a.getAttribute("data-part-link") === held.go);
+    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held && !menu); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); } }
     if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - hintWidth - 12)}px ${mouse[1] > innerHeight - 64 ? mouse[1] - 48 : mouse[1] + 20}px`;
     point(y, dt);
+    counted = still.matches || far > 0.5 ? 1 : awake.has("officers") ? Math.min(1, counted + dt / 0.9) : 0;
     paintScreens();
     if (drive && rest) {
       const plug = still.matches ? 1 : ease(clamp((through("join", y) - 0.08) / 0.34, 0, 1));
@@ -543,12 +567,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, signal, fail
     measure(); wake();
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
-  const idle = (e: Event) => menu || !!(e.target as HTMLElement).closest?.("a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
+  // In the open menu the computer itself can be pressed too, next to the labels.
+  const idle = (e: Event) => !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   const press = (e: MouseEvent) => {
     if (idle(e) || getSelection()?.toString()) return;
     const part = find(e.clientX, e.clientY);
-    if (!part || already(part)) return;
+    if (!part || (menu ? !part.go || part.go === "power" : already(part))) return;
     lamp.position.copy(part.at); beat = 1; wake();
     if (!part.go) { rush = 1; return; }
     if (part.id === "port" && Math.abs(through("join", at) - 0.25) < 0.3) { scrollTo({ top: marks.join[1], behavior: "smooth" }); return; } // already there: push it in

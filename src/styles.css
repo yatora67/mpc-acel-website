@@ -75,7 +75,7 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .parts nav a { display: block; text-decoration: none; }
 .parts b { display: block; font: 700 min(3.25rem, 6.6svh) / 1 "Sofia Sans Semi Condensed Variable", system-ui, sans-serif; letter-spacing: -0.02em; }
 .parts nav span { color: var(--sky); font-weight: 500; }
-.parts nav a:hover b, .parts [aria-current] b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.14em; }
+.parts nav a:is(:hover, .hot) b, .parts [aria-current] b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.14em; }
 .parts [data-part-link="about"] { position: fixed; left: var(--x, 20vw); top: var(--y, 50vh); translate: -50% -50%; text-align: center; }
 .parts .ends { position: fixed; right: var(--margin); bottom: 1.25rem; display: flex; gap: 1.75rem; }
 .parts .ends > * { padding: 0.6rem 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
@@ -228,7 +228,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 :root:has(.parts[open]) .trace span { visibility: hidden; }
 
 /* Memory */
-.work { height: 250vh; height: 250svh; }
+.work { height: 200vh; height: 200svh; }
 .work .hold { display: grid; align-items: center; }
 .work ul { width: calc(var(--col) * 6); display: grid; gap: clamp(0.75rem, 2.6svh, 2.25rem); }
 .work li { opacity: 0.68; transition: opacity 0.4s; }
@@ -240,7 +240,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 /* Network card and storage drive */
 .sheet .hold { display: grid; align-items: center; }
-.travel .sheet { height: calc(125vh + var(--reel, 0px)); height: calc(125svh + var(--reel, 0px)); }
+.travel .sheet { height: calc(110vh + var(--reel, 0px)); height: calc(110svh + var(--reel, 0px)); }
 .panel { width: calc(var(--col) * 5); overflow-wrap: anywhere; }
 .travel .panel { display: flex; flex-direction: column; max-height: calc(100svh - var(--bar) - 4rem); }
 .travel .reel { min-height: 0; overflow: hidden; padding-inline: 8px; margin-inline: -8px; } /* room for the focus line */
@@ -359,7 +359,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 /* Officers: sideways while scrolling */
 .officers.sideways { padding: 0; }
-.sideways .hold { padding: 0; overflow: clip; }
+.sideways .hold { padding: 0; overflow: clip; touch-action: pan-y; }
 .sideways .track { display: flex; align-items: center; width: max-content; height: 100%; padding-inline: var(--edge) 16vw; will-change: transform; }
 .sideways .track-trace { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .sideways h2 { position: relative; width: 4.6em; padding: 0 2rem 0 0; margin: 0 5vw 0 0; align-self: flex-end; padding-bottom: 6vh; }
@@ -428,7 +428,11 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .sideways .officer { width: min(40vh, 68vw); }
   .officers:not(.sideways) .track > ol { justify-content: center; padding-inline: var(--margin); }
   .sideways .track > ol { gap: 1vw; }
-  .sideways h2 { width: 3.6em; padding-bottom: 6svh; }
+  /* The heading stays above the row, and the row starts with the first officer in the middle */
+  .sideways .track { padding-inline: calc(50vw - min(20vh, 34vw)) calc(50vw - min(20vh, 34vw)); }
+  .sideways h2 { position: absolute; left: var(--margin); top: calc(var(--bar) + 2.5svh); width: auto; margin: 0; padding: 0; font-size: min(9.6vw, 5svh); white-space: nowrap; translate: var(--held, 0); }
+  .sideways .track::before { display: none; }
+  .sideways .hold::before { content: ""; position: absolute; inset: 0 0 auto; height: 34svh; background: linear-gradient(180deg, rgb(13 22 64 / 0.92) 40%, rgb(13 22 64 / 0)); }
 }
 
 @media (max-height: 559.98px) and (orientation: landscape) {
@@ -448,6 +452,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .parts .ends { bottom: 0.5rem; }
   .travel .cue { left: auto; right: max(0.75rem, env(safe-area-inset-right)); bottom: 0.75rem; translate: none; width: 8.4rem; padding: 0.5rem 0.75rem; font-size: 0.95rem; line-height: 1.2; white-space: normal; }
   h1 { font-size: min(8.1vw, 12.5svh); }
+  .finale .machine::before { background: linear-gradient(90deg, rgb(13 22 64 / 0.95) 30%, rgb(13 22 64 / 0.8) 48%, rgb(13 22 64 / 0) 72%); }
   .invite { top: calc(var(--bar) + 4svh); }
   .join h2 { font-size: 16svh; }
   .join p { margin-top: 0.7rem; font-size: 1.05rem; }

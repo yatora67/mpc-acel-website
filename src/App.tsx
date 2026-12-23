@@ -42,12 +42,20 @@ export default function App() {
     loadFiles().then(setFiles).catch(() => setFailed((f) => ({ ...f, files: true }))).finally(() => setFilesBusy(false));
   };
   const [here, setHere] = useState("top");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, showMenu] = useState(false);
+  // The phone's back button closes the menu instead of leaving the site.
+  const setMenuOpen = (open: boolean) => {
+    if (open && !menuOpen) history.pushState({ menu: true }, "");
+    if (!open && history.state?.menu) history.back();
+    showMenu(open);
+  };
+  useEffect(() => { const back = () => { if (!history.state?.menu) showMenu(false); }; addEventListener("popstate", back); return () => removeEventListener("popstate", back); }, []);
   const place = useRef<((spots: Spots) => void) | null>(null);
   // The monitor says goodbye first. Without 3D or motion it goes straight back to the start.
   const shutDown = useRef<((done: () => void) => boolean) | null>(null);
   const turnOff = () => {
-    setMenuOpen(false); setCue(false);
+    if (history.state?.menu) history.replaceState(null, "");
+    showMenu(false); setCue(false);
     const start = () => document.querySelector<HTMLElement>(".mark")!.click();
     if (!shutDown.current?.(start)) start();
   };
@@ -82,12 +90,13 @@ export default function App() {
       setHere(el?.dataset.part ?? "top");
     };
     const turned = () => { if (innerWidth === wide) return; wide = innerWidth; if (spot) { const r = spot[0].getBoundingClientRect(); scrollTo(0, scrollY + r.top + spot[1] * r.height); } look(); };
-    if (plain) { addEventListener("scroll", look, { passive: true }); addEventListener("resize", turned); }
+    let settled = 0;
+    if (plain) { addEventListener("scroll", look, { passive: true }); addEventListener("resize", turned); settled = requestAnimationFrame(look); }
     // The layout changed under the visitor: go back to what they were looking at.
     if (left) { ScrollTrigger.refresh(); (left.offsetHeight ? left : document.getElementById("officers"))?.scrollIntoView({ block: left.matches(".officer") ? "center" : "start", behavior: "instant" }); if (plain) look(); }
     // Whoever pressed a button that is gone now continues from the part they were at.
     if (document.activeElement === document.body || document.activeElement?.closest("#startup")) { const part = left?.closest<HTMLElement>("[data-part]"); if (part) { part.tabIndex = -1; part.focus({ preventScroll: true }); } }
-    return () => { journey.current?.end(); journey.current = undefined; removeEventListener("scroll", look); removeEventListener("resize", turned); };
+    return () => { journey.current?.end(); journey.current = undefined; cancelAnimationFrame(settled); removeEventListener("scroll", look); removeEventListener("resize", turned); };
   }, [plain]);
   useEffect(() => {
     const moved = () => { aim.current = ""; };

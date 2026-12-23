@@ -1,16 +1,10 @@
 import { useRef, useState } from "react";
 import type { Sky } from "../lib/sky";
 import { about } from "../lib/content";
+import { sections } from "../lib/sections";
 
 /** The programs on the desktop. Opening one travels to the part that runs it. */
-const apps = [
-  ["officers", "Officers", "M7.500 9.500a3 3 0 1 0 0-6a3 3 0 0 0 0 6M2 16.500c0-3 2.500-4.500 5.500-4.500s5.500 1.500 5.500 4.500M13 3.800a3 3 0 0 1 0 5.400M15 12.400c2 .5 3 2 3 4.100"],
-  ["work", "What we do", "M3 6h14v9.500H3zM7.500 6V3.500h5V6M3 10.500h14"],
-  ["announcements", "News", "M3 8v4h3l7 4V4L6 8zM15.500 7.500a4 4 0 0 1 0 5"],
-  ["connect", "Connect", "M2.500 8a11 11 0 0 1 15 0M5 11a7.300 7.300 0 0 1 10 0M7.600 13.800a3.600 3.600 0 0 1 4.800 0M10 16.600v.1"],
-  ["shop", "Shop", "M4 7h12l1 10H3zM7 9V6a3 3 0 0 1 6 0v3"],
-  ["files", "Files", "M2.500 5h5l1.800 2h8.200v9h-15z"],
-];
+const apps = sections.filter((s) => "icon" in s);
 
 type Id = "info" | "calendar" | "logic";
 const titles: Record<Id, string> = { info: "About ACEL", calendar: "Calendar", logic: "Logic gate" };
@@ -124,7 +118,7 @@ export default function Desktop({ sky, openMenu, turnOff }: { sky: Sky; openMenu
       {frame("calendar", <Calendar />)}
       {frame("logic", <Logic />)}
       <nav className="apps" aria-label="Open">
-        {apps.map(([id, name, icon]) => <a key={id} href={`#${id}`} draggable={false}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={icon} /></svg>{name}</a>)}
+        {apps.map(({ id, name, icon }) => <a key={id} href={`#${id}`} draggable={false}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={icon} /></svg>{name}</a>)}
       </nav>
       <div className="taskbar">
         <button type="button" className="off" aria-label="Turn off" title="Turn off" onClick={turnOff}><Icon name="power" /></button>

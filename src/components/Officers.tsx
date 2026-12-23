@@ -25,19 +25,20 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
     const cards = Array.from(section.querySelectorAll<HTMLElement>(".officer"));
     if (!plain) {
       section.classList.add("sideways");
+      const HOLD = 0.95; // the last 5% lets the signal turn back down
       let pace = 1, lead = 0, drop = 0, total = 0, travel = 0;
       let stops: number[] = [];
 
       const measure = () => {
         const W = track.scrollWidth, H = track.clientHeight, V = innerWidth;
         travel = W - V; pace = V < innerHeight ? 0.8 : 0.6; // page distance per screen distance
-        const start = V * 0.05, end = W - V * 0.05, c = 28;
+        const end = W - V * 0.05, c = 28;
         const mids = cards.map((card) => {
           const p = card.querySelector<HTMLElement>(".package")!;
           return { left: card.offsetLeft + p.offsetLeft, right: card.offsetLeft + p.offsetLeft + p.offsetWidth, y: card.offsetTop + p.offsetTop + p.offsetHeight / 2 };
         });
         let y = mids[0].y;
-        let d = `M${start} 0V${y - c}L${start + c} ${y}`;
+        let d = `M-40 ${y}H${mids[0].left + 1}`; // the signal comes in from the side and reaches the first officer on arrival
         const leadPath = d;
         mids.forEach((mid, i) => {
           d += `H${mid.right}`;
@@ -56,6 +57,14 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
         total = live.getTotalLength();
         drop = H - y - c;
         live.style.strokeDasharray = `${total}`;
+
+        // Where scrolling rests: on a phone at every officer, on a wide screen at every group that fits.
+        const group = V < innerHeight ? 1 : Math.max(1, Math.floor(V / (mids[1].left - mids[0].left))), rests = [0];
+        for (let i = 0; i < mids.length; i += group) {
+          const last = mids[Math.min(i + group, mids.length) - 1], x = (mids[i].left + last.right) / 2 - V / 2;
+          rests.push(HOLD * gsap.utils.clamp(0, 1, x / travel));
+        }
+        section.dataset.rests = [...new Set(rests.map((f) => f.toFixed(4)))].join(" ");
 
         // How far along the trace each officer sits, found by bisection.
         stops = mids.map(({ left }) => {
@@ -77,7 +86,6 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       const size = () => { measure(); section.style.height = `${travel * pace + innerHeight}px`; };
       size();
       ScrollTrigger.addEventListener("refreshInit", size);
-      const HOLD = 0.95; // the last 5% lets the signal turn back down
       const approach = ScrollTrigger.create({
         trigger: section, start: "top 65%", end: "top top",
         onUpdate: (s) => show(s.progress * lead),
@@ -90,7 +98,7 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       function update(s: ScrollTrigger) {
         const run = Math.min(1, s.progress / HOLD);
         const fall = Math.max(0, (s.progress - HOLD) / (1 - HOLD));
-        gsap.set(track, { x: -travel * run });
+        gsap.set(track, { x: -travel * run }); track.style.setProperty("--held", `${travel * run}px`);
         if (s.progress > 0) show(lead + (total - drop - lead) * run + drop * fall);
         else show(approach.progress * lead);
       }
@@ -106,8 +114,24 @@ export default function Officers({ officers, plain }: { officers: Officer[]; pla
       };
       section.addEventListener("focusin", follow);
 
+      // The row lies sideways, so a finger or a trackpad can also push it sideways.
+      let from: [number, number] | undefined, sideways = false;
+      const push = (dx: number) => scrollBy({ top: dx * pace / HOLD, behavior: "instant" });
+      const down = (e: TouchEvent) => { from = [e.touches[0].clientX, e.touches[0].clientY]; sideways = false; };
+      const drag = (e: TouchEvent) => {
+        if (!from || e.touches.length > 1) return;
+        const { clientX: x, clientY: y } = e.touches[0], dx = from[0] - x;
+        if (!sideways && Math.abs(dx) < 8) return;
+        if (!sideways && Math.abs(from[1] - y) > Math.abs(dx)) { from = undefined; return; }
+        sideways = true; if (e.cancelable) e.preventDefault();
+        push(dx * 1.3); from = [x, y];
+      };
+      const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); push(e.deltaX); } };
+      section.addEventListener("touchstart", down, { passive: true }); section.addEventListener("touchmove", drag, { passive: false }); section.addEventListener("wheel", wheel, { passive: false });
+
       return () => {
-        section.removeEventListener("focusin", follow);
+        section.removeEventListener("focusin", follow); delete section.dataset.rests;
+        section.removeEventListener("touchstart", down); section.removeEventListener("touchmove", drag); section.removeEventListener("wheel", wheel);
         approach.kill();
         pin.kill();
         ScrollTrigger.removeEventListener("refreshInit", size);

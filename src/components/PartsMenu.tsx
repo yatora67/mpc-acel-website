@@ -27,7 +27,7 @@ export default function PartsMenu({ here, open, setOpen, place, turnOff }: { tur
     };
   }, [place]);
   return (
-    <dialog ref={box} className="parts" aria-label="Menu" onClose={() => setOpen(false)} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
+    <dialog ref={box} className="parts" aria-label="Menu" onClose={() => setOpen(false)} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) box.current!.close(); }}>
       <svg aria-hidden="true">
         {parts.slice(1).map(({ id }) => <g key={id}><path data-wire={id} pathLength={1} /><circle data-dot={id} r={5} /></g>)}
       </svg>

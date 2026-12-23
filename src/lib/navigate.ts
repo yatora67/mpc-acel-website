@@ -1,8 +1,16 @@
 import gsap from "gsap";
 
 type Range = [from: number, to: number];
-/** Where the camera may rest inside a section (0 to 1), and where its content shows. Everything else is one full rest. */
-const RESTS: Record<string, Range[]> = { top: [[0, 0], [0.55, 0.72]], inside: [[1, 1]], join: [[0, 0.5], [1, 1]] };
+/** Where the camera may rest inside a section (0 to 1). One scroll step goes to the next one, and each shows something new. */
+const RESTS: Record<string, number[]> = { top: [0, 0.64], inside: [1], work: [0, 0.5, 1], join: [0, 1] };
+/** Officers sets its own rests, and a list longer than its panel may stop anywhere. */
+const restsOf = (el: HTMLElement): Range[] => {
+  const reel = el.querySelector<HTMLElement>(".reel");
+  if (reel && reel.scrollHeight > reel.clientHeight + 2) return [[0, 1]];
+  const own = el.dataset.rests?.split(" ").map(Number);
+  return (own ?? RESTS[el.dataset.part!] ?? [0]).map((f) => [f, f]);
+};
+/** Where a section's content shows. Everywhere else it is the whole section. */
 const SHOWS: Record<string, Range> = { top: [0, 0.16], inside: [2, 2] };
 
 /**
@@ -79,13 +87,15 @@ export function navigate(onMove: (part: string, step: number) => void) {
   /** Never leave the camera halfway between two parts. */
   function settle() {
     if (trip || touching || holding) return;
-    const rests = sections.filter((s) => s.offsetHeight).flatMap((s) => (RESTS[s.dataset.part!] ?? [[0, 1]]).map(([f, t]) => { const r = place(s); return [at(r, f), at(r, t)] as Range; }));
+    const rests = sections.filter((s) => s.offsetHeight).flatMap((s) => restsOf(s).map(([f, t]) => { const r = place(s); return [at(r, f), at(r, t)] as Range; }));
     if (rests.some(([a, b]) => scrollY >= a - 2 && scrollY <= b + 2)) return;
     const next = rests.find(([a]) => a > scrollY), last = rests.filter(([, b]) => b < scrollY).at(-1);
     if (!next || !last) return;
     // One notch of the wheel or one press of an arrow key is enough to travel on.
+    // Quick from one officer or memory stick to the next; plugging in the USB stick takes its time.
+    const now = sections.find((s) => { const [a, b] = place(s); return last[1] >= a - 2 && next[0] <= b + 2; })?.dataset.part, [low, high] = now === "join" ? [2.6, 2.6] : now ? [0.55, 1] : [0.6, 2.2];
     const y = (way > 0 ? scrollY - last[1] > 24 : next[0] - scrollY <= 24) ? next[0] : last[1];
-    go(y, gsap.utils.clamp(0.6, 2.2, Math.abs(y - scrollY) / innerHeight * 2.1));
+    go(y, gsap.utils.clamp(low, high, Math.abs(y - scrollY) / innerHeight * 2.1));
   }
   const later = () => { clearTimeout(idle); idle = window.setTimeout(settle, 170); };
 
@@ -98,7 +108,9 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
     const to = link && document.getElementById(link.hash.slice(1));
     if (!to || e.metaKey || e.ctrlKey) return;
-    e.preventDefault(); if (link.hash !== location.hash) history.pushState(null, "", link.hash);
+    e.preventDefault();
+    if (history.state?.menu) history.replaceState(null, "", link.hash); // chosen in the menu: Back returns to before it
+    else if (link.hash !== location.hash) history.pushState(null, "", link.hash);
     const y = place(to)[0];
     if (!link.dataset.slow) { // the camera flies straight there; the text waits until it lands
       stop(); clearTimeout(landing);
