@@ -61,7 +61,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `model/`: the scripts that build and light the computer and the classroom
 - `.claude/skills/impeccable`: a design review skill for Claude Code (Apache 2.0)
 - `src/admin`: the officer sign in and editing page. Everything that waits for the server goes through `useJob` in `job.tsx`, which shows it and ignores a second press
-- `vercel.json`: what the server adds to each answer: files in `/assets` are kept by the browser, and `/admin` stays out of search results and may only talk to our own database. When the Supabase address in `src/lib/config.ts` changes, change it here too, or nobody can sign in
+- `vercel.json`: what the server adds to each answer: `/admin` stays out of search results and may only talk to our own database. When the Supabase address in `src/lib/config.ts` changes, change it here too, or nobody can sign in. Do not add long caching for `/assets`: Vercel puts it on missing files too, and one missed file would stay missing for that visitor
 - `supabase/migrations`: the database tables and the rules on who can change what
 
 ## The 3D computer
