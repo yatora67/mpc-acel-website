@@ -172,7 +172,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
                 ) : (
                   <p>
                     {announcements ? "Nothing posted yet. Updates and event dates will appear here."
-                      : failed.news && <Failed what="News" busy={net === "ask"} retry={askNews} />}
+                      : failed.news ? <Failed what="News" busy={net === "ask"} retry={askNews} /> : "Loading news."}
                   </p>
                 )}
               </div>
@@ -202,7 +202,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
                 ) : (
                   <p>
                     {files ? "Nothing shared yet. Reviewers, templates and forms will appear here."
-                      : failed.files && <Failed what="Files" busy={filesBusy} retry={askFiles} />}
+                      : failed.files ? <Failed what="Files" busy={filesBusy} retry={askFiles} /> : "Loading files."}
                   </p>
                 )}
               </div>

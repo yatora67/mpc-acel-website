@@ -42,7 +42,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/components/Goods.tsx`: the list below the showroom, with its filter and "Sort by". It appears as soon as one item can be bought
 - `src/lib/circuit.ts`: the lines that lead from the graphics card into the showroom
 - `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
-- `src/components/Desktop.tsx`: the windows and programs on the monitor. Each program opens the part that runs it
+- `src/components/Desktop.tsx`: the desktop on the monitor. Each program opens the part that runs it. The computer and the phone show the same design; `paintDesktop` in `src/lib/machine.ts` draws a copy of it for when the monitor is seen from afar, so change both
 - `src/lib/parts.ts`: the clickable parts and the lights that run along the board. Move a part in `model/computer.py` and its box here must move too
 - `src/lib/machine.ts`, `paintScreens`: the startup on the monitor (logo, turning dots, desktop)
 - `src/components/Officers.tsx` and `OfficerCard.tsx`: the sideways officers and their flipping cards
@@ -53,7 +53,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `model/outline.mjs`: puts those words (from `src/App.tsx`), the lines and a copy of `opening.ts` into `index.html`. Run `node model/outline.mjs` when one of them or the size of the computer changes; `npm run build` stops when it was forgotten
 - `src/lib/plain.ts`: the ordinary scrolling page, used with reduced motion and without 3D
 - `src/lib/sky.ts`: the real time and weather in Marikina, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key)
-- `src/lib/holidays.ts`: when each decoration is up, and the days the calendar on the monitor names. Change a date here
+- `src/lib/holidays.ts`: when each decoration is up, and the days the calendar names. Change a date here
 - `src/lib/decor.ts`: puts the decorations into the classroom
 - `src/lib/machine.ts`: loads the computer, moves the camera, runs the screens and lights
 - `model/`: the scripts that build and light the computer and the classroom

@@ -26,7 +26,12 @@ export function finder(camera: T.PerspectiveCamera) {
   const basis = (f: typeof inTower) => new T.Matrix4().makeBasis(f(1, 0, 0).sub(f(0, 0, 0)), f(0, 1, 0).sub(f(0, 0, 0)), f(0, 0, 1).sub(f(0, 0, 0))).setPosition(f(0, 0, 0));
   const tower = basis(inTower), desk = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
   const toTower = tower.clone().invert(), toDesk = desk.clone().invert(), caster = new T.Raycaster(), ray = new T.Ray(), hit = new T.Vector3(), mouse = new T.Vector2();
-  return (clientX: number, clientY: number) => {
+  const found = (p: Part) => {
+    const centre = p.box.getCenter(new T.Vector3());
+    centre.y = p.box.min.y - 0.25; // just in front of it
+    return { id: p.id, label: p.label, go: p.go, at: centre.applyMatrix4(p.desk ? desk : tower) };
+  };
+  const find = (clientX: number, clientY: number) => {
     const { fullWidth: w, fullHeight: h } = camera.view!; // the picture, which reaches behind the bars of a phone browser
     caster.setFromCamera(mouse.set((clientX / w) * 2 - 1, 1 - (clientY / h) * 2), camera);
     let best: Part | undefined, near = Infinity;
@@ -42,11 +47,9 @@ export function finder(camera: T.PerspectiveCamera) {
     };
     PARTS.forEach(check);
     if (!best) check(CASE);
-    if (!best) return;
-    const centre = best.box.getCenter(new T.Vector3());
-    centre.y = best.box.min.y - 0.25; // just in front of it
-    return { id: best.id, label: best.label, go: best.go, at: centre.applyMatrix4(best.desk ? desk : tower) };
+    return best && found(best);
   };
+  return Object.assign(find, { part: (id: string) => found(PARTS.find((p) => p.id === id)!) });
 }
 
 /** The light that travels through the computer: scrolling carries it from the monitor to every part in turn. */

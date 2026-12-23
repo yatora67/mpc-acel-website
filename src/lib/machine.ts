@@ -5,7 +5,7 @@ import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { dataFlow, traveller, finder } from "./parts";
 import { about, work } from "./content";
 import { route, sections, type SectionId } from "./sections";
-import type { Sky } from "./sky";
+import { clockText, dayText, weatherText, type Sky } from "./sky";
 import { atmosphere } from "./weather";
 import { ambience } from "./ambience";
 import { circuit, DARK } from "./circuit";
@@ -249,6 +249,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const BOOT = 3, CLOSE = 2.8, HANDOVER = 2.6, logo = new Image();
   const page = document.querySelector(".about"); // while it shows its own desktop, the monitor only needs the wallpaper
   let counted = 0, boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
+  // The computer is on (`ran`) once its desktop has started, until it is turned off or the visitor is back at the first screen.
+  // `bound`: Power on was pressed and the camera is on its way to the monitor. `glow`: how far its lights have come on.
+  let ran = false, bound = false, glow = 0, top = 0, arrived = 0;
   function ring(since: number, y: number) { // the dots chase each other: quick over the top, slow at the bottom
     const { c } = big; c.fillStyle = "#eff3ff";
     for (let i = 0; i < 6; i++) {
@@ -256,23 +259,25 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       if (t > 0) { c.beginPath(); c.arc(960 + Math.cos(angle) * 48, y + Math.sin(angle) * 48, 7.5, 0, 7); c.fill(); }
     }
   }
-  /** A still copy of the desktop (src/components/Desktop.tsx) for when the monitor is seen from another part. */
+  /** The same desktop as src/components/Desktop.tsx and its styles, for when the monitor is seen from another part. Sizes in hundredths of its width. */
   function paintDesktop(c: CanvasRenderingContext2D) {
-    const text = (s: string, x: number, y: number, px: number, colour: string, weight = 600) => { c.font = font(px, weight); c.fillStyle = colour; c.fillText(s, x, y); };
-    const block = (x: number, y: number, w: number, h: number, colour: string, r = 15) => { c.fillStyle = colour; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
-    c.textAlign = "left"; block(96, 96, 960, 440, "#eff3ff"); block(96, 96, 960, 64, "#dfe6fb"); text("About ACEL", 130, 140, 32, "#17246b");
-    let line = "", y = 250;
-    c.font = font(66, 700);
-    for (const word of about.split(" ")) { if (c.measureText(`${line}${word}`).width > 850) { text(line, 150, y, 66, "#17246b", 700); line = ""; y += 72; } line += `${word} `; }
-    text(line, 150, y, 66, "#17246b", 700);
-    c.textAlign = "center";
-    sections.filter((s) => "icon" in s).forEach((s, i) => {
-      const x = 157 + (i % 3) * 138, top = 596 + Math.floor(i / 3) * 170; block(x - 42, top, 84, 84, "#eff3ff", 19); text(s.name, x, top + 116, 26, "#eff3ff");
-      c.save(); c.translate(x - 25, top + 17); c.scale(2.5, 2.5); c.strokeStyle = "#2746b8"; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(s.icon)); c.restore();
+    const face = (px: number, weight: number, family = "Sofia Sans Variable") => { c.font = `${weight} ${px}px "${family}", sans-serif`; }, wide = (t: string) => c.measureText(t).width;
+    const block = (x: number, y: number, w: number, h: number, colour: string, r: number | number[]) => { c.fillStyle = colour; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+    const icon = (path: string, x: number, y: number, size: number, colour: string) => { c.save(); c.translate(x, y); c.scale(size / 20, size / 20); c.strokeStyle = colour; c.lineWidth = 1.5; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(path)); c.restore(); };
+    c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle"; c.textAlign = "left";
+    c.shadowColor = "rgba(4,8,30,0.4)"; c.shadowBlur = 50; c.shadowOffsetY = 19; block(4, 2.4, 92, 23.8, "#eff3ff", 1); c.shadowColor = "transparent"; block(4, 2.4, 92, 5.4, "#dfe6fb", [1, 1, 0, 0]);
+    icon("M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M10 9v4.5M10 6.4v.2", 7, 3, 4.2, "#17246b"); c.fillStyle = "#17246b"; face(3.7, 600); c.fillText("About ACEL", 12.8, 5.3);
+    face(5.4, 700, "Sofia Sans Semi Condensed Variable"); c.letterSpacing = "-0.05px";
+    about.split(" ").reduce<string[]>((lines, word) => { const line = `${lines.at(-1)} ${word}`.trim(); if (wide(line) > 80) lines.push(word); else lines[lines.length - 1] = line; return lines; }, [""])
+      .forEach((line, i) => c.fillText(line, 7, 11.6 + i * 5.508)); c.letterSpacing = "0px";
+    sections.filter((x) => "icon" in x).forEach((x, i) => {
+      const left = [4, 35, 71][i % 3], mid = 31.85 + Math.floor(i / 3) * 10.9; block(left, mid - 3.7, 7.4, 7.4, "#eff3ff", 1.7); icon(x.icon, left + 1.35, mid - 2.35, 4.7, "#2746b8");
+      c.fillStyle = "#eff3ff"; face(3.7, 550); c.fillText(x.name, left + 9.3, mid);
     });
-    block(0, 984, 1920, 96, "rgba(13,22,64,0.82)", 0); if (logo.complete && logo.naturalWidth) c.drawImage(logo, 930, 1002, 60, 60);
-    c.textAlign = "right"; const m = sky.minute; text(`${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`, 1880, 1044, 32, "#eff3ff");
-    c.textAlign = "left";
+    block(0, 48.45, 100, 7.8, "rgba(13,22,64,0.82)", 0); icon("M10 2.5v7M6 5.2a6.2 6.2 0 1 0 8 0", 4, 49.85, 5, "#eff3ff"); if (logo.complete && logo.naturalWidth) c.drawImage(logo, 16.4, 49.25, 6.2, 6.2);
+    c.fillStyle = "#eff3ff"; face(3.7, 550); c.textAlign = "right";
+    let end = 96; for (const t of [clockText(sky), dayText(), sky.known ? weatherText(sky) : ""]) { c.fillText(t, end, 52.35); end -= wide(t) + 3; }
+    c.restore();
   }
   function paintScreens() {
     const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", away = state === "on" && !menu && document.documentElement.dataset.here !== "connect" && !page?.classList.contains("live"), key = `${state}${facts.officers}${away ? sky.minute : ""}`;
@@ -355,7 +360,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       now[j] = (2 * t3 - 3 * t2 + 1) * poses[i][j] + (t3 - 2 * t2 + t) * span * slopes[i][j] + (3 * t2 - 2 * t3) * poses[i + 1][j] + (t3 - t2) * span * slopes[i + 1][j];
   }
 
-  let at = scrollY, frame = 0, last = 0, clock = 0, dead = false, ratio = 1, saving = 0, slow = 0, seen = 0;
+  let at = scrollY, width = innerWidth, turning = 0, frame = 0, last = 0, clock = 0, dead = false, ratio = 1, saving = 0, slow = 0, seen = 0;
   const look = new T.Vector3(), rest = drive?.position.clone(), way = new T.Vector3(0, 1, 0);
   const find = finder(camera), flow = dataFlow(scene, small), thought = traveller(scene);
   // A soft lamp that lights the part under the pointer and flashes when it is pressed.
@@ -439,11 +444,30 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       for (const p of pair) { p.setAttribute("d", d); p.classList.toggle("lit", !!link && row === link.a.parentElement); }
     });
   }
+  // `chosen` is the part a finger selected, `since` when the label came up, `moved` when the page last scrolled.
+  let chosen: ReturnType<typeof find>, tapped: [number, number] = [0, 0], since = 0, shownState: string | undefined, moved = 0, finger = false;
+  const calm = () => performance.now() - moved;
+  /** Starting, shutting down or flying: nothing on the computer can be pressed. */
+  const busy = () => closing > 0 || hop > 0 || dive > 0 || bound || (boot > 0 && boot < BOOT);
+  const button = inTower(1.9, -0.55, 5.2), knob = [0, 0];
+  /** The camera rests at the power button. */
+  const atButton = () => !still.matches && !menu && Math.abs(top - 0.64) < 0.12;
   let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const way3 = new T.Vector3();
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 }; let loose = 0;
-  const desktop = document.querySelector<HTMLElement>(".desktop");
+  const desktop = document.querySelector<HTMLElement>(".desktop"); let locked = "", kept: HTMLElement | undefined, landing = 0;
+  /** What is not showing on the monitor cannot be pressed or reached with Tab, and nothing else opens while it shuts down. */
+  function lock(dark: boolean, all: boolean) {
+    if (locked === `${dark}${all}`) return;
+    locked = `${dark}${all}`;
+    if (dark && desktop?.contains(document.activeElement)) kept = document.activeElement as HTMLElement;
+    if (desktop) desktop.inert = dark;
+    // The logo flies from the monitor back to its corner: until it is there, a press on the monitor would hit it and lead to the start.
+    const mark = document.querySelector<HTMLElement>(".mark"); clearTimeout(landing); if (mark) { if (dark) mark.inert = true; else landing = window.setTimeout(() => { mark.inert = false; }, 1000); }
+    for (const el of document.querySelectorAll<HTMLElement>(".trace, .trace-short")) el.inert = all;
+    if (!dark) { if (kept && document.activeElement === document.body) kept.focus({ preventScroll: true }); kept = undefined; } // the keyboard goes on where it was
+  }
   const bar = document.querySelector<HTMLElement>(".bar")!.style, corner = new T.Vector3();
   /** The part whose section is showing needs no label and takes nobody back to its start. The USB stick can still be pushed in. */
   const already = (part: { id: string; go?: string }) => part.id !== "port" && part.go === document.documentElement.dataset.here;
@@ -486,23 +510,31 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       now[3] = to.x * length; now[4] = to.y * length; now[5] = to.z * length; now[6] *= share; now[7] *= share; now[8] *= 1 - k; rush = Math.max(rush, 2.2 * k);
       track.u.wipe.value = ease(clamp((dive - 0.12) / 0.72, 0, 1)); track.u.opacity.value = ease(clamp((dive - 0.12) / 0.4, 0, 1)); veil.material.uniforms.k.value = 0.55 * ease(clamp((dive - 0.55) / 0.3, 0, 1)) + 0.45 * ease(clamp((dive - 0.84) / 0.16, 0, 1));
     }
-    const on = still.matches ? 1 : Math.max(far, ease(clamp((through("top", y) - 0.5) / 0.12, 0, 1)));
-    // It starts with the power button, waits for the camera to face the screen, and is done once you have moved past it.
-    const arrived = through("about", y);
+    const near = (v: number, to: number, speed: number) => (still.matches ? to : v + clamp(to - v, -dt * speed, dt * speed));
+    top = through("top", y); arrived = through("about", y);
+    // Looking at the power button does not press it: the computer comes on with Power on, or once the camera heads for the monitor.
+    if (top < 0.4) ran = false;
+    if (arrived > -0.04 || menu || closing) bound = false;
+    if (bound && !finger && calm() > 600) { moved = performance.now(); document.querySelector<HTMLElement>(".on-button")?.click(); } // a tap on the way stopped the camera: go on
+    const powered = still.matches || ran || top > 0.74 || (bound && top > 0.5);
+    glow = near(glow, +powered, 2.4);
+    const on = Math.max(away, ease(glow));
+    // It waits for the camera to face the screen, and is done once you have moved past it.
     const starting = boot < BOOT;
-    boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !on ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, arrived > -0.04 && !hop ? BOOT : 0.5);
+    boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !powered ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, arrived > -0.04 && !hop ? BOOT : 0.5);
+    if (boot >= BOOT && powered && far <= 0.5 && top >= 0.4) ran = true;
     if (starting && boot >= BOOT && Math.abs(arrived - 0.5) < 0.6 && !far) started();
     if (!on) { awake.clear(); filled = -1; seated = false; }
     if (closing) {
-      const there = Math.abs(arrived - 0.5) < 0.8;
-      if (there && !hop && !far) closing = Math.max(0, closing - dt);
-      else if (closing < CLOSE || Math.abs(through("about", scrollY) - 0.5) > 0.8) { closing = 0; closed = undefined; } // moved away: keep it running
-      if (!closing && closed) { boot = 0; closed(); closed = undefined; }
+      const gone = performance.now() > turning && Math.abs(through("about", scrollY) - 0.5) > 0.8;
+      if (gone || (far && closing < CLOSE)) { closing = 0; closed = undefined; } // scrolled away, or opened the menu: keep it running
+      else if (!hop && !far && Math.abs(arrived - 0.5) < 0.8) closing = Math.max(0, closing - dt);
+      if (!closing && closed) { boot = 0; ran = false; kept = undefined; closed(); closed = undefined; origin = [...now]; hop = 1; at = scrollY; } // straight back, never past the button, which would start it again
     }
-    document.documentElement.classList.toggle("closing", closing > 0);
-    document.documentElement.classList.toggle("booting", boot > 0 && boot < HANDOVER && !still.matches);
+    const root = document.documentElement.classList;
+    root.toggle("closing", closing > 0); root.toggle("powered", ran); root.toggle("booting", boot > 0 && boot < HANDOVER && !still.matches);
+    lock(!still.matches && (closing > 0 || (boot > 0 && boot < BOOT)), closing > 0);
     const inside = ease(clamp((through("inside", y) - 0.1) / 0.5, 0, 1)) * (1 - ease(clamp((through("join", y) + 0.31) / 0.27, 0, 1)));
-    const near = (v: number, to: number, speed: number) => (still.matches ? to : v + clamp(to - v, -dt * speed, dt * speed));
     night.value = near(night.value, aim.night, 0.6);
     const lit = night.value > 0.5 ? hours.night : hours.day;
     if (lit) scene.environment = lit.reflections;
@@ -551,22 +583,36 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") || far > 0.5 ? 1 : 0.4) : 1);
     for (const g of glows) {
       const n = +g.name.slice(-1);
-      const k = on * ease2(g.name, working(g.name, n));
+      // Off, the ring around the power button only breathes once the camera is there.
+      const k = Math.max(on * ease2(g.name, working(g.name, n)), g.name === "glow_power" ? (1 - on) * ease(clamp((top - 0.35) / 0.2, 0, 1)) * (0.14 + 0.1 * Math.sin(clock * 2.4)) : 0);
       if (g.name === "lamp") continue; // the desk lamp comes on by itself at night
       g.m.color.copy(g.color).multiplyScalar(k * (1 + (g.name === "glow_gpu" ? 2.6 : 1.2) * Math.min(1, dive * 2.5))).addScalar(0.02);
       const cool = Math.max(0, 1 - k); g.m.color.r *= 1 - 0.34 * cool; g.m.color.g *= 1 - 0.18 * cool; g.m.color.b *= 1 + 0.25 * cool; // unlit is blue, not grey
     }
     if (!still.matches) for (const s of spin) s.o.rotateZ(s.speed * (on + rush * 4) * dt);
     rush = Math.max(0, rush - dt * 0.35); beat = Math.max(0, beat - dt * 1.6);
-    lamp.intensity += ((held ? 2.5 : wired ? 1.2 + 3 * night.value : 0) + beat * 18 - lamp.intensity) * Math.min(1, dt * 9);
+    lamp.intensity += ((held ? (held.id === "power" && !ran ? 1 : 2.5) : wired ? 1.2 + 3 * night.value : 0) + beat * 18 - lamp.intensity) * Math.min(1, dt * 9);
     flow.update(clock, still.matches ? 0 : on, awake);
     // Checked on every frame, because the parts also move under a resting pointer.
     const was = held;
-    held = mouse && !hop && !dive && (!menu || far > 0.9) ? find(...mouse) : undefined;
+    if (menu || busy()) chosen = undefined;
+    held = busy() || (menu && far < 0.9) ? undefined : mouse ? find(...mouse) : chosen;
     if (held && (menu ? !held.go || held.go === "power" : already(held))) held = undefined;
+    const asking = (!held || held.id === "case" || held.id === "power") && !busy() && atButton() && calm() > 300; // here the button itself says what it does
+    if (asking) held = find.part("power");
+    const fixed = held && (asking || held === chosen), state = held && `${held.id}${ran}${!!fixed}`;
     if (held?.id !== was?.id) for (const a of document.querySelectorAll("[data-part-link]")) a.classList.toggle("hot", !!held && menu && a.getAttribute("data-part-link") === held.go);
-    if (held?.id !== was?.id) { document.documentElement.classList.toggle("on-part", !!held); hint.classList.toggle("show", !!held && !menu); if (held) { hint.textContent = held.id === "power" && boot ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); } }
-    if (held && mouse) hint.style.translate = `${Math.min(mouse[0] + 18, innerWidth - hintWidth - 12)}px ${mouse[1] > innerHeight - 64 ? mouse[1] - 48 : mouse[1] + 20}px`;
+    if (held?.id !== was?.id) since = performance.now();
+    if (state !== shownState) {
+      shownState = state; root.toggle("on-part", !!held && !fixed); hint.classList.toggle("show", !!held && !menu); hint.classList.toggle("pick", !!fixed);
+      if (held) { hint.textContent = held.id === "power" && ran ? "Turn off" : held.label; hintWidth = hint.offsetWidth; lamp.position.copy(held.at); }
+    }
+    if (held && fixed) { // for a finger: the label stands still next to what was pressed, and can be pressed itself
+      let [x, y] = tapped;
+      if (asking) { camera.updateMatrixWorld(); corner.copy(button).project(camera); x = knob[0] = (corner.x + 1) / 2 * W; y = knob[1] = (1 - corner.y) / 2 * H; }
+      const above = !asking && y > 150;
+      tell(hint.style, "translate", `${Math.round(clamp(x - hintWidth / 2, 12, Math.max(12, innerWidth - hintWidth - 56)))}px ${Math.round(above ? y - 78 : Math.min(y + (asking ? 44 : 30), innerHeight - 60))}px`);
+    } else if (held && mouse) tell(hint.style, "translate", `${Math.min(mouse[0] + 18, innerWidth - hintWidth - 12)}px ${mouse[1] > innerHeight - 64 ? mouse[1] - 48 : mouse[1] + 20}px`);
     point(y, dt);
     counted = still.matches || far > 0.5 ? 1 : awake.has("officers") ? Math.min(1, counted + dt / 0.9) : 0;
     paintScreens();
@@ -622,8 +668,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     frame = 0;
     if (dead) return;
     const real = last ? (t - last) / 1000 : 0.016, dt = Math.min(0.1, last ? (t - last) / 1000 : 0.016); last = t; clock += dt;
-    if (!still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
-    at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
+    if (innerWidth !== width) { width = innerWidth; resize(); } // the page has already moved, and the size is reported only after this picture
+    const wait = performance.now() < turning && !still.matches;
+    if (!wait && !still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
+    if (!wait) at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
     const k = 1 - Math.exp(-dt * 3.2); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
     // Before the picture is drawn, because a changed canvas is empty. Slow device: first save on the blurred room, where it does not show, and only at the very end on the computer itself.
@@ -636,7 +684,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       }
     }
     // Someone already reading the desktop does not have to watch it start.
-    if (opening && through("about", at) > -0.04) { boot = BOOT; if (through("about", at) < 1.02 && !menu) started(); }
+    if (opening && through("about", at) > -0.04) { boot = BOOT; glow = 1; if (through("about", at) < 1.02 && !menu) started(); }
     draw(dt);
     if (landed && dive === diveTo) { landed(); landed = undefined; }
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
@@ -651,32 +699,58 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     if (!W || !H) return false;
     // Sharp up to about four million points; a 4K screen gets no more, it would only be slower.
     if (!saving) ratio = Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt(4e6 / (W * H))));
-    const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted; fitted = fit;
+    const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted, turned = !still.matches && !!fitted && fitted.split(" ")[0] !== `${W}`; fitted = fit;
+    // Turned or resized: src/lib/navigate.ts puts the page back at its place a little later. Until then the camera stays at the same point of the journey.
+    let i = 0; while (turned && i < keys.length - 2 && at > keys[i + 1].y) i++;
+    const part = turned ? (at - keys[i].y) / (keys[i + 1].y - keys[i].y) : 0;
     if (changed) { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); sizeRoom(); camera.aspect = W / H; camera.updateProjectionMatrix(); track.size(W, H, ratio); }
     measure(); wake();
+    if (turned) { at = keys[i].y + part * (keys[i + 1].y - keys[i].y); turning = performance.now() + 900; chosen = undefined; }
     return changed;
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.34; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.16; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
   const idle = (e: Event) => asleep || dive > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
-  const press = (e: MouseEvent) => {
-    if (idle(e) || getSelection()?.toString()) return;
-    const part = find(e.clientX, e.clientY);
-    if (!part || (menu ? !part.go || part.go === "power" : already(part))) return;
-    lamp.position.copy(part.at); beat = 1; wake();
-    if (!part.go) { rush = 1; return; }
-    if (part.id === "port" && Math.abs(through("join", at) - 0.25) < 0.3) { scrollTo({ top: marks.join[1], behavior: "smooth" }); return; } // already there: push it in
-    mouse = undefined;
-    if (part.id === "power" && boot) { document.querySelector<HTMLElement>("[data-off]")?.click(); return; }
-    document.querySelector<HTMLAnchorElement>(part.go === "power" ? ".on-button" : `[data-part-link="${part.go}"]`)?.click();
+  let from: [number, number] | undefined, touch = false;
+  const go = (part: NonNullable<typeof held>) => {
+    mouse = chosen = undefined; wake();
+    if (part.go === "power") document.querySelector<HTMLElement>(ran ? "[data-off]" : ".on-button")?.click();
+    else document.querySelector<HTMLAnchorElement>(`[data-part-link="${part.go}"]`)?.click();
   };
+  const press = (e: MouseEvent) => {
+    const on = e.target as HTMLElement;
+    if (on.closest?.(".on-button")) { if (!still.matches) bound = true; moved = performance.now(); return; }
+    if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) return; // a drag is not a press
+    if (hint.contains(on)) { if (held && !busy()) go(held); return; }
+    let part = idle(e) || getSelection()?.toString() ? undefined : find(e.clientX, e.clientY);
+    // Close to the power button is good enough there, and the case around it does nothing.
+    if (part && atButton()) { if (Math.hypot(e.clientX - knob[0], e.clientY - knob[1]) < 36) part = find.part("power"); else if (part.id === "case") part = undefined; }
+    if (!part || (menu ? !part.go || part.go === "power" : already(part)) || (still.matches && part.go === "power")) { chosen = undefined; wake(); return; }
+    lamp.position.copy(part.at); beat = 1; wake();
+    if (menu) return go(part);
+    if (busy()) return;
+    if (!part.go) { rush = 1; chosen = undefined; return; }
+    if (part.id === "port" && Math.abs(through("join", at) - 0.25) < 0.3) { scrollTo({ top: marks.join[1], behavior: "smooth" }); return; } // already there: push it in
+    // A press leads away only when the label has said where to. The power button is what its view asks for.
+    if (part.go === "power" || (held?.id === part.id && e.timeStamp - since > 350)) return go(part);
+    since = performance.now(); // pressing again and again is not reading
+    if (touch) { mouse = undefined; chosen = part; tapped = [e.clientX, e.clientY]; } else mouse = [e.clientX, e.clientY];
+  };
+  const down = (e: PointerEvent) => { from = [e.clientX, e.clientY]; touch = e.pointerType !== "mouse"; if (touch) mouse = undefined; };
+  // Someone who turns back on the way to the monitor is not carried on to it.
+  let fromY = 0;
+  const wheel = (e: WheelEvent) => { if (e.deltaY < 0) bound = false; }, key = (e: KeyboardEvent) => { if (["ArrowUp", "PageUp", "Home"].includes(e.key)) bound = false; };
+  const fingers = (e: TouchEvent) => { if (e.type === "touchstart") fromY = e.touches[0].clientY; else if (e.type === "touchmove" && e.touches[0].clientY - fromY > 12) bound = false; finger = e.touches.length > 0; if (!finger) moved = Math.min(moved, performance.now() - 480); };
+  const touches = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
+  const scrolled = () => { moved = performance.now(); chosen = undefined; wake(); };
   // Pointing at a file makes the drive read it, and at a way to reach us makes the antenna send.
   const open = (e: Event) => { const li = (e.target as HTMLElement).closest?.<HTMLElement>("#files li, #connect li"); if (li && li !== row) { if (li.closest("#files")) read = 1; else sent = 1; wake(); } if (li || e.type === "focusin") row = li ?? undefined; };
   document.addEventListener("pointerover", open); document.addEventListener("focusin", open);
-  addEventListener("pointermove", over, { passive: true }); addEventListener("click", press);
+  addEventListener("pointermove", over, { passive: true }); addEventListener("click", press); addEventListener("pointerdown", down, { passive: true, capture: true });
+  addEventListener("wheel", wheel, { passive: true }); addEventListener("keydown", key); for (const t of touches) addEventListener(t, fingers, { passive: true });
   const shown = () => { last = 0; wake(); };
-  addEventListener("scroll", wake, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
+  addEventListener("scroll", scrolled, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", shown); still.addEventListener("change", resize);
   // Drawn again at once, so turning the phone never shows an empty picture. The heading counts too: the first view makes room for it.
   const ro = new ResizeObserver(() => { if (resize() && !opening && !asleep) draw(0); }), title = document.querySelector("#top h1");
@@ -721,8 +795,8 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     dispose() {
       dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
-      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "finale");
-      removeEventListener("scroll", wake); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);
+      removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "finale");
+      removeEventListener("scroll", scrolled); removeEventListener("pointerdown", down, { capture: true }); removeEventListener("wheel", wheel); removeEventListener("keydown", key); for (const t of touches) removeEventListener(t, fingers); lock(false, false); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);
       scene.traverse((o) => { if (o instanceof T.Mesh || o instanceof T.Points) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
       [...air.textures, art, ...maps, big.map, dial.map, blank, ...Object.values(hours).flatMap((h) => [h.reflections, ...h.maps])].forEach((t) => t.dispose());
       behind.dispose(); canvas.remove(); renderer.dispose();
