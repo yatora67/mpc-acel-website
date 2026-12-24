@@ -42,7 +42,8 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   // Turning the phone or resizing the window changes every distance, so the visitor is put back at the same part.
   let wide = innerWidth, high = innerHeight, spot: { el: HTMLElement; f: number; top: number } | undefined, holding = 0;
-  const hold = () => { if (holding && spot && !turned()) { const r = place(spot.el); scrollTo(0, spot.el.dataset.part === "inside" ? r[1] : at(r, spot.f)); } };
+  const kept = () => { const r = place(spot!.el); return spot!.el.dataset.part === "inside" ? r[1] : at(r, spot!.f); };
+  const hold = () => { if (holding && spot && !turned()) scrollTo(0, kept()); };
   function resized() {
     if (turned()) return;
     if (innerWidth === wide && Math.abs(innerHeight - high) < 120) return; // a phone's address bar is not a resize
@@ -83,20 +84,21 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (turned()) return;
     resized();
     if (scrollY !== before) { way = Math.sign(scrollY - before); before = scrollY; }
+    const y = holding && spot ? kept() : scrollY; // until it is put back, the page counts as being where it was
     let here = sections[0];
     for (const el of sections) {
       const r = place(el), part = el.dataset.part!, [f, t] = SHOWS[part] ?? [0, 1], slack = part === "top" ? 0 : innerHeight * 0.14;
-      if (scrollY >= r[0] - innerHeight * 0.5) here = el;
-      el.classList.toggle("live", scrollY >= at(r, f) - slack && scrollY <= at(r, t) + slack && (!heading || heading === el));
+      if (y >= r[0] - innerHeight * 0.5) here = el;
+      el.classList.toggle("live", y >= at(r, f) - slack && y <= at(r, t) + slack && (!heading || heading === el));
       const reel = el.querySelector<HTMLElement>(".reel");
-      if (reel) reel.scrollTop = (reel.scrollHeight - reel.clientHeight) * gsap.utils.clamp(0, 1, (scrollY - r[0]) / (r[1] - r[0]));
+      if (reel) reel.scrollTop = (reel.scrollHeight - reel.clientHeight) * gsap.utils.clamp(0, 1, (y - r[0]) / (r[1] - r[0]));
     }
     if (!holding) {
       const r = place(here); spot = { el: here, f: gsap.utils.clamp(0, 1, (scrollY - r[0]) / (r[1] - r[0])), top: r[0] };
       if (!start && location.hash && location.hash !== `#${here.id}`) history.replaceState(null, "", location.pathname + location.search); // the address no longer fits
     }
     const w = place(sections.find((s) => s.dataset.part === "work")!);
-    onMove(here.dataset.part!, gsap.utils.clamp(0, 2, Math.floor(((scrollY - w[0]) / (w[1] - w[0])) * 3)));
+    onMove(here.dataset.part!, gsap.utils.clamp(0, 2, Math.floor(((y - w[0]) / (w[1] - w[0])) * 3)));
   }
 
   function stop() { start = undefined; clearTimeout(holding); holding = 0; halt(); }
