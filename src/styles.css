@@ -153,8 +153,8 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 @media (orientation: landscape) and (max-aspect-ratio: 2/1) and (max-height: 640px) { .start .hold::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgb(13 22 64 / 0.86), rgb(13 22 64 / 0.62) 44%, rgb(13 22 64 / 0) 72%); } }
 /* The menu has one of its own */
 .shade.menu { background: linear-gradient(270deg, rgb(13 22 64 / 0.92) 14%, rgb(13 22 64 / 0.6) 36%, rgb(13 22 64 / 0.28) 70%); }
-:is([data-menu="opening"], [data-menu="open"]):not([data-solid]) .shade.shade { opacity: 0; }
-:is([data-menu="opening"], [data-menu="open"]):not([data-solid]) .shade.menu.menu { opacity: 1; }
+:root:is([data-menu="opening"], [data-menu="open"]):not([data-solid]) .shade.shade.shade { opacity: 0; }
+:root:is([data-menu="opening"], [data-menu="open"]):not([data-solid]) .shade.menu.menu.menu { opacity: 1; }
 .machine::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: var(--dim, 0); }
 .hold { position: relative; min-height: 100svh; padding: var(--bar) var(--margin) 0; }
 /* Traveling: content is fixed in place and shows when the camera reaches its part (src/lib/navigate.ts) */

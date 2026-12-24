@@ -68,7 +68,8 @@ export function opening(room: Room): Opening {
   };
   /** The front edge of the table may cost a little size, not more. */
   const best = (beside: boolean) => { const whole = nearest(beside, false); return Math.max(whole, Math.min(nearest(beside, true), whole * 1.2)); };
-  const under = best(false), next = best(true), beside = next < under * 0.94, distance = beside ? next : under;
+  // In a wide window the computer stands beside the words, also when that makes it a little smaller; in an upright one below them
+  const under = best(false), next = best(true), beside = next < under * (0.94 + 0.32 * wide), distance = beside ? next : under;
   const spot = place(distance, beside, true) ?? place(distance, beside, false) ?? { x: 0, y: seen * 0.7 };
   return { at, from, distance, x: spot.x - width / 2, y: spot.y - height / 2 };
 }
