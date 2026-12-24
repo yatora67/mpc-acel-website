@@ -57,6 +57,7 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/opening.ts`: where the camera stands on the first screen, worked out from the real size of the screen and the words. The 3D scene and the loading screen both use it, so the lines lie exactly where the computer appears
 - `index.html`: the first words of the page and the loading screen, which draws the computer in lines as its files arrive, and "Continue without 3D" after 8 seconds
 - `model/outline.mjs`: puts those words (from `src/App.tsx`), the lines and a copy of `opening.ts` into `index.html`. Run `node model/outline.mjs` when one of them or the size of the computer changes; `npm run build` stops when it was forgotten
+- `src/upright.html`, `src/lib/upright.ts`: the black screen that asks to turn a phone upright, and how the rest of the page waits for it
 - `src/lib/plain.ts`: the ordinary scrolling page, used with reduced motion and without 3D
 - `src/lib/sky.ts`: the real time and weather in Marikina, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key)
 - `src/lib/holidays.ts`: when each decoration is up, and the days the calendar names. Change a date here

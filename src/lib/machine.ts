@@ -14,6 +14,7 @@ import type { Decor } from "./decor";
 import { holidayNow } from "./holidays";
 import { inTower, shots, stops, type Shot, type Stop, spot } from "./journey";
 import { FOV, opening as firstView, readRoom, unit } from "./opening";
+import { onTurned, turned } from "./upright";
 
 /** What the parts react to. */
 export type Facts = { officers: number; net: "ask" | "ok" | "fail" };
@@ -760,7 +761,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, within, sign
   }
   function tick(t: number) {
     frame = 0;
-    if (dead) return;
+    if (dead || turned()) return;
     const real = last ? (t - last) / 1000 : 0.016, dt = Math.min(0.1, last ? (t - last) / 1000 : 0.016); last = t; clock += dt;
     if (innerWidth !== width) { width = innerWidth; resize(); } // the page has already moved, and the size is reported only after this picture
     const wait = performance.now() < turning && !still.matches;
@@ -788,19 +789,20 @@ export async function mountMachine(host: HTMLElement, { small, sky, within, sign
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     if (!still.matches) wake();
   }
-  function wake() { if (!frame && !dead && !asleep && !(resting && !opening) && !document.hidden) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !dead && !asleep && !(resting && !opening) && !turned() && !document.hidden) frame = requestAnimationFrame(tick); }
   const sizeRoom = () => { const soft = [0.5, 0.4, 0.3, 0.3, 0.3][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); };
   let fitted = "";
   /** Says whether the canvas changed: then it is empty until it is drawn again. */
   function resize() {
+    if (turned()) return false;
     W = host.clientWidth; H = host.clientHeight; tall = W / H < 1; u = unit();
     if (!W || !H) return false;
     // Sharp up to about four million points; a 4K screen gets no more, it would only be slower.
     // A browser zoomed in shows few but large pixels: there it is still drawn with about a million points. Zoomed out it needs less than one for each.
     ratio = Math.min(devicePixelRatio, Math.max([small ? 1.75 : 2, 1.5, 1.15][Math.max(0, saving - 2)], pointed ? Math.sqrt(1e6 / (W * H)) : 0), Math.max(1, Math.sqrt(4e6 / (W * H))));
-    const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted, turned = !still.matches && !!fitted && fitted.split(" ")[0] !== `${W}`; fitted = fit;
+    const fit = `${W} ${H} ${ratio}`, changed = fit !== fitted, reshaped = !still.matches && !!fitted && fitted.split(" ")[0] !== `${W}`; fitted = fit;
     // Turned or resized: src/lib/navigate.ts puts the page back at its place a little later. Until then the camera stays at the same point of the journey.
-    if (turned) {
+    if (reshaped) {
       if (!halt || performance.now() >= turning) {
         let i = 0; while (i < keys.length - 2 && at > keys[i + 1].y) i++;
         const resting = keys.find((k) => k.rest && Math.abs(k.y - at) < 3); // a pixel beside its stop would be many in a larger window
@@ -863,6 +865,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, within, sign
   addEventListener("pointermove", over, { passive: true }); addEventListener("click", press); addEventListener("pointerdown", down, { passive: true, capture: true });
   for (const t of touches) addEventListener(t, fingers, { passive: true });
   const shown = () => { last = 0; wake(); };
+  const upright = onTurned(() => { if (turned() || dead) return; last = 0; if (resize() && !opening && !asleep && !resting) draw(0); wake(); });
   addEventListener("scroll", scrolled, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", shown); still.addEventListener("change", resize);
   // Drawn again at once, so turning the phone never shows an empty picture. The heading counts too: the first view makes room for it.
@@ -911,7 +914,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, within, sign
       aim.night = sky.night; wake();
     },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); passed?.(); decor?.dispose(); lamps.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); upright(); landed?.(); passed?.(); decor?.dispose(); lamps.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "direct", "finale");
       removeEventListener("scroll", scrolled); removeEventListener("pointerdown", down, { capture: true }); for (const t of touches) removeEventListener(t, fingers); lock(false, false); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);

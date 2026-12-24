@@ -1,3 +1,5 @@
+import { onTurned, turned } from "./upright";
+
 /**
  * A picture made of blue light that can come apart into fine particles and go back together, for the About page.
  * Everything a frame shows follows from two things, how far it has come apart (`p`) and from where (`c`), so turning round half way
@@ -34,8 +36,10 @@ void main() {
 /** One loop for all of them, and only while something moves. */
 const moving = new Set<(dt: number) => boolean>();
 let frame = 0, last = 0;
-const turn = (t: number) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; for (const f of moving) if (!f(dt)) moving.delete(f); frame = moving.size ? requestAnimationFrame(turn) : 0; };
-const run = (f: (dt: number) => boolean) => { moving.add(f); if (!frame) { last = performance.now(); frame = requestAnimationFrame(turn); } };
+const turn = (t: number) => { frame = 0; if (turned()) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; for (const f of moving) if (!f(dt)) moving.delete(f); frame = moving.size ? requestAnimationFrame(turn) : 0; };
+const go = () => { if (moving.size && !frame && !turned()) { last = performance.now(); frame = requestAnimationFrame(turn); } };
+const run = (f: (dt: number) => boolean) => { moving.add(f); go(); };
+onTurned(go);
 
 /** The points of the picture that shine, always the same ones. */
 function sample(image: HTMLImageElement, count: number) {
@@ -94,18 +98,19 @@ export function hologram(canvas: HTMLCanvasElement, image: HTMLImageElement, sma
     draw(); return born < 1 || p !== to || (p > 0 && Math.hypot(goal[0] - c[0], goal[1] - c[1]) > 0.002);
   };
   function fit() {
-    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || dead) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || dead || turned()) return;
     const ratio = Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt((small ? 1.1e6 : 2.4e6) / (w * h)))), W = Math.round(w * ratio), H = Math.round(h * ratio);
     if (canvas.width === W && canvas.height === H) return;
     canvas.width = W; canvas.height = H; dot = Math.max(1.4, H * 0.0027); draw(); // in the same moment, or it would be empty for one picture
   }
   const ro = new ResizeObserver(fit), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) run(step); }), away = (e: Event) => { e.preventDefault(); dead = true; lost(); };
+  const upright = onTurned(fit);
   ro.observe(canvas); io.observe(canvas); canvas.addEventListener("webglcontextlost", away); fit(); run(step);
   return {
     /** Where the pointer is on the picture, 0 to 1 each way. */
     aim(x: number, y: number) { goal[0] = x * aspect; goal[1] = y; if (p > 0) run(step); },
     /** Comes apart, or goes back together from wherever it is. */
     part(apart: boolean) { to = +apart; run(step); },
-    dispose() { dead = true; canvas.style.visibility = "hidden"; moving.delete(step); ro.disconnect(); io.disconnect(); canvas.removeEventListener("webglcontextlost", away); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+    dispose() { dead = true; canvas.style.visibility = "hidden"; moving.delete(step); upright(); ro.disconnect(); io.disconnect(); canvas.removeEventListener("webglcontextlost", away); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 }

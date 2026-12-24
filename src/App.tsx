@@ -16,6 +16,7 @@ import type { Within } from "./lib/machine";
 import { useMenu } from "./lib/menu";
 import { navigate } from "./lib/navigate";
 import { left, usePlain } from "./lib/plain";
+import { onTurned, turned } from "./lib/upright";
 import { loadAnnouncements, loadFiles, loadOfficers, seats, work, type Announcement, type SharedFile } from "./lib/content";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -66,6 +67,9 @@ export default function App({ away, within, portal, enterShop, enterAbout }: Pro
     document.addEventListener("click", press); return () => document.removeEventListener("click", press);
   }, []);
   useEffect(() => { document.documentElement.dataset.here = here; if (here === "about") fetchPictures(); }, [here]);
+  // A phone on its side: a flight on its way stops where it is and goes on later. Lists that came meanwhile are measured when it stands again.
+  const late = useRef(false);
+  useEffect(() => onTurned(() => { gsap.globalTimeline.paused(turned()); if (!turned() && late.current) { late.current = false; journey.current?.measure(); ScrollTrigger.refresh(); } }), []);
   // Another page is open: nothing here keeps ticking.
   useEffect(() => { if (!away) return; const t = setTimeout(() => gsap.ticker.sleep(), 1200); return () => { clearTimeout(t); gsap.ticker.wake(); }; }, [away]);
   // Arriving at the network card asks again.
@@ -113,6 +117,7 @@ export default function App({ away, within, portal, enterShop, enterAbout }: Pro
   }, []);
   // Lists arrive after the first paint and change the page height.
   useEffect(() => {
+    if (turned()) { late.current = true; return; }
     journey.current?.measure(); ScrollTrigger.refresh();
     // Without travel, an address such as /#files is found again each time the page above it grows.
     if (!journey.current && aim.current) document.getElementById(aim.current)?.scrollIntoView();

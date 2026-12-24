@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import type { From } from "./menu";
 import { unit } from "./opening";
+import { onTurned, turned } from "./upright";
 import { pushes } from "./push";
 
 type Range = [from: number, to: number];
@@ -41,8 +42,9 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   // Turning the phone or resizing the window changes every distance, so the visitor is put back at the same part.
   let wide = innerWidth, high = innerHeight, spot: { el: HTMLElement; f: number; top: number } | undefined, holding = 0;
-  const hold = () => { if (holding && spot) { const r = place(spot.el); scrollTo(0, spot.el.dataset.part === "inside" ? r[1] : at(r, spot.f)); } };
+  const hold = () => { if (holding && spot && !turned()) { const r = place(spot.el); scrollTo(0, spot.el.dataset.part === "inside" ? r[1] : at(r, spot.f)); } };
   function resized() {
+    if (turned()) return;
     if (innerWidth === wide && Math.abs(innerHeight - high) < 120) return; // a phone's address bar is not a resize
     wide = innerWidth; high = innerHeight; halt(); clearTimeout(holding);
     holding = window.setTimeout(() => { hold(); holding = 0; update(); later(); }, 700); // the officers measure themselves a little later
@@ -53,6 +55,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   /** Lists longer than their panel move inside it, so the section needs that much more distance. */
   function measure() {
+    if (turned()) return;
     if (sections.some((s) => !s.isConnected)) { // the officers' section is built again when their list changes
       const old = sections; sections = Array.from(document.querySelectorAll<HTMLElement>("[data-part]"));
       const same = (el?: HTMLElement) => el && sections[old.indexOf(el)];
@@ -77,6 +80,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
   }
 
   function update() {
+    if (turned()) return;
     resized();
     if (scrollY !== before) { way = Math.sign(scrollY - before); before = scrollY; }
     let here = sections[0];
@@ -115,7 +119,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
 
   /** Never leave the camera halfway between two parts. */
   function settle() {
-    if (trip || touching || holding) return;
+    if (trip || touching || holding || turned()) return;
     bound = undefined;
     const rests = allRests();
     if (rests.some(([a, b]) => scrollY >= a - 2 && scrollY <= b + 2)) return;
@@ -270,11 +274,11 @@ export function navigate(onMove: (part: string, step: number) => void) {
   addEventListener("touchstart", down, { passive: true }); addEventListener("touchmove", drag, { passive: false }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
   addEventListener("pagehide", keep); addEventListener("popstate", back); addEventListener("keydown", key); document.addEventListener("click", click); document.addEventListener("focusin", focus);
   const ro = new ResizeObserver(measure); ro.observe(document.body); document.querySelectorAll(".reel, .reel > *").forEach((el) => ro.observe(el));
-  addEventListener("resize", measure); measure();
+  addEventListener("resize", measure); const upright = onTurned(() => { if (!turned()) { measure(); later(); } }); measure();
   return {
     measure,
     end() {
-      stop(); clearTimeout(idle); ro.disconnect(); removeEventListener("resize", measure); root.classList.remove("travel", "flying"); clearTimeout(landing);
+      stop(); clearTimeout(idle); ro.disconnect(); upright(); removeEventListener("resize", measure); root.classList.remove("travel", "flying"); clearTimeout(landing);
       removeEventListener("scroll", scroll); removeEventListener("wheel", wheel); removeEventListener("keydown", key); removeEventListener("popstate", back); removeEventListener("pagehide", keep); removeEventListener("touchstart", down); removeEventListener("touchmove", drag); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       document.removeEventListener("click", click); document.removeEventListener("focusin", focus);
       sections.forEach((el) => { el.classList.remove("live"); el.style.removeProperty("--reel"); });

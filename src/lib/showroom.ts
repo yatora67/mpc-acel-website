@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { circuit, DARK, ROOM } from "./circuit";
 import { unit } from "./opening";
+import { onTurned, turned } from "./upright";
 
 /** What model/showroom.py stored as white in the light pictures. */
 const RANGE = 3;
@@ -118,7 +119,7 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
   const pose = { far: 7, x: 0, y: 0 }, lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const START = new T.Vector3(0, 2.25, 14.2), DEEP = 1, plane = new T.Matrix4();
   function measure() {
-    W = host.clientWidth; H = host.clientHeight; if (!W || !H) return false;
+    W = host.clientWidth; H = host.clientHeight; if (!W || !H || turned()) return false;
     ratio = Math.min(devicePixelRatio, Math.max(Math.min(small ? 1.6 : 2, [2, 1.5, 1.15, 1][saving]), pointed ? Math.sqrt(1e6 / (W * H)) : 0), Math.max(1, Math.sqrt(3.4e6 / (W * H)))); const rem = unit(); // as in machine.ts
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; track.size(W, H, ratio, rem); u.dot.value = ratio * rem;
     // Beside the words, or above them on an upright screen. That one sees more of the room at once, so the frame on the wall stays whole.
@@ -153,7 +154,7 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
     renderer.render(scene, camera);
   }
   function tick(t: number) {
-    frame = 0; if (dead) return;
+    frame = 0; if (dead || turned()) return;
     const real = last ? (t - last) / 1000 : 0.016, dt = Math.min(0.06, real); last = t;
     if (goal !== open) { open = clamp(open + (goal ? dt / 1.9 : -dt / 1.05), 0, 1); if (still) open = goal; }
     draw(dt);
@@ -164,11 +165,12 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
     if (open === 1 && !ahead) { ahead = true; beside(wanted); }
     if (!still) wake();
   }
-  function wake() { if (!frame && !dead && !resting && !document.hidden) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !dead && !resting && !turned() && !document.hidden) frame = requestAnimationFrame(tick); }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; lean.tx = (e.clientX / innerWidth - 0.5) * 0.5; lean.ty = (0.5 - e.clientY / innerHeight) * 0.22; };
   const back = () => { last = 0; wake(); };
   if (!still) addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", back);
+  const upright = onTurned(() => { if (!turned() && !dead) { measure(); back(); } });
   const ro = new ResizeObserver(() => { if (measure()) wake(); });
   if (pieces.length && !pieces.includes("shirt")) await show(pieces[0]);
   measure(); draw(0); // everything is prepared now, not at the moment it has to move
@@ -185,7 +187,7 @@ export async function mountShowroom(host: HTMLElement, { small, still, words, pi
     /** The list covers the room: draw nothing. */
     rest(on: boolean) { if (on === resting) return; resting = on; last = 0; if (on) { cancelAnimationFrame(frame); frame = 0; } else wake(); },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect(); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", back); canvas.removeEventListener("webglcontextlost", fail);
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); upright(); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", back); canvas.removeEventListener("webglcontextlost", fail);
       scene.traverse((o) => { if (o instanceof T.Mesh || o instanceof T.LineSegments || o instanceof T.Points) { o.geometry.dispose(); (o.material as T.Material).dispose(); } });
       walls.dispose(); ground.dispose(); canvas.remove(); renderer.dispose(); renderer.forceContextLoss();
     },
