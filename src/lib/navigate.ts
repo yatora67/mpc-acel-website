@@ -162,13 +162,14 @@ export function navigate(onMove: (part: string, step: number) => void) {
   const later = () => { clearTimeout(idle); idle = window.setTimeout(settle, 170); };
 
   const scroll = () => { if (trip && Math.abs(scrollY - set) > 3) stop(); if (bound && !trip && (scrollY < bound[0] - 1 || scrollY > bound[1] + 1)) scrollTo(0, gsap.utils.clamp(bound[0], bound[1], scrollY)); update(); later(); };
-  /** The menu is open or closing: the page behind it holds still. */
-  const held = () => !!root.dataset.menu && root.dataset.menu !== "leaving";
+  /** The menu is open or closing, or another page is: the tour behind it holds still. */
+  const held = () => (!!root.dataset.menu && root.dataset.menu !== "leaving") || away();
+  const away = () => !!root.dataset.page && root.dataset.page !== "home";
   const push = pushes();
   // One push of the wheel or touchpad goes one stop, like a swipe.
   const wheel = (e: WheelEvent) => {
     const on = e.target as HTMLElement;
-    if (e.defaultPrevented || e.ctrlKey || root.dataset.page === "shop" || on.closest?.("dialog, .shop-page")) return; // ctrl: the browser's zoom
+    if (e.defaultPrevented || e.ctrlKey || away() || on.closest?.("dialog")) return; // ctrl: the browser's zoom
     if (held()) { if (e.cancelable) e.preventDefault(); return; }
     const { kind, side, way: w, by } = push(e), text = on.closest?.<HTMLElement>(".picked .details, .desktop .scroll");
     if (text && text.scrollHeight > text.clientHeight + 1) { // an officer's details longer than the card
@@ -187,7 +188,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     if (e.key === "Tab") { stop(); later(); return; } // `focus` brings the camera
     const on = e.target as HTMLElement, w = { ArrowDown: 1, ArrowUp: -1, PageDown: 1, PageUp: -1, " ": e.shiftKey ? -1 : 1 }[e.key], end = e.key === "End";
     if ((!w && !end && e.key !== "Home") || held()) return;
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || root.dataset.page === "shop" || on.closest?.("dialog, .shop-page, input, textarea, select, [contenteditable]") || (e.key === " " && on.closest?.("button, summary"))) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || away() || on.closest?.("dialog, input, textarea, select, [contenteditable]") || (e.key === " " && on.closest?.("button, summary"))) return;
     e.preventDefault();
     if (w) (e.repeat ? again : ask)(w, e.key.startsWith("Arrow") ? 120 * unit() : innerHeight * 0.4);
     else if (!e.repeat) { const rests = allRests(); fly(end ? rests.at(-1)![1] : 0); }
@@ -198,7 +199,7 @@ export function navigate(onMove: (part: string, step: number) => void) {
     const goal = trip ? target : scrollY;
     touching = true; stop(); grab = undefined;
     const on = e.target as HTMLElement;
-    if (e.touches.length > 1 || held() || on.closest("dialog, .details, .desktop .scroll, .shop-page")) return;
+    if (e.touches.length > 1 || held() || on.closest("dialog, .details, .desktop .scroll")) return;
     const rests = allRests(), from = rests.findIndex(([a, b]) => goal >= a - 3 && goal <= b + 3);
     if (from < 0) return;
     const [a, b] = rests[from], long = b - a > 2, edge = long ? (goal >= b - 3 ? 1 : goal <= a + 3 ? -1 : 0) : 0;

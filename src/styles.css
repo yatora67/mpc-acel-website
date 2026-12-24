@@ -246,11 +246,6 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .calendar.full h5 { margin: 1.4cqw 0 0.2cqw; font: 650 3cqw/1.15 "Sofia Sans Variable", system-ui, sans-serif; }
 .calendar.full .scroll .feast { color: var(--sky); font-weight: 600; }
 .calendar.full .scroll button { margin-top: 1.4cqw; color: #8fb0ff; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; }
-.window.info.full > div { padding: 2.2cqw 2.8cqw; min-height: 0; font: 500 2.7cqw/1.3 "Sofia Sans Variable", system-ui, sans-serif; letter-spacing: 0; }
-.info.full .scroll { height: 100%; }
-.info.full h2 { display: block; margin-bottom: 1cqw; font: 700 4.2cqw/1.05 "Sofia Sans Semi Condensed Variable", system-ui, sans-serif; }
-.info.full ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; margin: 1.8cqw 0 0; padding: 1.6cqw 0 0; border-top: 0.14cqw solid var(--edge); list-style: none; }
-.info.full h3 { font-size: 3cqw; line-height: 1.2; }
 .gates { display: flex; gap: 0.6cqw; }
 .gates button { flex: 1; height: 3cqw; border-radius: 0.4cqw; background: var(--edge); font-size: 1.7cqw; font-weight: 600; }
 .desktop .gates [aria-pressed="true"] { background: var(--royal); }
@@ -290,6 +285,13 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .travel .window.info { transition-delay: 0.16s; }
 .travel .window.calendar { transition-delay: 0.3s; }
 .travel :is(.window.logic, .apps) { transition-delay: 0.42s; }
+/* On the way to the About page (src/Root.tsx) its window grows to the edges of the glass and turns into the ink of that page; on the way back it returns to its place */
+[data-pass] .window.info.info.info { transition: left 0.38s var(--out), top 0.38s var(--out), width 0.38s var(--out), height 0.38s var(--out), translate 0.38s var(--out), border-radius 0.38s, background 0.3s; }
+[data-pass] .window.info > * { transition: opacity 0.18s; }
+[data-pass="out"] .window.info > * { transition-delay: 0.24s; } /* when the lines have their width again */
+[data-pass] .desktop.desktop > :not(.info), [data-pass] .cue { transition: opacity 0.25s; }
+[data-pass="in"] .window.info.info.info { z-index: 20 !important; left: 0; top: 0; width: 100cqw; height: 56.25cqw; translate: none !important; border-radius: 0; background: var(--ink); box-shadow: none; }
+[data-pass="in"] .window.info > *, [data-pass="in"] .desktop.desktop > :not(.info), [data-pass] .cue { opacity: 0; }
 /* The way on, below the monitor */
 .cue { position: absolute; left: 50%; bottom: max(3.5svh, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0 1rem; background: rgb(13 22 64 / 0.86); color: var(--white); font-size: 1rem; font-weight: 600; white-space: nowrap; text-decoration: none; animation: label 0.5s both; }
 @media (hover: hover) { .cue:hover { background: var(--white); color: var(--navy); } .cue:hover svg { stroke: currentColor; } }
@@ -311,7 +313,7 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .guide-wire circle { r: 0.375rem; fill: var(--white); stroke: var(--navy); stroke-width: 0.125rem; }
 [data-guide-menu] .bar > .round { outline: 0.125rem solid var(--white); outline-offset: 0.3125rem; animation: point-out 0.7s ease-in-out 3; }
 @keyframes point-out { 50% { outline-offset: 0.75rem; } }
-:root:is(:has(.parts[open]), :has(#startup.slow), [data-page="shop"]) :is(.guide, .guide-wire) { display: none; }
+:root:is(:has(.parts[open]), :has(#startup.slow), [data-page="shop"], [data-page="about"]) :is(.guide, .guide-wire) { display: none; }
 .inside { height: 220vh; height: 220svh; }
 /* The live wire from a part to its words. The words light up when it arrives. */
 .wire { position: fixed; z-index: 4; inset: 0; pointer-events: none; color: var(--white); opacity: 0; transition: opacity 0.25s; }
@@ -406,8 +408,8 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .to-dates { min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: 600 1rem/1.25 "Sofia Sans Variable", system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 
 /* The shop page, at /shop. While it is open the tour behind it waits, unseen but in its place. */
-[data-page="shop"] { overflow: hidden; }
-[data-page="shop"] .home > :not(.machine), [data-page="shop"] :is(.wire, .hint) { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
+:is([data-page="shop"], [data-page="about"]) { overflow: hidden; }
+[data-page="shop"] .home > :not(.machine), [data-page="about"] .home > :not(.machine, main), [data-pass] .home > :not(.machine, main), :is([data-page="shop"], [data-page="about"], [data-pass]) :is(.wire, .hint) { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
 [data-page="shop"] .shade.shade { opacity: 0; }
 .shop-page { position: fixed; inset: 0; overflow: hidden auto; pointer-events: none; touch-action: pan-y pinch-zoom; }
 .shop-page.in { z-index: 30; pointer-events: auto; }
@@ -485,6 +487,37 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .shop-page .return { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 3rem; font-weight: 600; }
 .rendering { position: fixed; z-index: 31; left: 50%; bottom: max(2rem, env(safe-area-inset-bottom)); translate: -50% 0; padding: 0.5rem 0.9rem; background: rgb(13 22 64 / 0.86); font-weight: 600; color: var(--white); white-space: nowrap; }
 .rendering:empty { display: none; }
+
+/* The About page, at /about. A line of light goes down over the window and uncovers it, and up again on the way back. */
+.about-room { position: fixed; z-index: 30; inset: 0; pointer-events: none; }
+.about-page { position: absolute; inset: 0; overflow: hidden auto; background: var(--ink); clip-path: inset(0 0 100%); transition: clip-path 0.6s cubic-bezier(0.45, 0.1, 0.4, 1); }
+.about-page.in { clip-path: inset(0); pointer-events: auto; }
+.scan { position: absolute; inset: 0; opacity: 0; transition: translate 0.6s cubic-bezier(0.45, 0.1, 0.4, 1); }
+.scan.on { opacity: 1; }
+.in + .scan { translate: 0 100%; }
+.scan::before { content: ""; position: absolute; inset: -0.0625rem 0 auto; height: 0.125rem; background: #8fb0ff; box-shadow: 0 0 1.25rem 0.125rem rgb(143 176 255 / 0.55); }
+.about-page main { display: grid; grid-template: auto minmax(19rem, 1fr) auto / 5fr 7fr; gap: 0 calc(var(--col) * 0.6); min-height: 100%; padding: max(1.25rem, env(safe-area-inset-top)) max(var(--margin), env(safe-area-inset-right)) max(2.25rem, env(safe-area-inset-bottom)) max(var(--margin), env(safe-area-inset-left)); }
+.about-page .return { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-weight: 600; }
+/* Both stand on one line, like things on a floor */
+.gallery { grid-area: 2 / 1 / 3 / -1; container-type: size; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 0.0625rem solid var(--soft); }
+.gallery figure { position: relative; flex: none; margin: 0; }
+.gallery .building { width: min(139cqh, 68cqw, 64rem); margin-left: -1.5rem; }
+.gallery .statue { width: min(61cqh, 25cqw, 20rem); }
+.gallery img { display: block; width: 100%; height: 100%; }
+.gallery .alive img { opacity: 0; } /* the same picture is on the canvas, and here for whoever cannot see it */
+.gallery canvas { position: absolute; visibility: hidden; pointer-events: none; }
+.gallery .alive canvas { visibility: visible; }
+/* The lines of a display. They have the colour of the page, so only the light shows them. */
+.gallery figure::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(rgb(13 22 64 / 0.42) 0 0.0625rem, transparent 0.0625rem 0.1875rem); pointer-events: none; }
+.gallery button { position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; background: none; touch-action: pan-y pinch-zoom; }
+@media (hover: hover) { .gallery button { cursor: default; } }
+.head { grid-area: 3 / 1; position: relative; z-index: 2; padding-top: 1.5rem; }
+.about-page h1 { padding: 0; font-size: var(--title); }
+.about-page h1:focus { outline: none; box-shadow: none; }
+.head p { max-width: 30ch; margin-top: 0.9rem; font-size: var(--text); font-weight: 500; line-height: 1.3; }
+.does { grid-area: 3 / 2; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; align-items: start; padding-top: 1.75rem; }
+.does h2 { font-size: clamp(1.5rem, 2.1vw, 2.1rem); line-height: 1; }
+.does p { margin-top: 0.6rem; font-size: 1.0625rem; line-height: 1.35; }
 
 /* USB port */
 .join { height: 280vh; height: 280svh; }
@@ -620,6 +653,13 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .goods { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 2rem 0.9rem; }
   .goods .order { width: 100%; box-sizing: border-box; padding: 0 0.5rem; }
   .goods h3 { font-size: 1.15rem; }
+  /* The words of the About page below its pictures */
+  .about-page main { grid-template: auto auto auto auto / 1fr; }
+  .gallery { grid-area: auto; container-type: inline-size; padding-top: 1rem; }
+  .gallery .building { width: 66cqw; }
+  .gallery .statue { width: 27cqw; }
+  .head { grid-area: auto; order: 2; }
+  .does { grid-area: auto; order: 3; padding-top: 2.25rem; }
   /* Room for the section indicator */
   .trace { --strip: calc(2.375rem + env(safe-area-inset-right)); opacity: 0.45; transition: opacity 0.6s; }
   .trace.moving, .trace:focus-within { opacity: 1; transition: opacity 0.15s; }
@@ -692,7 +732,19 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .work h3 { font-size: 1.7rem; }
 }
 
+/* On a phone they stand one below the other, each as large as the screen allows */
+@media (orientation: portrait) and (max-width: 599.98px) {
+  .gallery { display: contents; }
+  .gallery .building { width: calc(100% + 1.5rem); margin: 0.5rem -0.75rem 0; }
+  .gallery .statue { order: 2; justify-self: center; width: min(62vw, 17rem); margin-top: 2.5rem; }
+  .head { padding-top: 1rem; border-top: 0.0625rem solid var(--soft); }
+  .head p { max-width: none; }
+  .does { grid-template-columns: 1fr; gap: 1.25rem; padding-top: 1.5rem; border-top: 0.0625rem solid var(--soft); }
+  .does h2 { font-size: 1.75rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .about-page, .scan, [data-pass] .window.info.info.info { transition: none; }
   .on-button { display: none; } /* as in .plain below, also before the page has started */
   .flip, .machine canvas, .trace a::before, .shop-page.shop-page::before, .shop-page.shop-page .hero > * { transition: none; }
   .parts, .parts *, .shade { animation: none !important; transition: none !important; }

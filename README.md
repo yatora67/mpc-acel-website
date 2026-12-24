@@ -35,7 +35,9 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/lib/content.ts`: the fixed wording, and the Facebook, Discord and email in Connect with us
 - `src/App.tsx`: the page and its sections
 - `src/lib/sections.ts`: the list of sections in travel order, and the part each one lives in
-- `src/Root.tsx`: the two pages, `/` and `/shop`, and the way between them
+- `src/Root.tsx`: the three pages, `/`, `/shop` and `/about`, and the way between them
+- `about/index.html`, `src/components/AboutPage.tsx`: the words of the About page, taken from `src/lib/content.ts`. They are in both files, so the page also works when its code cannot load: change both
+- `src/lib/hologram.ts`: the particles of its two pictures
 - `shop/index.html`, `src/components/ShopPage.tsx`: the words and links of the shop page. They are in both files, so the page also works when its code cannot load
 - `src/lib/showroom.ts`: the showroom behind the shop page, loaded only when someone goes there
 - `src/lib/shop.ts`: **the merch**. One entry for each item: name, kind, stock, price, pictures, sizes and order link
@@ -93,6 +95,10 @@ The first takes about half an hour; `--picture` renders the still picture for vi
 After changing the logo, draw its lines for the loading screen again (needs numpy, pillow and contourpy):
 
     python logo.py
+
+The two holograms of the About page are made from the photos in `model/campus` (needs numpy, pillow and scipy):
+
+    python campus.py
 
 The holiday decorations take a minute:
 

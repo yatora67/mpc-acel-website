@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { fetchPictures } from "./components/AboutPage";
 import Machine, { type Mounted } from "./components/Machine";
 import PartsMenu, { type Spots } from "./components/PartsMenu";
 import Connect from "./components/Connect";
@@ -11,6 +12,7 @@ import Officers from "./components/Officers";
 import Shop from "./components/Shop";
 import Trace from "./components/Trace";
 import { useSky } from "./lib/sky";
+import type { Within } from "./lib/machine";
 import { useMenu } from "./lib/menu";
 import { navigate } from "./lib/navigate";
 import { left, usePlain } from "./lib/plain";
@@ -26,9 +28,9 @@ function Failed({ what, busy, retry }: { what: string; busy: boolean; retry: () 
   return <>{busy ? `Loading ${what.toLowerCase()}. ` : `${what} could not load. `}<button type="button" aria-disabled={busy} onClick={(e) => { e.currentTarget.closest("section")?.setAttribute("data-retried", ""); if (!busy) retry(); }}>Try again</button></>;
 }
 
-type Props = { /** The shop page is open: the tour waits where it is. */ away: boolean; dived: boolean; portal: (m: Mounted | null) => void; enterShop: () => void };
+type Props = { /** Another page is open: the tour waits where it is. */ away: boolean; within: Within; portal: (m: Mounted | null) => void; enterShop: () => void; enterAbout: () => void };
 
-export default function App({ away, dived, portal, enterShop }: Props) {
+export default function App({ away, within, portal, enterShop, enterAbout }: Props) {
   const [officers, setOfficers] = useState(seats);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
   const [files, setFiles] = useState<SharedFile[] | null>(null);
@@ -63,7 +65,9 @@ export default function App({ away, dived, portal, enterShop }: Props) {
     const press = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(".on-button")) return; setCue(false); power.current?.(); };
     document.addEventListener("click", press); return () => document.removeEventListener("click", press);
   }, []);
-  useEffect(() => { document.documentElement.dataset.here = here; }, [here]);
+  useEffect(() => { document.documentElement.dataset.here = here; if (here === "about") fetchPictures(); }, [here]);
+  // Another page is open: nothing here keeps ticking.
+  useEffect(() => { if (!away) return; const t = setTimeout(() => gsap.ticker.sleep(), 1200); return () => { clearTimeout(t); gsap.ticker.wake(); }; }, [away]);
   // Arriving at the network card asks again.
   useEffect(() => { if (here === "announcements" && Date.now() - asked.current > 20000) askNews(); }, [here]);
   const [step, setStep] = useState(0);
@@ -119,7 +123,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   return (
     <div className="home" inert={away}>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length, net }} sky={sky} menu={menuOpen ? (solid ? "panel" : "wires") : ""} settled={settled} place={place} shutDown={shutDown} power={power} started={showCue} dived={dived} portal={portal} />
+      <Machine facts={{ officers: officers.length, net }} sky={sky} menu={menuOpen ? (solid ? "panel" : "wires") : ""} settled={settled} place={place} shutDown={shutDown} power={power} started={showCue} within={within} portal={portal} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" srcSet="/logo-68.webp 68w, /logo-small.webp 136w, /logo-204.webp 204w" sizes="max(68px, min(5.3125vw, 7.4375vh))" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -136,7 +140,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
         </section>
 
         <section id="about" data-part="about" className="about" aria-label="About">
-          <div className="hold"><Desktop sky={sky} events={announcements} failed={failed.news} here={here} asked={wantDates} openMenu={() => setMenuOpen(true)} turnOff={turnOff} /><Cue show={cue && here === "about"} dismiss={dropCue} plain={plain} to="#officers" /></div>
+          <div className="hold"><Desktop sky={sky} events={announcements} failed={failed.news} here={here} asked={wantDates} openMenu={() => setMenuOpen(true)} turnOff={turnOff} more={enterAbout} /><Cue show={cue && here === "about"} dismiss={dropCue} plain={plain} to="#officers" /></div>
         </section>
 
         <div data-part="inside" className="inside" />

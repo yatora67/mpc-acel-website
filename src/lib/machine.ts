@@ -80,11 +80,13 @@ function backdrop(renderer: T.WebGLRenderer) {
   };
 }
 
-type Setup = { small: boolean; /** Coming from the showroom: start inside the graphics card. */ dived: boolean; sky: Sky; signal: AbortSignal; /** How much has arrived, 0 to 1. */ progress: (part: number) => void; /** Too slow even after saving everywhere. */ slow: () => void; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void; /** The desktop has finished starting, in front of the visitor. */ started: () => void };
+type Setup = { small: boolean; /** Coming from another page: start inside the graphics card, or behind the glass of the monitor. */ within: Within; sky: Sky; signal: AbortSignal; /** How much has arrived, 0 to 1. */ progress: (part: number) => void; /** Too slow even after saving everywhere. */ slow: () => void; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void; /** The desktop has finished starting, in front of the visitor. */ started: () => void };
 
+/** The page the visitor comes from, when the computer was not there yet. */
+export type Within = "" | "shop" | "about";
 /** What the menu asks of the camera: nothing, the whole computer, or to wait under a panel. */
 export type MenuLook = "" | "wires" | "panel";
-export async function mountMachine(host: HTMLElement, { small, sky, dived, signal, fail, drawn: shownFirst, started, progress, slow: tooSlow }: Setup) {
+export async function mountMachine(host: HTMLElement, { small, sky, within, signal, fail, drawn: shownFirst, started, progress, slow: tooSlow }: Setup) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.setClearColor("#17246b");
@@ -277,7 +279,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const disc = (x: number, y: number, r: number, fill: string, line = "") => { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = 0.16; c.stroke(); } };
     const frame = (id: string, title: string, x: number, y: number, w: number, h: number) => {
       c.shadowColor = "rgba(4,8,30,0.45)"; c.shadowBlur = 55; c.shadowOffsetY = 22; block(x, y, w, h, "#161c33", 0.9); c.shadowColor = "transparent"; block(x, y, w, 4.4, "#232b49", [0.9, 0.9, 0, 0]);
-      icon(path(id), x + 1.4, y + 0.9, 2.6, "#eff3ff"); word(title, x + 4.9, y + 2.3, 2, "#eff3ff", "left", 600); icon("M5 5l10 10M15 5L5 15", x + w - 3.8, y + 0.9, 2.6, "#eff3ff"); if (id !== "logic") icon("M5 5h10v10H5z", x + w - 8.8, y + 0.9, 2.6, "#eff3ff");
+      icon(path(id), x + 1.4, y + 0.9, 2.6, "#eff3ff"); word(title, x + 4.9, y + 2.3, 2, "#eff3ff", "left", 600); icon("M5 5l10 10M15 5L5 15", x + w - 3.8, y + 0.9, 2.6, "#eff3ff"); if (id === "calendar") icon("M5 5h10v10H5z", x + w - 8.8, y + 0.9, 2.6, "#eff3ff");
     };
     c.save(); c.scale(19.2, 19.2); c.textBaseline = "middle";
     const large = !has("logic"), step = large ? 46 / 3 : 20.5 / 3, box = large ? 6 : 5.4, letters = large ? 2.9 : 1.42, tall = box + (large ? 0.4 : 0.6) + letters * 1.35;
@@ -521,7 +523,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let chosen: ReturnType<typeof find>, tapped: [number, number] = [0, 0], since = 0, shownState: string | undefined, moved = 0, finger = false;
   const calm = () => performance.now() - moved;
   /** Starting, shutting down or flying: nothing on the computer can be pressed. */
-  const busy = () => closing > 0 || hop > 0 || dive > 0 || (boot > 0 && boot < BOOT);
+  const busy = () => closing > 0 || hop > 0 || dive > 0 || pass > 0 || (boot > 0 && boot < BOOT);
   const knobRing = gltf.scene.getObjectByName("glow_power"), button = knobRing ? new T.Box3().setFromObject(knobRing).getCenter(new T.Vector3()) : inTower(1.9, -0.55, 5.2), knob = [0, 0];
   /** The camera rests at the power button. */
   const atButton = () => !still.matches && !menu && Math.abs(top - 0.64) < 0.12;
@@ -553,8 +555,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   track.u.plane.value.makeBasis(inTower(1, 0, 0).sub(inTower(0, 0, 0)).multiplyScalar(half), new T.Vector3(0, half, 0), into).setPosition(gate); track.lines.material.depthTest = false;
   const veil = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(DARK).convertLinearToSRGB() }, k: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: "uniform vec3 c; uniform float k; void main() { gl_FragColor = vec4(c, k); }" }));
   veil.frustumCulled = false; veil.renderOrder = 10; tunnel.add(veil, track.lines);
-  let dive = dived ? 1 : 0, diveTo = dive, asleep = false, landed: (() => void) | undefined;
+  let dive = within === "shop" ? 1 : 0, diveTo = dive, asleep = false, landed: (() => void) | undefined;
   const flyTo = (to: number, now: boolean) => new Promise<void>((done) => { asleep = false; diveTo = to; if (now) dive = to; landed = done; last = 0; wake(); });
+  // The way to the About page: straight at the monitor until its glass is larger than the window. The desktop on it is part of the page and grows along.
+  let pass = within === "about" ? 1 : 0, passTo = pass, passed: (() => void) | undefined, nearly: (() => void) | undefined;
   const told = new Map<string, string>();
   /** Setting a style makes the browser look at the page again, so only when it really changed. */
   const tell = (on: CSSStyleDeclaration, key: string, value: string) => { if (told.get(key) !== value) { told.set(key, value); on.setProperty(key, value); } };
@@ -580,6 +584,13 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     far = still.matches ? +menu : clamp(far + (menu ? dt * 1.15 : -dt * 1.4), 0, 1);
     const away = ease(far);
     if (away) for (let j = 0; j < 10; j++) now[j] += (whole[j] - now[j]) * away;
+    if (pass !== passTo) pass = clamp(pass + (passTo ? dt / 0.65 : -dt / 0.8), 0, 1);
+    if (pass) { // slowly at first, then through it without stopping; the way back is the same, so it can turn round anywhere
+      const q = shots.monitor.at, k = pass ** 2.2, length = Math.hypot(now[3], now[4], now[5]), last = 0.8 * Math.min(1.6425, 2.92 * H / W) / V, by = (Math.min(length, last) / length) ** k;
+      now[0] += (q.x - now[0]) * k; now[1] += (q.y - now[1]) * k; now[2] += (q.z - now[2]) * k;
+      for (const j of [3, 4, 5]) now[j] *= by; now[6] *= 1 - k; now[7] *= 1 - k; now[8] *= 1 - k;
+    }
+    if (nearly && (passTo ? pass > 0.8 : pass < 0.3)) { const f = nearly; nearly = undefined; f(); }
     if (dive) { // closer by the same share every moment, so the speed feels even; the aim moves over with it
       const k = ease(dive), to = way3.set(now[3], now[4], now[5]), from = to.length(), length = from * (NEAR / from) ** (k ** 1.15), share = (length - NEAR) / (from - NEAR);
       to.divideScalar(from).lerp(into, ease(clamp(k * 1.25, 0, 1))).normalize();
@@ -632,7 +643,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     loose += (Math.max(away, ease(clamp(through("top", y) * 2, 0, 1))) - loose) * (1 - Math.exp(-dt * 3));
     const drift = still.matches ? 0 : d * 0.006 * loose, pull = ease(clamp(clock - 1.2, 0, 1)); // the pointer waits until the outline has gone
     const reach = T.MathUtils.lerp(0.4, 1, T.MathUtils.smoothstep(d, 5, 16)); // wide views swing around the desk, close ones only lean
-    const free = (1 - dive) ** 2; // no swaying while it aims
+    const free = ((1 - dive) * (1 - pass)) ** 2; // no swaying while it aims
     // While a window on the monitor is dragged the camera holds still, or everything on the screen would shimmer.
     const loosely = document.documentElement.classList.contains("dragging") ? 0 : Math.min(1, dt * 14);
     sway.x += (nudge.x * d * reach * pull + Math.sin(clock * 0.45) * drift - sway.x) * loosely; sway.y += (nudge.y * d * reach * pull + Math.sin(clock * 0.6 + 1) * drift - sway.y) * loosely;
@@ -773,6 +784,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     draw(dt);
     if (settle && (dive === 1 || (menu ? far === 1 : !far && !hop && Math.abs(at - scrollY) < innerHeight * 0.15))) arrive();
     if (landed && dive === diveTo) { landed(); landed = undefined; }
+    if (passed && pass === passTo) { const f = passed; passed = undefined; f(); }
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     if (!still.matches) wake();
   }
@@ -802,7 +814,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.16; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.08; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
-  const idle = (e: Event) => asleep || covered || dive > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
+  const idle = (e: Event) => asleep || covered || dive > 0 || pass > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   let from: [number, number] | undefined, touch = false;
   function shutDown(done: () => void) {
@@ -871,6 +883,8 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     surface: () => flyTo(1, true),
     /** Flies back out to the part the page is at. */
     leave: (now: boolean) => flyTo(0, now),
+    /** Flies through the glass of the monitor, or back out of it. Called again half way it turns round there. `near`: the glass fills the window, or is about to stand still again. */
+    through: (into: boolean, now: boolean, near?: () => void) => new Promise<void>((done) => { asleep = false; passTo = +into; if (now) pass = passTo; nearly = near; passed?.(); passed = done; last = 0; wake(); }),
     /** Shows the goodbye on the monitor, then calls back. Returns false when there is nothing to show. */
     shutDown,
     /** The power button: on or off, and the camera stays where it is. While it starts or shuts down it does nothing. */
@@ -897,7 +911,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       aim.night = sky.night; wake();
     },
     dispose() {
-      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); decor?.dispose(); lamps.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
+      dead = true; cancelAnimationFrame(frame); ro.disconnect(); landed?.(); passed?.(); decor?.dispose(); lamps.dispose(); track.dispose(); veil.geometry.dispose(); veil.material.dispose();
       document.removeEventListener("pointerover", open); document.removeEventListener("focusin", open);
       removeEventListener("pointermove", over); removeEventListener("click", press); hint.remove(); flow.dispose(); thought.dispose(); line.remove(); document.documentElement.classList.remove("on-part", "booting", "closing", "powered", "direct", "finale");
       removeEventListener("scroll", scrolled); removeEventListener("pointerdown", down, { capture: true }); for (const t of touches) removeEventListener(t, fingers); lock(false, false); removeEventListener("pointermove", pointer); document.removeEventListener("visibilitychange", shown); still.removeEventListener("change", resize); document.fonts.removeEventListener("loadingdone", resize);

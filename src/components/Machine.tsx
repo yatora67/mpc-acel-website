@@ -2,12 +2,12 @@ import { useEffect, useRef } from "react";
 import { goFlat } from "../lib/plain";
 import type { Sky } from "../lib/sky";
 import type { Spots } from "./PartsMenu";
-import type { Facts, MenuLook, mountMachine } from "../lib/machine";
+import type { Facts, MenuLook, mountMachine, Within } from "../lib/machine";
 
 export type Mounted = Awaited<ReturnType<typeof mountMachine>>;
 
 /** The computer behind the page. If 3D is unavailable the page becomes an ordinary one (src/lib/plain.ts). */
-export default function Machine({ facts, sky, menu, settled, place, shutDown, power, started, dived, portal }: { power: React.RefObject<(() => void) | null>; /** Begin inside the graphics card, coming from the showroom. */ dived: boolean; /** Told when the computer can be flown through, or null when there is none. */ portal: (m: Mounted | null) => void; started: () => void; shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; menu: MenuLook; /** The camera has arrived where the menu, or closing it, sent it. */ settled: () => void; place: React.RefObject<((spots: Spots) => void) | null> }) {
+export default function Machine({ facts, sky, menu, settled, place, shutDown, power, started, within, portal }: { power: React.RefObject<(() => void) | null>; /** Begin inside the graphics card or the monitor, coming from another page. */ within: Within; /** Told when the computer can be flown through, or null when there is none. */ portal: (m: Mounted | null) => void; started: () => void; shutDown: React.RefObject<((done: () => void) => boolean) | null>; facts: Facts; sky: Sky; menu: MenuLook; /** The camera has arrived where the menu, or closing it, sent it. */ settled: () => void; place: React.RefObject<((spots: Spots) => void) | null> }) {
   const host = useRef<HTMLDivElement>(null);
   const machine = useRef<Mounted>(null);
   const latest = useRef({ facts, sky, menu });
@@ -33,7 +33,7 @@ export default function Machine({ facts, sky, menu, settled, place, shutDown, po
       const small = innerWidth * devicePixelRatio < 900 || matchMedia("(pointer: coarse)").matches;
       import("../lib/machine")
         .then((m) => { load(0.12); return m; })
-        .then((m) => m.mountMachine(host.current!, { small, dived, sky: latest.current.sky, signal: stop.signal, fail: off, started, progress: (part) => load(0.12 + 0.88 * part), slow, drawn: () => { load(1); root.dataset.machine = "ready"; } }))
+        .then((m) => m.mountMachine(host.current!, { small, within, sky: latest.current.sky, signal: stop.signal, fail: off, started, progress: (part) => load(0.12 + 0.88 * part), slow, drawn: () => { load(1); root.dataset.machine = "ready"; } }))
         .then((m) => {
           if (stop.signal.aborted) return m.dispose();
           // Anything may have changed while it was loading: the weather, the news, an open menu.

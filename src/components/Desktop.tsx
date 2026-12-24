@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { clockText, dayText, weatherText, type Sky } from "../lib/sky";
-import { about, work, type Announcement } from "../lib/content";
+import { about, type Announcement } from "../lib/content";
 import { dayName } from "../lib/holidays";
 import { sections } from "../lib/sections";
 
@@ -97,17 +97,17 @@ function Logic() {
   );
 }
 
-type Props = { sky: Sky; events: Announcement[] | null; failed: boolean; /** The part the visitor is at. */ here: string; /** Counts how often another part asked for the calendar. */ asked: number; openMenu: () => void; turnOff: () => void };
+type Props = { sky: Sky; events: Announcement[] | null; failed: boolean; /** The part the visitor is at. */ here: string; /** Counts how often another part asked for the calendar. */ asked: number; openMenu: () => void; turnOff: () => void; /** Opens the About page. */ more: () => void };
 
 /**
  * What the monitor shows once it has started: a small desktop whose windows can be moved, closed and opened again.
  * One design for every screen, scaled with the monitor. `paintDesktop` in src/lib/machine.ts draws a copy of it.
  */
-export default function Desktop({ sky, events, failed, here, asked, openMenu, turnOff }: Props) {
+export default function Desktop({ sky, events, failed, here, asked, openMenu, turnOff, more }: Props) {
   const [order, setOrder] = useState<Id[]>(["calendar", "logic", "info"]); // last is in front
   const [closed, setClosed] = useState<Id[]>(() => (small().matches ? ["logic"] : [])); // a phone starts with one window less, so the programs are large enough to press
   const [moved, setMoved] = useState<Partial<Record<Id, [number, number]>>>({});
-  // One window can fill the monitor: the calendar with a day, or About with everything there is to say. Nothing here opens over the page.
+  // One window can fill the monitor: the calendar with a day. "More" leads to a page of its own.
   const [full, setFull] = useState<Id>(), [day, setDay] = useState(now);
   const show = (id: Id) => { setClosed((c) => c.filter((k) => k !== id)); front(id); setFull(id); };
   const pick = (to: string) => { setDay(to); show("calendar"); };
@@ -157,7 +157,7 @@ export default function Desktop({ sky, events, failed, here, asked, openMenu, tu
     >
       <header>
         <Icon d={icons[id]} /><span>{titles[id]}</span>
-        {id !== "logic" && <button type="button" aria-label={full === id ? `Make ${titles[id]} smaller` : `Fill the monitor with ${titles[id]}`} onClick={() => (full === id ? setFull(undefined) : show(id))}><Icon d={full === id ? "M7.5 7.5V4.5h8v8h-3M4.5 7.5h8v8h-8z" : "M5 5h10v10H5z"} /></button>}
+        {id === "calendar" && <button type="button" aria-label={full === id ? `Make ${titles[id]} smaller` : `Fill the monitor with ${titles[id]}`} onClick={() => (full === id ? setFull(undefined) : show(id))}><Icon d={full === id ? "M7.5 7.5V4.5h8v8h-3M4.5 7.5h8v8h-8z" : "M5 5h10v10H5z"} /></button>}
         <button type="button" aria-label={`Close ${titles[id]}`} onClick={() => { if (full === id) setFull(undefined); setClosed((c) => [...c, id]); document.querySelector<HTMLElement>(`[data-task="${id}"]`)?.focus({ preventScroll: true }); }}><Icon d="M5 5l10 10M15 5L5 15" /></button>
       </header>
       <div>{body}</div>
@@ -169,11 +169,7 @@ export default function Desktop({ sky, events, failed, here, asked, openMenu, tu
       <nav className={closed.includes("logic") ? "apps wide" : "apps"} aria-label="Open">
         {apps.map(({ id, name, icon }) => <a key={id} href={`#${id}`} draggable={false}><Icon d={icon} />{name}</a>)}
       </nav>
-      {frame("info", full === "info" ? <div className="scroll" tabIndex={0} role="region" aria-label="More about ACEL">
-        <h2>Alliance of Computer Engineering Leaders</h2>
-        <p>{about}</p>
-        <ul>{work.map((w) => <li key={w.title}><h3>{w.title}</h3><p>{w.body}</p></li>)}</ul>
-      </div> : <><h2>{about}</h2> <button type="button" className="to-more" aria-label="More about ACEL" onClick={() => show("info")}>More</button></>)}
+      {frame("info", <><h2>{about}</h2> <a href="/about" className="to-more" aria-label="More about ACEL" draggable={false} onClick={(e) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); more(); }}>More</a></>)}
       {frame("calendar", <Month events={events} failed={failed} day={day} pick={pick} turn={setDay} full={full === "calendar"} />)}
       {frame("logic", <Logic />)}
       <div className="taskbar">

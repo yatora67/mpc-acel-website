@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-page="about">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // A file of the page itself did not arrive, such as in the seconds after a new version was published: load the page again, twice at most.
+      addEventListener("error", (e) => {
+        const file = e.target?.href || e.target?.src, root = document.documentElement;
+        if (!/\/assets\/[^/]+\.(js|css)$/.test(file ?? "") || root.dataset.machine === "ready" || root.dataset.again) return;
+        try {
+          const [tries, since] = (sessionStorage.getItem("again") ?? "0 0").split(" ").map(Number), fresh = Date.now() - since > 60000, now = fresh ? 1 : tries + 1;
+          if (now > 2) return;
+          sessionStorage.setItem("again", `${now} ${fresh ? Date.now() : since}`); root.dataset.again = "true"; setTimeout(() => location.reload(), now * 1500);
+        } catch { /* nothing can be remembered, so it could go on forever */ }
+      }, true);
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d1640" />
+    <meta name="description" content="ACEL brings together the students who lead computer engineering at Marikina Polytechnic College. Learn, build and lead with us." />
+    <link rel="canonical" href="https://mpc-acel-website.vercel.app/about" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mpc-acel-website.vercel.app/about" />
+    <meta property="og:title" content="About ACEL | MPC - ACEL" />
+    <meta property="og:description" content="ACEL brings together the students who lead computer engineering at Marikina Polytechnic College." />
+    <meta property="og:image" content="https://mpc-acel-website.vercel.app/logo.webp" />
+    <meta property="og:image:alt" content="MPC - ACEL logo" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <title>About ACEL | MPC - ACEL</title>
+  </head>
+  <body>
+    <!-- The same words and pictures as src/components/AboutPage.tsx, so the page also works when its code cannot load -->
+    <div id="root"><div class="about-room"><div class="about-page in"><main>
+      <a class="return" href="/#about"><span aria-hidden="true">←</span> Back to the computer</a>
+      <div class="head"><h1>About ACEL</h1><p>ACEL brings together the students who lead computer engineering at Marikina Polytechnic College.</p></div>
+      <div class="gallery">
+        <figure class="building" style="aspect-ratio: 1129 / 807"><img sizes="(orientation: portrait) 92vw, min(62vw, 90svh)" srcset="/about/building-small.webp 720w, /about/building.webp 1129w" src="/about/building.webp" width="1129" height="807" alt="The academic building of Marikina Polytechnic College as a hologram: rows of windows over wide arches and a flight of steps." /></figure>
+        <figure class="statue" style="aspect-ratio: 472 / 731"><img sizes="min(62vw, 20rem)" srcset="/about/statue-small.webp 330w, /about/statue.webp 472w" src="/about/statue.webp" width="472" height="731" alt="The statue as a hologram: an adult looks up and holds out a book, with three children close by and an obelisk behind them." /></figure>
+      </div>
+      <ul class="does">
+        <li><h2>Learn</h2><p>Study sessions and workshops, run by students for students.</p></li>
+        <li><h2>Build</h2><p>Projects that leave the classroom, from first sketch to working hardware.</p></li>
+        <li><h2>Lead</h2><p>Room to organize, speak up and take care of the people beside you.</p></li>
+      </ul>
+    </main></div></div></div>
+    <script type="module" src="/src/about.tsx"></script>
+  </body>
+</html>
