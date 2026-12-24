@@ -73,30 +73,67 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 .round path, .on-button path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 @media (hover: hover) { .round:hover, .on-button:hover svg { background: var(--white); color: var(--navy); } }
 .round:active, .on-button:active svg { background: var(--sky); color: var(--navy); }
-/* The computer is the menu: labels wired to its parts */
-.parts { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; overflow: hidden auto; background: linear-gradient(270deg, rgb(13 22 64 / 0.92) 14%, rgb(13 22 64 / 0.6) 36%, rgb(13 22 64 / 0.28) 70%); color: var(--white); }
+/* The computer is the menu: labels wired to its parts. How far it has come is in data-menu on <html> (src/lib/menu.ts):
+   nothing here waits for a set time, and the page comes back only when the camera is back. */
+.parts { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; overflow: hidden auto; background: none; color: var(--white); }
 .parts::backdrop { background: none; }
-[data-machine="off"] .parts > svg { display: none; }
-[data-machine="off"] .parts { background: var(--ink); }
 .parts .round { position: fixed; z-index: 1; top: calc(1.1rem + 0.75rem); right: var(--margin); }
 .parts > svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.parts > svg path { fill: none; stroke: var(--white); stroke-width: 0.09375rem; stroke-dasharray: 1; }
+.parts > svg path { fill: none; stroke: var(--white); stroke-width: 0.09375rem; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .parts circle { r: 0.3125rem; fill: var(--white); }
-.parts nav { position: absolute; right: var(--margin); top: 0; bottom: 2.5rem; width: calc(var(--col) * 3.1); display: flex; flex-direction: column; justify-content: center; gap: 1.9svh; }
+.parts nav > div { position: absolute; right: var(--margin); top: 3.75rem; bottom: 2.75rem; width: calc(var(--col) * 3.1); display: flex; flex-direction: column; justify-content: center; gap: 1.9svh; }
 .parts nav a { display: block; text-decoration: none; }
 .parts b { display: block; font: 700 min(3.25rem, 6.6svh) / 1 "Sofia Sans Semi Condensed Variable", system-ui, sans-serif; letter-spacing: -0.02em; }
 .parts nav span { color: var(--sky); font-weight: 500; }
 @media (hover: hover) { .parts nav a:hover b { text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.14em; } }
 .parts nav a.hot b, .parts [aria-current] b { text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.14em; }
-.parts [data-part-link="about"] { position: fixed; left: var(--x, 20vw); top: var(--y, 50vh); translate: -50% -50%; text-align: center; }
+.parts:not(.solid) [data-part-link="about"] { position: fixed; left: var(--x, 20vw); top: var(--y, 50vh); translate: -50% -50%; text-align: center; }
 .parts .ends { position: fixed; right: var(--margin); bottom: 1.25rem; display: flex; gap: 1.75rem; }
 .parts .ends > * { padding: 0.6rem 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 [data-here="top"]:not(.powered) .parts [data-off] { display: none; }
-.parts[open] > svg path { animation: wire 0.7s 0.55s var(--out) both; }
-.parts[open] :is(nav a, circle) { animation: label 0.4s 0.5s both; }
+/* The words fade in at once; the wires wait until the computer stands still */
+.parts nav a { animation: label 0.35s 0.12s both; }
+.parts:not(.solid) :is(circle, [data-part-link="about"]) { opacity: 0; animation: none; transition: opacity 0.3s; }
+[data-menu="open"] .parts:not(.solid) :is(circle, [data-part-link="about"]) { opacity: 1; }
+[data-menu="open"] .parts > svg path { animation: wire 0.6s var(--out) both; }
+/* Closed, it stays for the moment it takes to fade, but nothing in it can be pressed any more */
+.parts { transition: opacity 0.2s, clip-path 0.3s cubic-bezier(0.3, 0, 0.2, 1), overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.parts:not([open]) { opacity: 0; pointer-events: none; }
+@starting-style { .parts[open] { opacity: 0; } }
 @keyframes wire { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes label { from { opacity: 0; } }
-:root:has(.parts[open]) :is(.hold, .bar > .round) { visibility: hidden; }
+
+/* No room for that: a solid panel in the ink of the page comes down over a camera that stays where it is. What lies behind never shows through,
+   and it is all still there when the panel goes up again. */
+.parts.solid { overflow: clip; background: var(--ink); opacity: 1; clip-path: inset(0); }
+.solid .leaf { display: flex; flex-direction: column; width: 100%; height: 100%; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.parts.solid:not([open]) { clip-path: inset(0 0 100%); }
+@starting-style { .parts.solid[open] { opacity: 1; clip-path: inset(0 0 100%); } }
+.solid .emblem { position: absolute; left: var(--margin); top: 1.1rem; width: 4.25rem; height: 4.25rem; }
+.parts.solid .round { position: absolute; }
+/* The list scrolls between the close button and the last line, so neither ever covers a name */
+.solid nav { flex: 1; min-height: 0; display: grid; align-content: safe center; margin-top: 6.25rem; padding: 0 calc(var(--margin) - 0.6rem) 0.5rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; container-type: inline-size; }
+.parts.solid nav > div { position: static; width: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: min(0.5rem, 0.8svh) 0.5rem; }
+.parts.solid nav a { display: grid; align-content: center; min-height: 3rem; padding: min(0.55rem, 1svh) 0.6rem; animation: none; }
+.solid nav a:active { background: rgb(239 243 255 / 0.16); }
+.parts.solid b { font-size: clamp(1.625rem, 6.4cqw, 2.5rem); line-height: 1.02; }
+.parts.solid nav span { font-size: 1rem; line-height: 1.25; }
+/* Where you are */
+.parts.solid nav [aria-current] { background: var(--white); color: var(--navy); }
+.parts.solid nav [aria-current] b { text-decoration: none; }
+.parts.solid nav [aria-current] span { color: var(--navy); }
+.parts.solid .ends { position: static; flex: none; margin: 0 var(--margin); border-top: 1px solid var(--soft); }
+.parts.solid .ends > * { min-width: 2.75rem; min-height: 3.25rem; text-align: left; }
+/* In travel order, down the first column and on in the second */
+@container (min-width: 19rem) { .parts.solid nav > div { grid-template: repeat(5, auto) / 1fr 1fr; grid-auto-flow: column; } }
+@media (max-height: 559.98px) { @container (min-width: 30rem) { .parts.solid nav > div { grid-template: repeat(3, auto) / repeat(3, 1fr); } } }
+
+/* The page steps back while the camera is away. On the way to another part it goes at once, or its words would flash up between the two. */
+[data-menu]:not([data-solid]) :is(.hold.hold.hold.hold, .cue-top, .wire) { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0s 0.2s; }
+[data-menu]:not([data-solid]) :is(.trace, .trace-short), :root:has(.parts[open]:not(.solid)) .bar > .round { visibility: hidden; }
+[data-menu]:not([data-solid]) .trace span { visibility: hidden; }
+[data-menu="leaving"] :is(.hold.hold.hold.hold, .cue-top, .wire) { opacity: 0; visibility: hidden; transition: none; }
+:root[data-menu] { overflow: hidden; }
 
 
 .machine { position: fixed; z-index: -1; inset: 0; height: 100lvh; background: var(--ink); }
@@ -114,6 +151,10 @@ h2 { font-size: var(--display); letter-spacing: -0.02em; line-height: 0.96; }
 @media (min-aspect-ratio: 2/1) { [data-here="top"] .shade.left { opacity: 0.75; } }
 /* In a small window they reach the bright one behind them. This goes with the words, so no side layer has to change */
 @media (orientation: landscape) and (max-aspect-ratio: 2/1) and (max-height: 640px) { .start .hold::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgb(13 22 64 / 0.86), rgb(13 22 64 / 0.62) 44%, rgb(13 22 64 / 0) 72%); } }
+/* The menu has one of its own */
+.shade.menu { background: linear-gradient(270deg, rgb(13 22 64 / 0.92) 14%, rgb(13 22 64 / 0.6) 36%, rgb(13 22 64 / 0.28) 70%); }
+:is([data-menu="opening"], [data-menu="open"]):not([data-solid]) .shade.shade { opacity: 0; }
+:is([data-menu="opening"], [data-menu="open"]):not([data-solid]) .shade.menu.menu { opacity: 1; }
 .machine::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: var(--dim, 0); }
 .hold { position: relative; min-height: 100svh; padding: var(--bar) var(--margin) 0; }
 /* Traveling: content is fixed in place and shows when the camera reaches its part (src/lib/navigate.ts) */
@@ -290,9 +331,6 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .travel .live > .hold { transition: opacity 0.35s; }
   .travel.travel .work .hold li { transition-delay: calc(var(--i, 0) * 0.06s), 0s; }
 }
-:root:has(.parts[open]) .wire { opacity: 0; }
-:root:has(.parts[open]) .shade.shade { opacity: 0; }
-:root:has(.parts[open]) { overflow: hidden; }
 [data-part]:focus { outline: none; box-shadow: none; }
 
 /* The section indicator: a track along the right edge. It keeps to the page margin, so it covers no text. */
@@ -308,8 +346,6 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 .trace a:focus-visible:not([aria-current]) span { opacity: 1; visibility: visible; }
 .trace [aria-current] span, .trace-short span { right: auto; left: calc(50% - 0.5625rem); translate: -50% -50%; padding: 0.35rem 0.1rem; background: rgb(13 22 64 / 0.72); color: var(--white); writing-mode: vertical-rl; rotate: 180deg; opacity: 1; visibility: visible; }
 .trace-short { display: none; }
-:root:has(.parts[open]) :is(.trace, .trace-short) { visibility: hidden; }
-:root:has(.parts[open]) .trace span { visibility: hidden; }
 
 /* Memory */
 .work { height: 200vh; height: 200svh; }
@@ -551,18 +587,10 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 }
 
 @media (orientation: portrait) {
-  .parts { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 34%, rgb(13 22 64 / 0.7) 48%, rgb(13 22 64 / 0.1) 70%); }
-  .parts > svg { display: none; }
-  .parts[open] nav a { animation-delay: 0.15s; } /* no wires to wait for */
   .cue { bottom: 13svh; }
   .guide { right: 2.625rem; top: calc(var(--bar) + 0.75rem); }
   [data-here="top"] .guide { top: auto; bottom: max(1.5rem, env(safe-area-inset-bottom)); }
   .cue svg { animation-name: cue-up; }
-  .parts nav { left: var(--margin); top: auto; bottom: 5.5rem; width: auto; display: grid; grid-template-columns: auto 1fr; gap: min(1.25rem, 2svh) 1.5rem; }
-  .parts [data-part-link="about"] { position: static; translate: none; text-align: left; }
-  .parts b { font-size: min(10vw, 5svh); white-space: nowrap; }
-  .parts .ends { right: auto; left: var(--margin); }
-
   .shade.left { background: linear-gradient(0deg, rgb(13 22 64 / 0.96) 30%, rgb(13 22 64 / 0.8) 46%, rgb(13 22 64 / 0) 64%); }
   .shade.right { background: linear-gradient(0deg, rgb(13 22 64 / 0.97) 50%, rgb(13 22 64 / 0.85) 58%, rgb(13 22 64 / 0) 72%); }
   .shade.half { background: linear-gradient(180deg, rgb(13 22 64 / 0.92), rgb(13 22 64 / 0.75) 22%, rgb(13 22 64 / 0) 50%); }
@@ -616,11 +644,11 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 
 /* Too low for two lines at every part of the menu */
 @media (max-height: 639.98px) and (orientation: landscape) {
-  .parts nav { top: 4.75rem; bottom: 2.6rem; width: max-content; gap: 1.6svh; } /* below the close button */
-  .parts nav a:not([data-part-link="about"]) { display: flex; align-items: baseline; gap: 0.7rem; }
-  .parts b { font-size: 6.6svh; white-space: nowrap; }
-  .parts nav span { font-size: 0.8rem; line-height: 1.1; }
-  .parts .ends { bottom: 0.5rem; }
+  .parts:not(.solid) nav > div { top: 4.75rem; bottom: 2.6rem; width: max-content; gap: 1.6svh; } /* below the close button */
+  .parts:not(.solid) nav a:not([data-part-link="about"]) { display: flex; align-items: baseline; gap: 0.7rem; }
+  .parts:not(.solid) b { font-size: 6.6svh; white-space: nowrap; }
+  .parts:not(.solid) nav span { font-size: 0.8rem; line-height: 1.1; }
+  .parts:not(.solid) .ends { bottom: 0.5rem; }
 }
 
 @media (max-height: 559.98px) and (orientation: landscape) {
@@ -639,6 +667,11 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
   .trace-short::before { content: ""; position: absolute; left: calc(50% + 0.6875rem); top: 50%; width: 0.625rem; height: 0.625rem; translate: -50% -50%; rotate: 45deg; background: var(--white); outline: 0.09375rem solid var(--white); outline-offset: 0.125rem; box-shadow: 0 0 0.1875rem var(--ink); }
   .trace-short span { position: absolute; top: 50%; white-space: nowrap; }
   .mark img { width: 2.75rem; height: 2.75rem; }
+  .parts .round { top: 0.6rem; }
+  .solid .emblem { top: 0.6rem; width: 2.75rem; height: 2.75rem; }
+  .solid nav { margin-top: 3.75rem; }
+  .parts.solid b { font-size: 1.5rem; }
+  .parts.solid .ends > * { min-height: 2.75rem; padding-block: 0.3rem; }
   .booting .mark { translate: calc(var(--sx, 0px) + var(--sw, 0px) * 0.5 - var(--margin) - 1.375rem) calc(var(--sy, 0px) + var(--sh, 0px) * 0.4074 - 0.6rem - 1.375rem); scale: calc(var(--logo, 1) * 1.545); }
   .start h1 { padding-top: 0.2em; }
   :root { --bar: 3rem; }
@@ -662,7 +695,8 @@ html:is([data-machine="loading"], [data-machine="off"]) .desktop { background: l
 @media (prefers-reduced-motion: reduce) {
   .on-button { display: none; } /* as in .plain below, also before the page has started */
   .flip, .machine canvas, .trace a::before, .shop-page.shop-page::before, .shop-page.shop-page .hero > * { transition: none; }
-  .parts[open] :is(path, nav a, circle) { animation: none; }
+  .parts, .parts *, .shade { animation: none !important; transition: none !important; }
+  [data-menu="open"] .parts > svg path { stroke-dashoffset: 0; }
   :is(.wire, .guide-wire) path { animation: none !important; stroke-dashoffset: 0 !important; }
   .guide, .guide p, [data-guide-menu] .bar > .round { animation: none; }
   .wire .signals path:nth-child(even) { display: none; }

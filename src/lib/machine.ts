@@ -82,6 +82,8 @@ function backdrop(renderer: T.WebGLRenderer) {
 
 type Setup = { small: boolean; /** Coming from the showroom: start inside the graphics card. */ dived: boolean; sky: Sky; signal: AbortSignal; /** How much has arrived, 0 to 1. */ progress: (part: number) => void; /** Too slow even after saving everywhere. */ slow: () => void; /** The graphics were lost. */ fail: () => void; /** The first picture is on screen. */ drawn: () => void; /** The desktop has finished starting, in front of the visitor. */ started: () => void };
 
+/** What the menu asks of the camera: nothing, the whole computer, or to wait under a panel. */
+export type MenuLook = "" | "wires" | "panel";
 export async function mountMachine(host: HTMLElement, { small, sky, dived, signal, fail, drawn: shownFirst, started, progress, slow: tooSlow }: Setup) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -254,9 +256,10 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let counted = 0, boot = 0, painted = 0, closing = 0, closed: (() => void) | undefined; // closing counts down while it shuts down
   // `switched`: the power is on, because it was pressed or because the visitor travelled past the button. It stays on until it is turned off.
   // `pressed`: it was, so it starts at once and nothing waits for the camera. `ran`: its desktop has started. `glow`: how far its lights have come on.
+  // `fresh`: it came on without its startup, because the visitor flew past it: then the picture fades in.
   // `stay`: it is being turned off where the visitor is, without going to the monitor.
   // `direct`: it is on, so the way between the first screen and the monitor no longer stops at the button.
-  let direct = false, ran = false, switched = false, pressed = false, stay = false, glow = 0, top = 0, arrived = 0;
+  let direct = false, ran = false, switched = false, pressed = false, stay = false, fresh = 1, glow = 0, top = 0, arrived = 0;
   function ring(since: number, y: number) { // the dots chase each other: quick over the top, slow at the bottom
     const { c } = big; c.fillStyle = "#eff3ff";
     for (let i = 0; i < 6; i++) {
@@ -350,7 +353,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     c.restore();
   }
   function paintScreens() {
-    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", away = state === "on" && !menu && document.documentElement.dataset.here !== "connect" && !page?.classList.contains("live"), key = `${state}${facts.officers}${away ? sky.minute : ""}`;
+    const state = closing ? "closing" : boot <= 0 ? "off" : boot < BOOT ? "boot" : "on", away = state === "on" && document.documentElement.dataset.here !== "connect" && !page?.classList.contains("live") ? Math.round((1 - far) * 8) / 8 : 0, key = `${state}${facts.officers}${away ? `${sky.minute} ${away}` : ""}${fresh < 1 ? Math.round(fresh * 10) : ""}`; // the desktop makes way for the label of the menu
     if (state === "boot" || state === "closing" ? clock - painted < 1 / 30 : key === drawn) return paintDial(state, key);
     painted = clock; drawn = key;
     const { c } = big, W = c.canvas.width, u = W / 1920;
@@ -370,8 +373,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       const t = CLOSE - closing; c.globalAlpha = clamp((t - 0.7) / 0.3, 0, 1) * clamp((closing - 0.35) / 0.3, 0, 1);
       ring(t + 1, 470); c.font = font(74); c.textAlign = "center"; c.fillText("Shutting down", 960, 645); c.textAlign = "left"; c.globalAlpha = 1;
     }
-    if (away) paintDesktop(c);
-    if (state === "boot" && boot > 2.5 && !page?.classList.contains("live")) { c.globalAlpha = (boot - 2.5) / (BOOT - 2.5); paintDesktop(c); c.globalAlpha = 1; } // seen from afar
+    if (away) { c.globalAlpha = away; paintDesktop(c); c.globalAlpha = 1; }
+    if (state === "on" && fresh < 1) { c.globalAlpha = 1 - fresh; c.fillStyle = "#000"; c.fillRect(0, 0, 1920, 1080); c.globalAlpha = 1; }
+    if (state === "boot" && boot > 2.5 && !page?.classList.contains("live")) { c.globalAlpha = (boot - 2.5) / (BOOT - 2.5) * (1 - far); paintDesktop(c); c.globalAlpha = 1; } // seen from afar
     big.map.needsUpdate = true;
     paintDial(state, key);
   }
@@ -396,7 +400,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   let poses: number[][] = [], slopes: number[][] = [];
   let halt: { stop: Stop; part: number } | undefined; // where on the journey the camera was when the window began to change
   let u = 1; // the unit of every size and distance given in code (src/lib/opening.ts)
-  let deskWidth = 1000, menu = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
+  let deskWidth = 1000, menu = false, covered = false, resting = false, far = 0, whole: number[] = [], spots: ((s: Record<string, [number, number]>) => void) | undefined;
   function measure() {
     marks = {};
     for (const el of document.querySelectorAll<HTMLElement>("[data-part]")) {
@@ -521,7 +525,11 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   const knobRing = gltf.scene.getObjectByName("glow_power"), button = knobRing ? new T.Box3().setFromObject(knobRing).getCenter(new T.Vector3()) : inTower(1.9, -0.55, 5.2), knob = [0, 0];
   /** The camera rests at the power button. */
   const atButton = () => !still.matches && !menu && Math.abs(top - 0.64) < 0.12;
-  let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [];
+  let hintWidth = 0, mouse: [number, number] | undefined, held: ReturnType<typeof find>, beat = 0, rush = 0, hop = 0, origin: number[] = [], span = 1.5, bow = 1.6, settle: (() => void) | undefined;
+  /** Flies straight from what is on screen to where the page is, whatever lies between. */
+  const leap = (seconds = 1.5, arc = 1.6) => { origin = [...now]; hop = 1; span = seconds; bow = arc; at = scrollY; };
+  /** Whoever opened or closed the menu waits for the camera. */
+  const arrive = () => { const f = settle; settle = undefined; f?.(); }
   const beside = inTower(-1.31, -0.27, 3.58), front = inTower(0, -1, 0).sub(inTower(0, 0, 0));
   const way3 = new T.Vector3();
   const nudge = { x: 0, y: 0, tx: 0, ty: 0 }, sway = { x: 0, y: 0 }; let loose = 0;
@@ -564,12 +572,12 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     }
     locate(y);
     if (hop > 0) { // fly straight from the last view to a part far away, in a gentle arc
-      hop = Math.max(0, hop - dt / 1.5);
-      const left = ease(hop), swing = Math.sin(left * Math.PI) * 1.6;
+      hop = Math.max(0, hop - dt / span);
+      const left = ease(hop), swing = Math.sin(left * Math.PI) * bow;
       for (let j = 0; j < 10; j++) now[j] += (origin[j] - now[j]) * left;
       now[3] += front.x * swing; now[4] += front.y * swing; now[5] += front.z * swing;
     }
-    far = still.matches ? +menu : clamp(far + (menu ? dt : -dt) * 1.1, 0, 1);
+    far = still.matches ? +menu : clamp(far + (menu ? dt * 1.15 : -dt * 1.4), 0, 1);
     const away = ease(far);
     if (away) for (let j = 0; j < 10; j++) now[j] += (whole[j] - now[j]) * away;
     if (dive) { // closer by the same share every moment, so the speed feels even; the aim moves over with it
@@ -588,18 +596,19 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     // Only changed where both ways lie on top of each other, so the camera never jumps.
     if (direct !== switched && (top < 0.02 || arrived > -0.04) && !closing) { direct = switched; document.documentElement.classList.toggle("direct", direct); measure(); }
     glow = near(glow, +powered, 2.4);
-    const on = Math.max(away, ease(glow));
+    const on = ease(glow); // the menu shows the computer as it is, on or off
     // Not pressed, it waits for the camera to face the screen. It is done once you have moved past it.
-    const starting = boot < BOOT;
-    boot = still.matches || far > 0.5 || arrived > 1.02 ? BOOT : !powered ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, pressed || (arrived > -0.04 && !hop) ? BOOT : 0.5);
-    if (boot >= BOOT && powered && far <= 0.5 && (top >= 0.4 || !still.matches)) ran = true;
+    const starting = boot < BOOT, before = boot;
+    boot = still.matches || arrived > 1.02 ? BOOT : !powered ? 0 : boot >= BOOT ? boot : Math.min(boot + dt, pressed || (arrived > -0.04 && !hop) ? BOOT : 0.5);
+    fresh = boot >= BOOT && before < HANDOVER && !still.matches && !opening ? 0 : Math.min(1, fresh + dt / 0.5);
+    if (boot >= BOOT && powered && (top >= 0.4 || !still.matches)) ran = true;
     if (starting && boot >= BOOT && (Math.abs(arrived - 0.5) < 0.6 || (pressed && top < 0.4)) && !far) started();
     if (!on) { awake.clear(); filled = -1; seated = false; }
     if (closing) {
       const gone = stay ? through("top", scrollY) > 0.9 : performance.now() > turning && Math.abs(through("about", scrollY) - 0.5) > 0.8;
-      if (gone || (far && closing < CLOSE)) { closing = 0; closed = undefined; } // scrolled away, or opened the menu: keep it running
-      else if (!hop && !far && (stay || Math.abs(arrived - 0.5) < 0.8)) closing = Math.max(0, closing - dt);
-      if (!closing && closed) { boot = 0; ran = switched = pressed = false; kept = undefined; closed(); closed = undefined; if (!stay) { origin = [...now]; hop = 1; at = scrollY; } } // straight back, never past the button, which would start it again
+      if (gone || (far && !stay && closing < CLOSE)) { closing = 0; closed = undefined; } // scrolled away, or opened the menu: keep it running
+      else if (!hop && (!far || closing < CLOSE) && (stay || Math.abs(arrived - 0.5) < 0.8)) closing = Math.max(0, closing - dt);
+      if (!closing && closed) { boot = 0; ran = switched = pressed = false; kept = undefined; closed(); closed = undefined; if (!stay) leap(); } // straight back, never past the button, which would start it again
     }
     const root = document.documentElement.classList;
     root.toggle("closing", closing > 0); root.toggle("powered", ran); root.toggle("booting", arrived > -0.3 && boot > 0 && boot < HANDOVER && !still.matches);
@@ -653,7 +662,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       return 1;
     };
     const ease2 = (name: string, to: number) => { const v = level.get(name) ?? to, next = v + (to - v) * (name === "glow_ssd" || name === "glow_net1" || name === "glow_gpu" || name === "glow_wifi" ? 1 : glide); level.set(name, next); return next; };
-    screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") || far > 0.5 ? 1 : 0.4) : 1);
+    screens.screen_pump?.color.setScalar(on ? ease2("pump", still.matches || awake.has("officers") ? 1 : 0.4) : 1);
     lamps.update();
     for (const g of glows) {
       const n = +g.name.slice(-1);
@@ -688,7 +697,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
       tell(hint.style, "translate", `${Math.round(clamp(x - hintWidth / 2, 12 * u, Math.max(12 * u, innerWidth - hintWidth - 56 * u)))}px ${Math.round(above ? y - 78 * u : Math.min(y + (asking ? 44 : 30) * u, innerHeight - 60 * u))}px`);
     } else if (held && mouse) tell(hint.style, "translate", `${Math.min(mouse[0] + 18 * u, innerWidth - hintWidth - 12 * u)}px ${mouse[1] > innerHeight - 64 * u ? mouse[1] - 48 * u : mouse[1] + 20 * u}px`);
     point(y, dt);
-    counted = still.matches || far > 0.5 ? 1 : awake.has("officers") || ran ? Math.min(1, counted + dt / 0.9) : 0;
+    counted = still.matches ? 1 : awake.has("officers") || ran ? Math.min(1, counted + dt / 0.9) : 0;
     paintScreens();
     if (drive && rest) {
       const plug = still.matches ? 1 : ease(clamp((through("join", y) - 0.08) / 0.34, 0, 1));
@@ -744,7 +753,9 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     const real = last ? (t - last) / 1000 : 0.016, dt = Math.min(0.1, last ? (t - last) / 1000 : 0.016); last = t; clock += dt;
     if (innerWidth !== width) { width = innerWidth; resize(); } // the page has already moved, and the size is reported only after this picture
     const wait = performance.now() < turning && !still.matches;
-    if (!wait && !still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) { origin = [...now]; hop = 1; at = scrollY; }
+    if (!wait && !still.matches && !far && !hop && Math.abs(scrollY - at) > innerHeight * 2.5) leap();
+    // Chosen in the menu before the camera was back: on from where it is, not back first and past every part on the way.
+    if (!wait && !still.matches && far && !menu && Math.abs(scrollY - at) > innerHeight * 0.3) { leap(1, 0); far = 0; }
     if (!wait) at = still.matches || far > 0.9 ? scrollY : T.MathUtils.lerp(at, scrollY, 1 - Math.exp(-dt * 9));
     if (Math.abs(at - scrollY) < 0.4) at = scrollY;
     const k = 1 - Math.exp(-dt * 2.6); nudge.x += (nudge.tx - nudge.x) * k; nudge.y += (nudge.ty - nudge.y) * k;
@@ -760,11 +771,12 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     // Someone already reading the desktop does not have to watch it start.
     if (opening && through("about", at) > -0.04) { boot = BOOT; glow = 1; switched = true; if (through("about", at) < 1.02 && !menu) started(); }
     draw(dt);
+    if (settle && (dive === 1 || (menu ? far === 1 : !far && !hop && Math.abs(at - scrollY) < innerHeight * 0.15))) arrive();
     if (landed && dive === diveTo) { landed(); landed = undefined; }
     if (opening) { opening = false; shownFirst(); void later().catch(console.error); }
     if (!still.matches) wake();
   }
-  function wake() { if (!frame && !dead && !asleep && !document.hidden) frame = requestAnimationFrame(tick); }
+  function wake() { if (!frame && !dead && !asleep && !(resting && !opening) && !document.hidden) frame = requestAnimationFrame(tick); }
   const sizeRoom = () => { const soft = [0.5, 0.4, 0.3, 0.3, 0.3][saving] * ratio; behind.size(Math.round(W * soft), Math.round(H * soft)); };
   let fitted = "";
   /** Says whether the canvas changed: then it is empty until it is drawn again. */
@@ -790,7 +802,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   }
   const pointer = (e: PointerEvent) => { if (e.pointerType !== "mouse" || still.matches) return; nudge.tx = (e.clientX / innerWidth - 0.5) * 0.16; nudge.ty = (e.clientY / innerHeight - 0.5) * -0.08; wake(); };
   // In the open menu the computer itself can be pressed too, next to the labels.
-  const idle = (e: Event) => asleep || dive > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
+  const idle = (e: Event) => asleep || covered || dive > 0 || !!(e.target as HTMLElement).closest?.(menu ? "a, button" : "a, button, dialog, input, .officer, .desktop, .panel, .invite, .work ul, h1, h2, h3, p");
   const over = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse = idle(e) ? undefined : [e.clientX, e.clientY]; wake(); };
   let from: [number, number] | undefined, touch = false;
   function shutDown(done: () => void) {
@@ -842,7 +854,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
   addEventListener("scroll", scrolled, { passive: true }); addEventListener("pointermove", pointer, { passive: true });
   document.addEventListener("visibilitychange", shown); still.addEventListener("change", resize);
   // Drawn again at once, so turning the phone never shows an empty picture. The heading counts too: the first view makes room for it.
-  const ro = new ResizeObserver(() => { if (resize() && !opening && !asleep) draw(0); }), title = document.querySelector("#top h1");
+  const ro = new ResizeObserver(() => { if (resize() && !opening && !asleep && !resting) draw(0); }), title = document.querySelector("#top h1");
   ro.observe(host); ro.observe(document.body); if (title) ro.observe(title);
   document.fonts.addEventListener("loadingdone", resize); // another font can change its width without changing its box
   void document.fonts.ready.then(() => { drawn = dialState = ""; if (!dead) wake(); });
@@ -854,7 +866,7 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     /** Flies into the graphics card, or is there at once. Its circuit keeps running until the showroom takes over. */
     enter: (now: boolean) => flyTo(1, now),
     /** Something else covers the computer: draw nothing. */
-    sleep() { asleep = true; cancelAnimationFrame(frame); frame = 0; },
+    sleep() { asleep = true; cancelAnimationFrame(frame); frame = 0; arrive(); },
     /** Shows the circuit again, as the showroom left it. */
     surface: () => flyTo(1, true),
     /** Flies back out to the part the page is at. */
@@ -864,8 +876,14 @@ export async function mountMachine(host: HTMLElement, { small, sky, dived, signa
     /** The power button: on or off, and the camera stays where it is. While it starts or shuts down it does nothing. */
     power: flick,
     setFacts(f: Facts) { if (f.net === "ask" && facts.net !== "ask") ask = 1; facts = f; wake(); },
-    /** Pulls back to the whole computer and reports where each part is on screen. */
-    setOverview(show: boolean, report: typeof spots) { menu = show; spots = report; wake(); },
+    /** "wires": pulls back to the whole computer and reports where each part is on screen; `done` is called once, when the camera has arrived there or back at its part.
+        "panel": something solid is coming down over it. The camera stays, and nothing can be pressed. */
+    setMenu(look: MenuLook, report: typeof spots, done: () => void) {
+      menu = look === "wires"; spots = report; chosen = undefined; if (resting) last = 0; covered = look === "panel"; resting = false;
+      settle = covered ? undefined : done; wake();
+    },
+    /** The panel is down: draw nothing until it goes up. Not before, or the picture may be missing for a moment while the panel still moves. */
+    rest() { if (covered) { resting = true; if (!opening) { cancelAnimationFrame(frame); frame = 0; } } },
     /** Moves the room to another time or weather. Dawn and dusk mix both sets of light. */
     async setSky(next: Sky) {
       sky = next;

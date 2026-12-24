@@ -46,7 +46,7 @@ export default function App({ away, dived, portal, enterShop }: Props) {
     loadFiles().then(setFiles).catch(() => setFailed((f) => ({ ...f, files: true }))).finally(() => setFilesBusy(false));
   };
   const [here, setHere] = useState("top");
-  const [menuOpen, setMenuOpen, leaveMenu] = useMenu();
+  const { open: menuOpen, solid, setOpen: setMenuOpen, leave: leaveMenu, choose, settled } = useMenu();
   // The calendar lives on the monitor, so whoever asks for it elsewhere is taken there.
   const [wantDates, setWantDates] = useState(0), openDates = () => { setWantDates((n) => n + 1); document.querySelector<HTMLElement>('[data-part-link="about"]')?.click(); };
   const place = useRef<((spots: Spots) => void) | null>(null);
@@ -119,11 +119,11 @@ export default function App({ away, dived, portal, enterShop }: Props) {
   return (
     <div className="home" inert={away}>
       <a className="skip" href="#announcements">Skip to news</a>
-      <Machine facts={{ officers: officers.length, net }} sky={sky} overview={menuOpen} place={place} shutDown={shutDown} power={power} started={showCue} dived={dived} portal={portal} />
+      <Machine facts={{ officers: officers.length, net }} sky={sky} menu={menuOpen ? (solid ? "panel" : "wires") : ""} settled={settled} place={place} shutDown={shutDown} power={power} started={showCue} dived={dived} portal={portal} />
       <header className="bar">
         <a href="#top" className="mark"><img src="/logo-small.webp" srcSet="/logo-68.webp 68w, /logo-small.webp 136w, /logo-204.webp 204w" sizes="max(68px, min(5.3125vw, 7.4375vh))" alt="MPC - ACEL, back to the start" width="68" height="68" /></a>
         <button type="button" className="round" aria-label="Menu" onClick={() => setMenuOpen(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
-        <PartsMenu here={here} open={menuOpen} setOpen={setMenuOpen} place={place} turnOff={turnOff} />
+        <PartsMenu here={here} open={menuOpen} solid={solid} setOpen={setMenuOpen} choose={choose} place={place} turnOff={turnOff} />
       </header>
       <Guide here={here} plain={plain} away={away} menuOpen={menuOpen} closeMenu={closeMenu} toldMove={toldMove} />
 

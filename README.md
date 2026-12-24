@@ -42,7 +42,8 @@ In **Authentication > Sign In / Providers**, turn off "Allow new users to sign u
 - `src/components/Goods.tsx`: the list below the showroom, with its filter and "Sort by". It appears as soon as one item can be bought
 - `src/lib/lights.ts`: the blue lights inside the case, and the light they throw on the parts
 - `src/lib/circuit.ts`: the lines that lead from the graphics card into the showroom
-- `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer
+- `src/components/PartsMenu.tsx`: the menu, which labels the parts of the whole computer, or is a plain list on a small screen
+- `src/lib/menu.ts`: how the menu opens and closes, together with the camera, and its step in the browser's history
 - `src/components/Guide.tsx`: the short guide of a first visit, also under "Guide" in the menu
 - `src/components/Desktop.tsx`: the desktop on the monitor. Each program opens the part that runs it. The computer and the phone show the same design; `paintDesktop` in `src/lib/machine.ts` draws a copy of it for when the monitor is seen from afar, so change both
 - `src/lib/parts.ts`: the clickable parts and the lights that run along the board. Move a part in `model/computer.py` and its box here must move too
